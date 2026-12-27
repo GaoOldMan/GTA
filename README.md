@@ -141,3 +141,7 @@ node inline.mjs
 
 - 单 HTML 文件，Three.js（WebGL）渲染；城市、贴图、音效全部由 Canvas / 程序化生成，不加载任何外部图片、字体或网络资源。
 - 页面上暴露了一个调试接口 `window.__gta`（自动化测试用），不影响正常游玩。
+
+## 许可
+
+本项目代码采用 [MIT License](LICENSE)。随仓库分发的 Three.js 同样采用 MIT License（`_build/src/three.min.js` 顶部保留了其版权与许可声明）。
