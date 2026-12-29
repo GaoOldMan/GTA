@@ -5684,35 +5684,38 @@ function buildMainlandTown(x0, z0, nx, nz, lmI, lmJ, name, aveAxis, aveIdx) {
           addBuilding(cx + 4.7, cz + rand(-1.2, 1.2), 7.6, 9.4, rand(5.2, 7.4), pickOne([11, 12]), baseY);
         }
       }
-      /* 街角路灯（和主城同款：深色灯杆 + 暖光灯头） */
-      instItem(bldDetail.corn, bx0 - 0.7, baseY + 2.3, bz0 - 0.7, 0.14, 4.6, 0.14, 0, 0, 0, 0x3a4050);
-      instItem(bldDetail.lamp, bx0 - 0.7, baseY + 4.72, bz0 - 0.7, 0.42, 0.3, 0.42, 0, 0, 0);
-      instItem(bldDetail.corn, bx1 + 0.7, baseY + 2.3, bz1 + 0.7, 0.14, 4.6, 0.14, 0, 0, 0, 0x3a4050);
-      instItem(bldDetail.lamp, bx1 + 0.7, baseY + 4.72, bz1 + 0.7, 0.42, 0.3, 0.42, 0, 0, 0);
-      /* 街角行道树 */
-      if (Math.random() < 0.5) addRoundTree(bx1 + 1.25, baseY, bz0 + 2.2, rand(0.95, 1.35)); else addPine(bx1 + 1.25, baseY, bz0 + 2.2, rand(0.95, 1.35));
+      /* 街角路灯（和主城同款：深色灯杆 + 暖光灯头）—— v66：立在街区人行道台面上，不再站到沥青路里 */
+      instItem(bldDetail.corn, bx0 + 0.85, baseY + 2.3, bz0 + 0.85, 0.14, 4.6, 0.14, 0, 0, 0, 0x3a4050);
+      instItem(bldDetail.lamp, bx0 + 0.85, baseY + 4.72, bz0 + 0.85, 0.42, 0.3, 0.42, 0, 0, 0);
+      instItem(bldDetail.corn, bx1 - 0.85, baseY + 2.3, bz1 - 0.85, 0.14, 4.6, 0.14, 0, 0, 0, 0x3a4050);
+      instItem(bldDetail.lamp, bx1 - 0.85, baseY + 4.72, bz1 - 0.85, 0.42, 0.3, 0.42, 0, 0, 0);
+      /* 街角行道树 —— v66：种回街区人行道内侧的街角（离路牙 1.55m），不再长进车道 */
+      if (Math.random() < 0.5) addRoundTree(bx1 - 1.55, baseY, bz0 + 1.55, rand(0.85, 1.1)); else addPine(bx1 - 1.55, baseY, bz0 + 1.55, rand(0.85, 1.1));
     }
   }
   /* 车道黄色虚线（沿内部街区网格线，横竖路口自动断开） */
   var dcol = 0xf2c43a, xd, zd;
   for (i = 1; i < nx; i++) for (zd = z0 + 3.5; zd < tz1 - 3; zd += 6) instItem(bldDetail.corn, x0 + i * P, 0.034, zd, 0.24, 0.018, 2.0, 0, 0, 0, dcol);
   for (j = 1; j < nz; j++) for (xd = x0 + 3.5; xd < tx1 - 3; xd += 6) instItem(bldDetail.corn, xd, 0.034, z0 + j * P, 2.0, 0.018, 0.24, 0, 0, 0, dcol);
-  /* 桥头大道两侧的行道树（一过桥就能看到，和主城林荫大道一个样） */
+  /* 桥头大道两侧的行道树（一过桥就能看到，和主城林荫大道一个样）
+     v66：按街区逐块种进两侧人行道 —— 离路牙 2m、离街区两端 3.2m，不再落进十字路口或车道 */
   if (aveAxis === 'h') {
     var az = z0 + aveIdx * P;
-    for (xd = x0 + 2.5; xd < tx1 - 2; xd += 6.5) {
-      var mx = (xd - x0) % P;
-      if (mx < 2.6 || mx > P - 2.6) continue;
-      if (Math.random() < 0.5) addRoundTree(xd, baseY, az - 6.3, rand(1.0, 1.35)); else addPine(xd, baseY, az - 6.3, rand(1.0, 1.35));
-      if (Math.random() < 0.5) addRoundTree(xd, baseY, az + 6.3, rand(1.0, 1.35)); else addPine(xd, baseY, az + 6.3, rand(1.0, 1.35));
+    for (i = 0; i < nx; i++) {
+      var abx0 = x0 + i * P + M, abx1 = abx0 + B;
+      for (xd = abx0 + 3.2; xd <= abx1 - 3.2 + 0.01; xd += 5.4) {
+        if (aveIdx > 0) { if (Math.random() < 0.5) addRoundTree(xd, baseY, az - 6.5, rand(0.95, 1.28)); else addPine(xd, baseY, az - 6.5, rand(0.95, 1.28)); }
+        if (aveIdx < nz) { if (Math.random() < 0.5) addRoundTree(xd, baseY, az + 6.5, rand(0.95, 1.28)); else addPine(xd, baseY, az + 6.5, rand(0.95, 1.28)); }
+      }
     }
   } else {
     var ax = x0 + aveIdx * P;
-    for (zd = z0 + 2.5; zd < tz1 - 2; zd += 6.5) {
-      var mz = (zd - z0) % P;
-      if (mz < 2.6 || mz > P - 2.6) continue;
-      if (Math.random() < 0.5) addRoundTree(ax - 6.3, baseY, zd, rand(1.0, 1.35)); else addPine(ax - 6.3, baseY, zd, rand(1.0, 1.35));
-      if (Math.random() < 0.5) addRoundTree(ax + 6.3, baseY, zd, rand(1.0, 1.35)); else addPine(ax + 6.3, baseY, zd, rand(1.0, 1.35));
+    for (j = 0; j < nz; j++) {
+      var abz0 = z0 + j * P + M, abz1 = abz0 + B;
+      for (zd = abz0 + 3.2; zd <= abz1 - 3.2 + 0.01; zd += 5.4) {
+        if (aveIdx > 0) { if (Math.random() < 0.5) addRoundTree(ax - 6.5, baseY, zd, rand(0.95, 1.28)); else addPine(ax - 6.5, baseY, zd, rand(0.95, 1.28)); }
+        if (aveIdx < nx) { if (Math.random() < 0.5) addRoundTree(ax + 6.5, baseY, zd, rand(0.95, 1.28)); else addPine(ax + 6.5, baseY, zd, rand(0.95, 1.28)); }
+      }
     }
   }
   curBlock = null;
@@ -17637,7 +17640,7 @@ function startGame() {
  *  电脑：Esc / O 暂停·继续，暂停中 1 保存、2 读取；手机：左上「暂停」按钮 → 继续 / 保存 / 读取
  * ============================================================ */
 var paused = false;
-var PAUSE_SAVE_KEY = 'mini_gta_vice_shores_v65_save';
+var PAUSE_SAVE_KEY = 'mini_gta_vice_shores_v66_save';
 var elPauseModal = document.getElementById('pauseModal');
 var elPauseSnapshot = document.getElementById('pauseSnapshot');
 var elPauseSaved = document.getElementById('pauseSaved');
@@ -17702,7 +17705,7 @@ function buildSaveData() {
   for (wk in state.ammo) ammo[wk] = state.ammo[wk] | 0;
   for (wk in state.mag) mag[wk] = state.mag[wk] | 0;
   var s = {
-    v: 65, at: Date.now(),
+    v: 66, at: Date.now(),
     money: state.money | 0, hp: +state.hp, maxHp: +state.maxHp, armor: +(state.armor || 0), wanted: +(state.wanted || 0), heat: +(state.heat || 0),
     ammo: ammo, mag: mag,
     hasSmg: !!state.hasSmg, hasRifle: !!state.hasRifle, hasLmg: !!state.hasLmg, hasSniper: !!state.hasSniper,
@@ -17738,7 +17741,7 @@ function refreshPauseInfo() {
   }
   if (elPauseSaved) {
     var sv = pauseLocalGet();
-    elPauseSaved.textContent = sv ? ('本机存档：' + pauseFmtTime(sv.at) + ' · ' + (sv.v === 65 ? pauseSummaryOf(sv) : '旧版本存档（不可读，重新保存一次）')) : '本机存档：暂无 —— 点「保存进度」把现在的位置、武器、载具、时间、钱存到本机';
+    elPauseSaved.textContent = sv ? ('本机存档：' + pauseFmtTime(sv.at) + ' · ' + (sv.v === 66 ? pauseSummaryOf(sv) : '旧版本存档（不可读，重新保存一次）')) : '本机存档：暂无 —— 点「保存进度」把现在的位置、武器、载具、时间、钱存到本机';
   }
 }
 function saveGame() {
@@ -17753,7 +17756,7 @@ function saveGame() {
 function loadGame() {
   var sv = pauseLocalGet();
   if (!sv) { pauseNote('没有找到存档 —— 先点「保存进度」存一个', 'bad'); blip(200, 140, 0.14, 'square', 0.16); return false; }
-  if (sv.v !== 65) { pauseNote('存档版本不匹配（v' + sv.v + '）—— 请在当前版本重新保存一次', 'bad'); blip(200, 140, 0.14, 'square', 0.16); return false; }
+  if (sv.v !== 66) { pauseNote('存档版本不匹配（v' + sv.v + '）—— 请在当前版本重新保存一次', 'bad'); blip(200, 140, 0.14, 'square', 0.16); return false; }
   if (applySaveData(sv) === false) { pauseNote('存档损坏，读档失败 —— 请重新保存一次', 'bad'); blip(200, 140, 0.14, 'square', 0.16); return false; }
   if (paused) togglePause(false, true);
   flashMsg('已读取存档 · ' + pauseFmtTime(sv.at) + ' · ' + pauseSummaryOf(sv));
