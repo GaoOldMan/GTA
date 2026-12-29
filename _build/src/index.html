@@ -826,7 +826,9 @@ scene.add(fillLight);
 /* ============================================================
  *  2. 世界常量
  * ============================================================ */
-var SP = 34, RW = 4.5, NX = 21, NY = 15;
+/* v67：全城马路 + 跨海大桥加宽 —— 车道半宽 4.5→7（双车道 9m → 双向四车道 14m），
+ * 街区台面保持 25m 不变，所以网格间距 SP 34→39（路宽 14 + 街区 25 = 39），主城/四座新城/跨海桥统一 14m */
+var SP = 39, RW = 7, NX = 21, NY = 15;
 var WORLD_W = NX * SP, WORLD_H = NY * SP;
 var CITY_STYLES = 7;      /* 原 7 种都市楼面风格；7+ 为群系专属风格（沙色土坯 / 雪顶木屋 / 红谷仓 / 森林木屋） */
 var solids = [];          /* 碰撞盒 {x0,x1,z0,z1} */
@@ -851,10 +853,11 @@ var blvdPlaza = { x: 220, z: 314, r: 10.2 };
 /* v36：大陆郊野的起伏丘陵（真正可行走的坡度地形）+ 西岭盘山观景公路 */
 var SCENIC_HILLS = [
   /* v43：大陆四座新城从 2×4 扩成 5×5 城区后，四座郊野山整体外移 220m，给城区让出平地，山路同步外移 */
-  { id: 'west', name: '西郊丘陵', cx: -405, cz: 235, rx: 95, rz: 130, amp: 18, seed: 1.0 },
-  { id: 'east', name: '东岚山', cx: 1115, cz: 275, rx: 95, rz: 135, amp: 16, seed: 2.3 },
-  { id: 'north', name: '北坡台地', cx: 340, cz: -398, rx: 145, rz: 84, amp: 14, seed: 3.7 },
-  { id: 'south', name: '南丘', cx: 340, cz: 914, rx: 155, rz: 88, amp: 16, seed: 5.1 }
+  /* v67：马路加宽后新城整体外扩（城区 5×39=195m、中心对齐 10*SP/7*SP/8*SP），四座郊野山与山路跟着外移，保持与新城/桥头衔接 */
+  { id: 'west', name: '西郊丘陵', cx: -430, cz: 270, rx: 95, rz: 130, amp: 18, seed: 1.0 },
+  { id: 'east', name: '东岚山', cx: 1245, cz: 315, rx: 95, rz: 135, amp: 16, seed: 2.3 },
+  { id: 'north', name: '北坡台地', cx: 390, cz: -398, rx: 145, rz: 84, amp: 14, seed: 3.7 },
+  { id: 'south', name: '南丘', cx: 390, cz: 1014, rx: 155, rz: 88, amp: 16, seed: 5.1 }
 ];
 var SCENIC_ROAD_POINTS = [];
 /* ============================================================
@@ -862,15 +865,16 @@ var SCENIC_ROAD_POINTS = [];
  *  重庆式梯田山体（四面环山、临水崖壁、四座桥头峡谷引道）+ 吊脚楼群 + 空中云轨
  * ============================================================ */
 var V38_RIBBON = true;
-var V38_RIM = { x0: -20, x1: 734, z0: -20, z1: 530, innerW: SP - RW, innerE: WORLD_W - (SP - RW), innerN: SP - RW, innerS: WORLD_H - (SP - RW) };
+var V38_RIM = { x0: -20, x1: WORLD_W + 20, z0: -20, z1: WORLD_H + 20, innerW: SP - RW, innerE: WORLD_W - (SP - RW), innerN: SP - RW, innerS: WORLD_H - (SP - RW) };
 var camExtraBlockers = [];   /* v42：额外镜头遮挡体（云轨站台/雨棚/站名牌等），由 buildRailStation 填充 */
 var V38_MONORAIL = { curve: null, len: 0, samples: [], cars: [], trainU: 0, y: 36.6, riding: false, speed: 18.5, cruise: 18.5, dwell: 0, nextStation: 0, dwellStation: -1, stations: [], capsules: [], ringMeshes: [], pulseMeshes: [], halos: [], pulseT: 0, ridePos: { x: 0, y: 0, z: 0, yaw: 0 } };
 /* v41 四座云端云轨站登车口：西岭 / 东岚 / 北岸 / 南湾（都在外圈大道靠山一侧，避开引道） */
+/* v67：登车口跟随加宽后的路缘（路内缘 +0.7m），经纬向坐标全部由 SP / RW 推出 */
 var V38_RAIL_GATES = [
-  { name: '西岸站', short: '西岸', side: 'w', gx: 30.2, gz: 102 },
-  { name: '东岚站', short: '东岚', side: 'e', gx: 683.8, gz: 238 },
-  { name: '北岸站', short: '北岸', side: 'n', gx: 442, gz: 30.2 },
-  { name: '南湾站', short: '南湾', side: 's', gx: 272, gz: 479.8 }
+  { name: '西岸站', short: '西岸', side: 'w', gx: SP - RW + 0.7, gz: 3 * SP },
+  { name: '东岚站', short: '东岚', side: 'e', gx: WORLD_W - (SP - RW + 0.7), gz: 7 * SP },
+  { name: '北岸站', short: '北岸', side: 'n', gx: 13 * SP, gz: SP - RW + 0.7 },
+  { name: '南湾站', short: '南湾', side: 's', gx: 8 * SP, gz: WORLD_H - (SP - RW + 0.7) }
 ];
 /* 站台周围避让：吊脚楼 / 山城树 / 崖壁路灯 / 云轨桥墩都不要挡住登车口 */
 function v38NearRailGate(x, z, r) {
@@ -914,7 +918,7 @@ function _v38ss(e0, e1, x) {
   return t * t * (3 - 2 * t);
 }
 /* v39：原始解析高度。山脊改成全局连续函数（不再按四条边切换，四角无缝），
-   外崖过渡带 6.5m、桥头引道平底峡谷半宽 7.4m（7.4→13.4m 过渡），
+   外崖过渡带 6.5m、桥头引道平底峡谷半宽 10m（v67：10→16m 过渡，配合 14m 宽的桥面与车行道），
    避免细网格采样出现 8m 级落差。 */
 function _v38RimRaw(x, z) {
   var inW = V38_RIM.innerW, inE = V38_RIM.innerE, inN = V38_RIM.innerN, inS = V38_RIM.innerS;
@@ -933,9 +937,9 @@ function _v38RimRaw(x, z) {
   var h = 0.08 + 25.5 * rise * (0.80 + 0.055 * ridge) + ridge * 0.42 * t;
   if (eo < 6.5) h *= 0.015 + 0.985 * _v38ss(0, 6.5, eo);
   var gap = 0;
-  var gW = _v38ss(13.4, 7.4, Math.abs(z - 7 * SP));
-  var gE = _v38ss(13.4, 7.4, Math.abs(z - 8 * SP));
-  var gN = _v38ss(13.4, 7.4, Math.abs(x - 10 * SP));
+  var gW = _v38ss(16.0, 10.0, Math.abs(z - 7 * SP));
+  var gE = _v38ss(16.0, 10.0, Math.abs(z - 8 * SP));
+  var gN = _v38ss(16.0, 10.0, Math.abs(x - 10 * SP));
   if (dW >= dE && dW >= dN && dW >= dS) gap = gW;
   else if (dE >= dW && dE >= dN && dE >= dS) gap = gE;
   else if (dN >= dS) gap = gN;
@@ -4267,7 +4271,7 @@ function buildBridgesAndMainland() {
     bridges.push(b);
     var cx = (b.x0 + b.x1) / 2, cz = (b.z0 + b.z1) / 2;
     var len = d.vert ? (b.z1 - b.z0) : (b.x1 - b.x0);
-    var W2 = 9.6;
+    var W2 = 2 * RW + 0.6;   /* v67：桥面随路面加宽（14m + 两侧路缘 0.3m = 14.6m） */
     /* 桥面 */
     if (d.vert) instItem(bldDetail.corn, cx, -0.12, cz, W2, 0.36, len + 2.0, 0, 0, 0, deckCol);
     else instItem(bldDetail.corn, cx, -0.12, cz, len + 2.0, 0.36, W2, 0, 0, 0, deckCol);
@@ -4282,11 +4286,19 @@ function buildBridgesAndMainland() {
         solids.push({ x0: b.x0, x1: b.x1, z0: d.zc + k * ro - 0.24, z1: d.zc + k * ro + 0.24, top: 1.25 });
       }
     }
-    /* 中央黄虚线 */
+    /* 中央黄虚线 + v67 四车道白色车道虚线（±3.4m） */
+    var laneCol = 0xd8dce6;
     for (k = -Math.floor(len / 6); k <= Math.floor(len / 6); k++) {
       var p = cz + k * 6;
-      if (d.vert) instItem(bldDetail.corn, d.xc, 0.085, p, 0.26, 0.03, 2.2, 0, 0, 0, dashCol);
-      else instItem(bldDetail.corn, cx + k * 6, 0.085, d.zc, 2.2, 0.03, 0.26, 0, 0, 0, dashCol);
+      if (d.vert) {
+        instItem(bldDetail.corn, d.xc, 0.085, p, 0.26, 0.03, 2.2, 0, 0, 0, dashCol);
+        instItem(bldDetail.corn, d.xc - 3.4, 0.083, p, 0.15, 0.03, 2.2, 0, 0, 0, laneCol);
+        instItem(bldDetail.corn, d.xc + 3.4, 0.083, p, 0.15, 0.03, 2.2, 0, 0, 0, laneCol);
+      } else {
+        instItem(bldDetail.corn, cx + k * 6, 0.085, d.zc, 2.2, 0.03, 0.26, 0, 0, 0, dashCol);
+        instItem(bldDetail.corn, cx + k * 6, 0.083, d.zc - 3.4, 2.2, 0.03, 0.15, 0, 0, 0, laneCol);
+        instItem(bldDetail.corn, cx + k * 6, 0.083, d.zc + 3.4, 2.2, 0.03, 0.15, 0, 0, 0, laneCol);
+      }
     }
     /* 双塔悬索：两座桥塔 + 斜拉索 + 桥灯 */
     var tOff = len * 0.26, tH = 20;
@@ -4404,11 +4416,11 @@ function buildBridgesAndMainland() {
     v52SkylineFarMat = new THREE.MeshBasicMaterial({ color: 0x9fb0c4, fog: false });
     v52SkylineFarMesh = buildInstanced(new THREE.BoxGeometry(1, 1, 1), v52SkylineFarMat, far, false, false);
   })();
-  /* ---- v27：四座「对岸新城」——和主城同一套 STYLES 楼面贴图 + addBuilding 全套细节；v43 每座扩成 5×5 街区（170m×170m），四座城区合计 100 个街区，陆地不再是空草地 ---- */
-  buildMainlandTown(MAIN.x0 - 6 - 170, 7 * SP - 85, 5, 5, 4, 2, '大陆 · 西岸新城', 'h', 2);
-  buildMainlandTown(MAIN.x1 + 6, 8 * SP - 85, 5, 5, 0, 2, '大陆 · 东岸新城', 'h', 2);
-  buildMainlandTown(10 * SP - 85, MAIN.z0 - 6 - 170, 5, 5, 2, 4, '大陆 · 北岸新城', 'v', 2);
-  buildMainlandTown(10 * SP - 85, MAIN.z1 + 6, 5, 5, 2, 0, '大陆 · 南岸新城', 'v', 2);
+  /* ---- v27：四座「对岸新城」——和主城同一套 STYLES 楼面贴图 + addBuilding 全套细节；v43 每座扩成 5×5 街区（170m×170m）；v67 路面加宽到 14m 后每座 195m×195m，中心仍对齐桥头 7*SP/8*SP/10*SP ---- */
+  buildMainlandTown(MAIN.x0 - 6 - 5 * SP, 4.5 * SP, 5, 5, 4, 2, '大陆 · 西岸新城', 'h', 2);
+  buildMainlandTown(MAIN.x1 + 6, 5.5 * SP, 5, 5, 0, 2, '大陆 · 东岸新城', 'h', 2);
+  buildMainlandTown(7.5 * SP, MAIN.z0 - 6 - 5 * SP, 5, 5, 2, 4, '大陆 · 北岸新城', 'v', 2);
+  buildMainlandTown(7.5 * SP, MAIN.z1 + 6, 5, 5, 2, 0, '大陆 · 南岸新城', 'v', 2);
   buildScenicHills();
 }
 
@@ -4451,11 +4463,12 @@ function buildScenicHills() {
   }
 
   /* 2) 西岭盘山公路：v43 整体外移 220m，并加一段从西岸新城西缘（x=-222）进山的连接路；S 弯 + 回头弯，路面贴合地形坡度 */
+  /* v67：西岸新城西缘移到 x=-247、中心 z=273，整条山路同步平移 (-25, +35) */
   var ctrl = [
-    [-218, 238], [-256, 239], [-300, 238], [-323, 243], [-347, 251], [-366, 268],
-    [-361, 291], [-337, 303], [-320, 321], [-330, 343], [-357, 351], [-384, 341],
-    [-407, 322], [-422, 297], [-420, 269], [-406, 246], [-404, 224],
-    [-419, 205], [-442, 201], [-453, 219], [-444, 242], [-427, 256]
+    [-243, 273], [-281, 274], [-325, 273], [-348, 278], [-372, 286], [-391, 303],
+    [-386, 326], [-362, 338], [-345, 356], [-355, 378], [-382, 386], [-409, 376],
+    [-432, 357], [-447, 332], [-445, 304], [-431, 281], [-429, 259],
+    [-444, 240], [-467, 236], [-478, 254], [-469, 277], [-452, 291]
   ].map(function (p) { return new THREE.Vector3(p[0], 0, p[1]); });
   var curve = new THREE.CatmullRomCurve3(ctrl, false, 'catmullrom', 0.45);
   var N = 190, HW = 2.75;
@@ -4527,9 +4540,9 @@ function buildScenicHills() {
   /* 3) 山坡上的树林与山石（按地形高度落地，绕开公路；全实例化，不增加 draw call） */
   var v38AvoidPts = [];
   [
-    [[340, 852], [346, 872], [370, 884], [392, 902], [392, 926], [368, 942], [340, 944], [316, 930], [302, 908], [300, 884], [312, 868]],
-    [[340, -342], [338, -364], [356, -378], [380, -388], [398, -408], [392, -432], [368, -446], [340, -440], [320, -420], [310, -396], [322, -372], [348, -366], [372, -368]],
-    [[1056, 238], [1076, 240], [1098, 252], [1118, 248], [1136, 264], [1144, 288], [1132, 310], [1110, 322], [1088, 314], [1076, 292], [1084, 270], [1104, 276], [1120, 286]]
+    [[390, 952], [396, 972], [420, 984], [442, 1002], [442, 1026], [418, 1042], [390, 1044], [366, 1030], [352, 1008], [350, 984], [362, 968]],
+    [[390, -342], [388, -364], [406, -378], [430, -388], [448, -408], [442, -432], [418, -446], [390, -440], [370, -420], [360, -396], [372, -372], [398, -366], [422, -368]],
+    [[1186, 278], [1206, 280], [1228, 292], [1248, 288], [1266, 304], [1274, 328], [1262, 350], [1240, 362], [1218, 354], [1206, 332], [1214, 310], [1234, 316], [1250, 326]]
   ].forEach(function (ca) {
     var cv = new THREE.CatmullRomCurve3(ca.map(function (p) { return new THREE.Vector3(p[0], 0, p[1]); }), false, 'catmullrom', 0.45);
     for (var si = 0; si <= 72; si++) { var q = cv.getPoint(si / 72); v38AvoidPts.push({ x: q.x, z: q.z }); }
@@ -4643,7 +4656,7 @@ function buildV38World() {
         var gd = 99;
         if (x < V38_RIM.innerW || x > V38_RIM.innerE) gd = Math.min(gd, Math.min(Math.abs(z - 7 * SP), Math.abs(z - 8 * SP)));
         if (z < V38_RIM.innerN || z > V38_RIM.innerS) gd = Math.min(gd, Math.abs(x - 10 * SP));
-        if (gd > 7.2 && gd < 15.8) cTmp.lerp(cCliff, clamp((15.8 - gd) / 8.6, 0, 1) * 0.78);
+        if (gd > 9.8 && gd < 18.4) cTmp.lerp(cCliff, clamp((18.4 - gd) / 8.6, 0, 1) * 0.78);
         var shade = 0.86 + 0.14 * Math.sin(x * 0.21 + z * 0.17) + 0.07 * Math.sin(x * 0.47 - z * 0.39);
         col.push(cTmp.r * shade, cTmp.g * shade, cTmp.b * shade);
       }
@@ -4742,23 +4755,24 @@ function buildV38World() {
     solids.push({ x0: x - _ex, x1: x + _ex, z0: z - _ez, z1: z + _ez, top: baseY + h + roofH, roofY: baseY + h + roofH * 0.88, cx: x, cz: z, cs: cs, sn: sn, hw: _hwx, hd: _hdz });
     V38_RIM_HOUSES.push({ x: x, z: z, side: side, y: baseY + h, w: w, d: d });
   }
-  var rowsW = [8.5, 16.5, 24.0], rowsE = [705.5, 697.5, 690.0];
-  for (var zz = 40; zz < 472; zz += 11.6) {
+  var rowsW = [8.5, 16.5, 24.0], rowsE = [WORLD_W - 8.5, WORLD_W - 16.5, WORLD_W - 24.0];
+  var rimZEnd = V38_RIM.innerS - 8.5;
+  for (var zz = 40; zz < rimZEnd; zz += 11.6) {
     if (Math.abs(zz - 7 * SP) < 12.5) continue;
     for (var ri = 0; ri < 3; ri++) {
       if (Math.random() < 0.22) continue;
       addV38House(rowsW[ri] + rand(-1.2, 1.2), zz + rand(-2.4, 2.4), 'w', rand(-0.14, 0.14));
     }
   }
-  for (var zz2 = 40; zz2 < 472; zz2 += 11.6) {
+  for (var zz2 = 40; zz2 < rimZEnd; zz2 += 11.6) {
     if (Math.abs(zz2 - 8 * SP) < 12.5) continue;
     for (var rj = 0; rj < 3; rj++) {
       if (Math.random() < 0.22) continue;
       addV38House(rowsE[rj] + rand(-1.2, 1.2), zz2 + rand(-2.4, 2.4), 'e', rand(-0.14, 0.14));
     }
   }
-  var rowsN = [8.5, 16.5, 24.0], rowsS = [520.5, 512.5, 505.0];
-  for (var xx = 40; xx < 674; xx += 11.6) {
+  var rowsN = [8.5, 16.5, 24.0], rowsS = [WORLD_H + 10.5, WORLD_H + 2.5, WORLD_H - 5.0];
+  for (var xx = 40; xx < V38_RIM.innerE - 10.5; xx += 11.6) {
     if (Math.abs(xx - 10 * SP) < 12.5) continue;
     for (var rk = 0; rk < 3; rk++) {
       if (Math.random() < 0.24) continue;
@@ -4774,14 +4788,14 @@ function buildV38World() {
   var glowMesh = buildInstanced(unit, new THREE.MeshBasicMaterial({ color: 0xffffff, toneMapped: false }), glows.concat(lanterns), false, false); if (glowMesh) scene.add(glowMesh);
   /* 山体森林：沿四面山坡撒针叶树（实例化，两色叠层树冠 + 树干） */
   var rimTrunks = [], rimLeaf1 = [], rimLeaf2 = [];
-  for (var fz = -14; fz <= 524; fz += 7.2) {
-    for (var fx = -14; fx <= 728; fx += 7.2) {
-      if (fx > 31 && fx < 683 && fz > 31 && fz < 479) continue;
+  for (var fz = -14; fz <= WORLD_H + 14; fz += 7.2) {
+    for (var fx = -14; fx <= WORLD_W + 14; fx += 7.2) {
+      if (fx > V38_RIM.innerW + 1.5 && fx < V38_RIM.innerE - 1.5 && fz > V38_RIM.innerN + 1.5 && fz < V38_RIM.innerS - 1.5) continue;
       var jx = fx + rand(-3, 3), jz = fz + rand(-3, 3);
       if (jx < ISLAND.x0 + 1 || jx > ISLAND.x1 - 1 || jz < ISLAND.z0 + 1 || jz > ISLAND.z1 - 1) continue;
-      if (Math.abs(jx - 340) < 11.5 && (jz < 38 || jz > 473)) continue;
-      if (Math.abs(jz - 238) < 11.5 && jx < 38) continue;
-      if (Math.abs(jz - 272) < 11.5 && jx > 676) continue;
+      if (Math.abs(jx - 10 * SP) < 11.5 && (jz < V38_RIM.innerN + 8.5 || jz > V38_RIM.innerS - 7.5)) continue;
+      if (Math.abs(jz - 7 * SP) < 11.5 && jx < V38_RIM.innerW + 8.5) continue;
+      if (Math.abs(jz - 8 * SP) < 11.5 && jx > V38_RIM.innerE - 8.5) continue;
       var fgy = islandRimHeightAt(jx, jz);
       if (fgy === null || fgy < 1.5) continue;
       if (v38NearRailGate(jx, jz, 7.2)) continue;   /* v41：云轨站周围不种树 */
@@ -4806,14 +4820,14 @@ function buildV38World() {
 
   /* ---------- 3) 崖壁巨幅竖排霓虹招牌 ---------- */
   var signDefs = [
-    { text: '霓虹崖', x: 28.2, z: 150, side: 'w', bg: '#1b0b12', fg: '#ffcf5a' },
-    { text: '磁轨巷', x: 28.2, z: 388, side: 'w', bg: '#061a20', fg: '#5df4ff' },
-    { text: '星港阁', x: 230, z: 27.6, side: 'n', bg: '#1d1406', fg: '#ffd65a' },
-    { text: '云端', x: 520, z: 27.6, side: 'n', bg: '#0a1024', fg: '#ff5ab0' },
-    { text: '义体区', x: 686.4, z: 140, side: 'e', bg: '#081a14', fg: '#7dffb8' },
-    { text: '赛博港', x: 686.4, z: 394, side: 'e', bg: '#0a1226', fg: '#5df4ff' },
-    { text: '夜未眠', x: 462, z: 482.4, side: 's', bg: '#220a22', fg: '#ff6ad0' },
-    { text: '矩阵梯', x: 190, z: 482.4, side: 's', bg: '#1e0c06', fg: '#ff9a3c' }
+    { text: '霓虹崖', x: V38_RIM.innerW - 1.3, z: 150, side: 'w', bg: '#1b0b12', fg: '#ffcf5a' },
+    { text: '磁轨巷', x: V38_RIM.innerW - 1.3, z: 388, side: 'w', bg: '#061a20', fg: '#5df4ff' },
+    { text: '星港阁', x: 230, z: V38_RIM.innerN - 1.9, side: 'n', bg: '#1d1406', fg: '#ffd65a' },
+    { text: '云端', x: 520, z: V38_RIM.innerN - 1.9, side: 'n', bg: '#0a1024', fg: '#ff5ab0' },
+    { text: '义体区', x: V38_RIM.innerE + 1.9, z: 140, side: 'e', bg: '#081a14', fg: '#7dffb8' },
+    { text: '赛博港', x: V38_RIM.innerE + 1.9, z: 394, side: 'e', bg: '#0a1226', fg: '#5df4ff' },
+    { text: '夜未眠', x: 462, z: V38_RIM.innerS + 1.9, side: 's', bg: '#220a22', fg: '#ff6ad0' },
+    { text: '矩阵梯', x: 190, z: V38_RIM.innerS + 1.9, side: 's', bg: '#1e0c06', fg: '#ff9a3c' }
   ];
   for (i = 0; i < signDefs.length; i++) {
     var sd = signDefs[i];
@@ -4838,12 +4852,12 @@ function buildV38World() {
     lampP.push({ x: x, y: gy4 + 2.0, z: z, sx: 0.16, sy: 4.6, sz: 0.16, rx: 0, ry: 0, rz: 0, color: 0x2c3240 });
     lampB.push({ x: x, y: gy4 + 4.55, z: z, sx: 0.6, sy: 0.5, sz: 0.6, rx: 0, ry: 0, rz: 0, color: 0xffd58a });
   }
-  for (i = 36; i <= 468; i += 22) {
-    if (Math.abs(i - 7 * SP) > 10) { addRimLamp(27.6, i); addRimLamp(686.4, i); }
+  for (i = 36; i <= WORLD_H - 42; i += 22) {
+    if (Math.abs(i - 7 * SP) > 10) { addRimLamp(V38_RIM.innerW - 1.9, i); addRimLamp(V38_RIM.innerE + 1.9, i); }
     if (Math.abs(i - 8 * SP) > 10) { /* keep symmetric */ }
   }
-  for (i = 48; i <= 666; i += 22) {
-    if (Math.abs(i - 10 * SP) > 10) { addRimLamp(i, 27.6); addRimLamp(i, 482.4); }
+  for (i = 48; i <= WORLD_W - 48; i += 22) {
+    if (Math.abs(i - 10 * SP) > 10) { addRimLamp(i, V38_RIM.innerN - 1.9); addRimLamp(i, V38_RIM.innerS + 1.9); }
   }
   var rimLampPoleMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.34, metalness: 0.82 });
   v47AddMetal(rimLampPoleMat, 0.62);
@@ -4854,13 +4868,14 @@ function buildV38World() {
   var M = V38_MONORAIL;
   M.riding = false; M.speed = M.cruise; M.dwell = 0; M.nextStation = 0; M.dwellStation = -1;
   M.cars = []; M.stations = []; M.capsules = []; M.pulseT = 0; M.ridePos = { x: 0, y: 0, z: 0, yaw: 0 };
-  var mX0 = 20, mX1 = 694, mZ0 = 20, mZ1 = 490, mR = 46;
+  /* v67：轨道外移 2.5m，让 4 座云轨站登车口仍贴在内缘路旁（innerW - 0.7 / innerW + 0.7） */
+  var mX0 = 22.5, mX1 = WORLD_W - 22.5, mZ0 = 22.5, mZ1 = WORLD_H - 22.5, mR = 46;
   /* 先拉一条闭合的圆角矩形平面环线（贴外圈山崖上方，绕全城一圈），再按弧长加 6m 的起伏高度 */
   var mFlat = [
-    [mX0 + mR, mZ0], [200, mZ0], [340, mZ0], [442, mZ0], [mX1 - mR, mZ0],
-    [mX1, mZ0 + mR], [mX1, 150], [mX1, 238], [mX1, 350], [mX1, mZ1 - mR],
-    [mX1 - mR, mZ1], [560, mZ1], [442, mZ1], [272, mZ1], [mX0 + mR, mZ1],
-    [mX0, mZ1 - mR], [mX0, 400], [mX0, 280], [mX0, 102], [mX0, mZ0 + mR]
+    [mX0 + mR, mZ0], [200, mZ0], [10 * SP, mZ0], [13 * SP, mZ0], [mX1 - mR, mZ0],
+    [mX1, mZ0 + mR], [mX1, 150], [mX1, 7 * SP], [mX1, 350], [mX1, mZ1 - mR],
+    [mX1 - mR, mZ1], [560, mZ1], [13 * SP, mZ1], [8 * SP, mZ1], [mX0 + mR, mZ1],
+    [mX0, mZ1 - mR], [mX0, 400], [mX0, 280], [mX0, 3 * SP], [mX0, mZ0 + mR]
   ];
   var mFlatCurve = new THREE.CatmullRomCurve3(mFlat.map(function (p) { return new THREE.Vector3(p[0], 0, p[1]); }), true, 'catmullrom', 0.5);
   mFlatCurve.arcLengthDivisions = 600;
@@ -4920,7 +4935,7 @@ function buildV38World() {
     var pu = i / 48;
     var pp = M.curve.getPointAt(pu);
     /* 桥头峡谷引道上不落桥墩，避免堵住跨海大桥引道 */
-    if ((Math.abs(pp.z - 7 * SP) < 6.5 && (pp.x < 44 || pp.x > 670)) || (Math.abs(pp.z - 8 * SP) < 6.5 && (pp.x < 44 || pp.x > 670)) || (Math.abs(pp.x - 10 * SP) < 6.5 && (pp.z < 44 || pp.z > 466))) continue;
+    if ((Math.abs(pp.z - 7 * SP) < 6.5 && (pp.x < V38_RIM.innerW + 14.5 || pp.x > V38_RIM.innerE - 14.5)) || (Math.abs(pp.z - 8 * SP) < 6.5 && (pp.x < V38_RIM.innerW + 14.5 || pp.x > V38_RIM.innerE - 14.5)) || (Math.abs(pp.x - 10 * SP) < 6.5 && (pp.z < V38_RIM.innerN + 14.5 || pp.z > V38_RIM.innerS - 14.5))) continue;
     /* 站台登车口周围不立桥墩，给候车空间让位 */
     if (v38NearRailGate(pp.x, pp.z, 9.0)) continue;
     /* 桥墩不穿过崖壁吊脚楼（离吊脚楼中心 <3.9m 就跳过这根，磁浮梁悬空跨过） */
@@ -5379,14 +5394,22 @@ function buildV38World() {
     var cx = (xa + xb) / 2, cz = (za + zb) / 2;
     if (horiz) {
       for (var d = xa + 4; d < xb - 2; d += 7) appDashes.push({ x: d, y: 0.095, z: cz, sx: 3.0, sy: 0.03, sz: 0.26, rx: 0, ry: 0, rz: 0, color: 0xf2c43a });
+      /* v67：14m 四车道白色车道虚线 */
+      for (var lo2 = -1; lo2 <= 1; lo2 += 2) {
+        for (var dw = xa + 4; dw < xb - 2; dw += 7) appDashes.push({ x: dw, y: 0.092, z: cz + lo2 * 3.4, sx: 2.2, sy: 0.03, sz: 0.16, rx: 0, ry: 0, rz: 0, color: 0xd8dce6 });
+      }
     } else {
       for (var d2 = za + 4; d2 < zb - 2; d2 += 7) appDashes.push({ x: cx, y: 0.095, z: d2, sx: 0.26, sy: 0.03, sz: 3.0, rx: 0, ry: 0, rz: 0, color: 0xf2c43a });
+      for (var lo3 = -1; lo3 <= 1; lo3 += 2) {
+        for (var dw2 = za + 4; dw2 < zb - 2; dw2 += 7) appDashes.push({ x: cx + lo3 * 3.4, y: 0.092, z: dw2, sx: 0.16, sy: 0.03, sz: 2.2, rx: 0, ry: 0, rz: 0, color: 0xd8dce6 });
+      }
     }
   }
-  addApproach(-20, 29.8, 238 - 4.5, 238 + 4.5, true);
-  addApproach(684.2, 734, 272 - 4.5, 272 + 4.5, true);
-  addApproach(340 - 4.5, 340 + 4.5, -20, 29.8, false);
-  addApproach(340 - 4.5, 340 + 4.5, 480.2, 530, false);
+  /* v67：引道随 14m 宽桥面 / 马路一起加宽（±RW） */
+  addApproach(ISLAND.x0, V38_RIM.innerW + 0.3, 7 * SP - RW, 7 * SP + RW, true);
+  addApproach(V38_RIM.innerE - 0.3, ISLAND.x1, 8 * SP - RW, 8 * SP + RW, true);
+  addApproach(10 * SP - RW, 10 * SP + RW, ISLAND.z0, V38_RIM.innerN + 0.3, false);
+  addApproach(10 * SP - RW, 10 * SP + RW, V38_RIM.innerS - 0.3, ISLAND.z1, false);
   var appDashMesh = buildInstanced(unit, new THREE.MeshBasicMaterial({ color: 0xffffff, toneMapped: false }), appDashes, false, false); if (appDashMesh) scene.add(appDashMesh);
 
   /* ---------- 6) 大陆三座新盘山公路（贴地爬坡的 S 弯 / 回头弯） ---------- */
@@ -5432,9 +5455,10 @@ function buildV38World() {
     var pmm = buildInstanced(unit, new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.8 }), postList, false, true); if (pmm) scene.add(pmm);
     V38_HILL_ROADS.push({ name: name, pts: pts });
   }
-  hillRoad('南郊盘山公路', [[340, 732], [340, 765], [340, 795], [340, 822], [340, 852], [346, 872], [370, 884], [392, 902], [392, 926], [368, 942], [340, 944], [316, 930], [302, 908], [300, 884], [312, 868]], 2.65);
-  hillRoad('北坡盘山公路', [[340, -222], [340, -255], [340, -285], [340, -312], [340, -342], [338, -364], [356, -378], [380, -388], [398, -408], [392, -432], [368, -446], [340, -440], [320, -420], [310, -396], [322, -372], [348, -366], [372, -368]], 2.65);
-  hillRoad('东岚盘山公路', [[936, 238], [975, 239], [1015, 240], [1056, 238], [1076, 240], [1098, 252], [1118, 248], [1136, 264], [1144, 288], [1132, 310], [1110, 322], [1088, 314], [1076, 292], [1084, 270], [1104, 276], [1120, 286]], 2.65);
+  /* v67：随新城外扩同步平移山路控制点（南 +50,+100 / 北 +50 / 东 +130,+40），起点都贴在新城边缘 */
+  hillRoad('南郊盘山公路', [[390, 832], [390, 865], [390, 895], [390, 922], [390, 952], [396, 972], [420, 984], [442, 1002], [442, 1026], [418, 1042], [390, 1044], [366, 1030], [352, 1008], [350, 984], [362, 968]], 2.65);
+  hillRoad('北坡盘山公路', [[390, -247], [390, -255], [390, -285], [390, -312], [390, -342], [388, -364], [406, -378], [430, -388], [448, -408], [442, -432], [418, -446], [390, -440], [370, -420], [360, -396], [372, -372], [398, -366], [422, -368]], 2.65);
+  hillRoad('东岚盘山公路', [[1066, 278], [1105, 279], [1145, 280], [1186, 278], [1206, 280], [1228, 292], [1248, 288], [1266, 304], [1274, 328], [1262, 350], [1240, 362], [1218, 354], [1206, 332], [1214, 310], [1234, 316], [1250, 326]], 2.65);
 }
 
 function updateV38Monorail(dt) {
@@ -5637,7 +5661,8 @@ function alightMonorail() {
 /* 对岸新城街区生成：nx × nz 个 34m 网格（25m 街区 + 9m 马路，和主城同尺度），
  * 每个街区按主城商区 / 住宅区的建法放 2~4 栋楼，桥头街区是一栋退台玻璃地标塔 */
 function buildMainlandTown(x0, z0, nx, nz, lmI, lmJ, name, aveAxis, aveIdx) {
-  var P = 34, B = 25, M = 4.5, baseY = 0.045;
+  /* v67：和主城同一套尺度 —— 路面半宽 RW=7（14m 四车道），街区台面保持 25m（SP - 2*RW） */
+  var P = SP, B = SP - 2 * RW, M = RW, baseY = 0.045;
   var tx1 = x0 + nx * P, tz1 = z0 + nz * P;
   /* 沥青路面（顶面 0.019，比郊野草地(-0.06)高 8cm，杜绝共面闪烁；走上去不卡脚） */
   instItem(bldDetail.asphalt, (x0 + tx1) / 2, -0.006, (z0 + tz1) / 2, nx * P, 0.05, nz * P, 0, 0, 0, 0xffffff);
@@ -5685,10 +5710,25 @@ function buildMainlandTown(x0, z0, nx, nz, lmI, lmJ, name, aveAxis, aveIdx) {
       if (Math.random() < 0.5) addRoundTree(bx1 - 1.55, baseY, bz0 + 1.55, rand(0.85, 1.1)); else addPine(bx1 - 1.55, baseY, bz0 + 1.55, rand(0.85, 1.1));
     }
   }
-  /* 车道黄色虚线（沿内部街区网格线，横竖路口自动断开） */
-  var dcol = 0xf2c43a, xd, zd;
-  for (i = 1; i < nx; i++) for (zd = z0 + 3.5; zd < tz1 - 3; zd += 6) instItem(bldDetail.corn, x0 + i * P, 0.034, zd, 0.24, 0.018, 2.0, 0, 0, 0, dcol);
-  for (j = 1; j < nz; j++) for (xd = x0 + 3.5; xd < tx1 - 3; xd += 6) instItem(bldDetail.corn, xd, 0.034, z0 + j * P, 2.0, 0.018, 0.24, 0, 0, 0, dcol);
+  /* 车道线：黄色中心虚线 + v67 白色车道虚线（±3.4m，四车道），遇路口 / 边界自动断开 */
+  var dcol = 0xf2c43a, wcol = 0xd8dce6, xd, zd;
+  function townNearCross(v, base) { var mm = ((v - base) % P + P) % P; return Math.min(mm, P - mm); }
+  for (i = 1; i < nx; i++) {
+    for (zd = z0 + 4; zd <= tz1 - 4; zd += 6) {
+      if (townNearCross(zd, z0) < M + 2.6) continue;
+      instItem(bldDetail.corn, x0 + i * P, 0.034, zd, 0.24, 0.018, 2.0, 0, 0, 0, dcol);
+      instItem(bldDetail.corn, x0 + i * P - 3.4, 0.033, zd, 0.15, 0.018, 2.0, 0, 0, 0, wcol);
+      instItem(bldDetail.corn, x0 + i * P + 3.4, 0.033, zd, 0.15, 0.018, 2.0, 0, 0, 0, wcol);
+    }
+  }
+  for (j = 1; j < nz; j++) {
+    for (xd = x0 + 4; xd <= tx1 - 4; xd += 6) {
+      if (townNearCross(xd, x0) < M + 2.6) continue;
+      instItem(bldDetail.corn, xd, 0.034, z0 + j * P, 2.0, 0.018, 0.24, 0, 0, 0, dcol);
+      instItem(bldDetail.corn, xd, 0.033, z0 + j * P - 3.4, 2.0, 0.018, 0.15, 0, 0, 0, wcol);
+      instItem(bldDetail.corn, xd, 0.033, z0 + j * P + 3.4, 2.0, 0.018, 0.15, 0, 0, 0, wcol);
+    }
+  }
   /* 桥头大道两侧的行道树（一过桥就能看到，和主城林荫大道一个样）
      v66：按街区逐块种进两侧人行道 —— 离路牙 2m、离街区两端 3.2m，不再落进十字路口或车道 */
   if (aveAxis === 'h') {
@@ -5696,8 +5736,8 @@ function buildMainlandTown(x0, z0, nx, nz, lmI, lmJ, name, aveAxis, aveIdx) {
     for (i = 0; i < nx; i++) {
       var abx0 = x0 + i * P + M, abx1 = abx0 + B;
       for (xd = abx0 + 3.2; xd <= abx1 - 3.2 + 0.01; xd += 5.4) {
-        if (aveIdx > 0) { if (Math.random() < 0.5) addRoundTree(xd, baseY, az - 6.5, rand(0.95, 1.28)); else addPine(xd, baseY, az - 6.5, rand(0.95, 1.28)); }
-        if (aveIdx < nz) { if (Math.random() < 0.5) addRoundTree(xd, baseY, az + 6.5, rand(0.95, 1.28)); else addPine(xd, baseY, az + 6.5, rand(0.95, 1.28)); }
+        if (aveIdx > 0) { if (Math.random() < 0.5) addRoundTree(xd, baseY, az - (M + 2), rand(0.95, 1.28)); else addPine(xd, baseY, az - (M + 2), rand(0.95, 1.28)); }
+        if (aveIdx < nz) { if (Math.random() < 0.5) addRoundTree(xd, baseY, az + (M + 2), rand(0.95, 1.28)); else addPine(xd, baseY, az + (M + 2), rand(0.95, 1.28)); }
       }
     }
   } else {
@@ -5705,8 +5745,8 @@ function buildMainlandTown(x0, z0, nx, nz, lmI, lmJ, name, aveAxis, aveIdx) {
     for (j = 0; j < nz; j++) {
       var abz0 = z0 + j * P + M, abz1 = abz0 + B;
       for (zd = abz0 + 3.2; zd <= abz1 - 3.2 + 0.01; zd += 5.4) {
-        if (aveIdx > 0) { if (Math.random() < 0.5) addRoundTree(ax - 6.5, baseY, zd, rand(0.95, 1.28)); else addPine(ax - 6.5, baseY, zd, rand(0.95, 1.28)); }
-        if (aveIdx < nx) { if (Math.random() < 0.5) addRoundTree(ax + 6.5, baseY, zd, rand(0.95, 1.28)); else addPine(ax + 6.5, baseY, zd, rand(0.95, 1.28)); }
+        if (aveIdx > 0) { if (Math.random() < 0.5) addRoundTree(ax - (M + 2), baseY, zd, rand(0.95, 1.28)); else addPine(ax - (M + 2), baseY, zd, rand(0.95, 1.28)); }
+        if (aveIdx < nx) { if (Math.random() < 0.5) addRoundTree(ax + (M + 2), baseY, zd, rand(0.95, 1.28)); else addPine(ax + (M + 2), baseY, zd, rand(0.95, 1.28)); }
       }
     }
   }
@@ -5781,20 +5821,54 @@ function buildCity() {
   dashMesh.receiveShadow = true;
   scene.add(dashMesh);
 
+  /* ---- v67：14m 双向四车道白色车道虚线（中心黄线两侧各偏 3.4m，同样在路口断开） ---- */
+  var wdashGeo = new THREE.BoxGeometry(0.15, 0.03, 2.0);
+  var wdashMat = new THREE.MeshStandardMaterial({ color: 0xd8dce6, emissive: 0x30343c, emissiveIntensity: 0.5, roughness: 0.8 });
+  var wdashes = [], wlo;
+  for (i2 = 0; i2 <= NX; i2++) {
+    for (wlo = -1; wlo <= 1; wlo += 2) {
+      for (z2 = 6; z2 < WORLD_H - 2; z2 += 6.5) {
+        dz2 = z2 % SP;
+        if (dz2 < RW + 2.6 || dz2 > SP - RW - 2.6) continue;
+        wdashes.push({ x: i2 * SP + wlo * 3.4, z: z2, rot: 0 });
+      }
+    }
+  }
+  for (j2 = 0; j2 <= NY; j2++) {
+    for (wlo = -1; wlo <= 1; wlo += 2) {
+      for (x2 = 6; x2 < WORLD_W - 2; x2 += 6.5) {
+        dx2 = x2 % SP;
+        if (dx2 < RW + 2.6 || dx2 > SP - RW - 2.6) continue;
+        wdashes.push({ x: x2, z: j2 * SP + wlo * 3.4, rot: PI / 2 });
+      }
+    }
+  }
+  var wdashMesh = new THREE.InstancedMesh(wdashGeo, wdashMat, wdashes.length);
+  for (i2 = 0; i2 < wdashes.length; i2++) {
+    dummy.position.set(wdashes[i2].x, 0.021, wdashes[i2].z);
+    dummy.rotation.set(0, wdashes[i2].rot, 0);
+    dummy.scale.set(1, 1, 1);
+    dummy.updateMatrix();
+    wdashMesh.setMatrixAt(i2, dummy.matrix);
+  }
+  wdashMesh.instanceMatrix.needsUpdate = true;
+  wdashMesh.receiveShadow = true;
+  scene.add(wdashMesh);
+
   /* ---- 斑马线 ---- */
   var zebraGeo = new THREE.BoxGeometry(0.55, 0.03, 1.9);
   var zebraMat = new THREE.MeshStandardMaterial({ color: 0xe9e9f0, roughness: 0.85, emissive: 0x2a2a33, emissiveIntensity: 0.5 });
   v47AddConcrete(zebraMat, 0.85, 0.02);
   var zebraList = [];
-  var k2;
+  var k2, zOff = RW - 1.35;   /* v67：斑马线贴在 14m 路口边（老 3.15 = 4.5-1.35），条纹 11 条铺满 ±6.3m */
   for (i2 = 0; i2 <= NX; i2++) {
     for (j2 = 0; j2 <= NY; j2++) {
       var ix = i2 * SP, iz = j2 * SP;
-      for (k2 = -3; k2 <= 3; k2++) {
-        zebraList.push({ x: ix + k2 * 1.2, z: iz - 3.15, rot: 0 });
-        zebraList.push({ x: ix + k2 * 1.2, z: iz + 3.15, rot: 0 });
-        zebraList.push({ x: ix - 3.15, z: iz + k2 * 1.2, rot: PI / 2 });
-        zebraList.push({ x: ix + 3.15, z: iz + k2 * 1.2, rot: PI / 2 });
+      for (k2 = -5; k2 <= 5; k2++) {
+        zebraList.push({ x: ix + k2 * 1.2, z: iz - zOff, rot: 0 });
+        zebraList.push({ x: ix + k2 * 1.2, z: iz + zOff, rot: 0 });
+        zebraList.push({ x: ix - zOff, z: iz + k2 * 1.2, rot: PI / 2 });
+        zebraList.push({ x: ix + zOff, z: iz + k2 * 1.2, rot: PI / 2 });
       }
     }
   }
@@ -13783,13 +13857,13 @@ function setupWorldExtras() {
   var iShop = buildInterior({ id: 'shop24', name: '24H 便利店', kind: 'shop24', ox: ox + gap, oz: oz, theme: { floor1: '#aebfcc', floor2: '#8da3b6', tile: 1.2, wall: 0xa9c6d0, wains: 0x2a7f8a, ceil: 0xb9cbd3 } });
   var iApt = buildInterior({ id: 'apt', name: '霓虹公寓', kind: 'apt', ox: ox + gap * 2, oz: oz, theme: { floor1: '#b07a4a', floor2: '#9a6a3e', tile: 1.1, wall: 0xd8c3a5, wains: 0x8a5a3a, ceil: 0x8f7f6a } });
 
-  var pGun = addPortal({ id: 'gun', name: 'AMMU 枪械店', sub: 'GUNS · AMMO', kind: 'gun', x: 127.78, z: 116.0, yaw: 0, baseY: 0.32, color: 0xff5a4a, awn1: '#a82a2a', awn2: '#fff2dd', bg: '#2a0d10', fg: '#ffd65a' });
+  var pGun = addPortal({ id: 'gun', name: 'AMMU 枪械店', sub: 'GUNS · AMMO', kind: 'gun', x: 3.5 * SP + 8.78, z: 3.5 * SP - 3.0, yaw: 0, baseY: 0.32, color: 0xff5a4a, awn1: '#a82a2a', awn2: '#fff2dd', bg: '#2a0d10', fg: '#ffd65a' });
   pGun.interior = iGun; iGun.portal = pGun;
   v59AttachHostBuilding(pGun);
-  var pApt = addPortal({ id: 'apt', name: '霓虹公寓', sub: 'SAFEHOUSE', kind: 'apt', x: 127.78, z: 122.6, yaw: 0, baseY: 0.32, color: 0xffc24a, awn1: '#7a3b5c', awn2: '#ffe6c8', bg: '#2a1030', fg: '#ffd65a' });
+  var pApt = addPortal({ id: 'apt', name: '霓虹公寓', sub: 'SAFEHOUSE', kind: 'apt', x: 3.5 * SP + 8.78, z: 3.5 * SP + 3.6, yaw: 0, baseY: 0.32, color: 0xffc24a, awn1: '#7a3b5c', awn2: '#ffe6c8', bg: '#2a1030', fg: '#ffd65a' });
   pApt.interior = iApt; iApt.portal = pApt;
   v59AttachHostBuilding(pApt, 'apt');
-  var pShop = addPortal({ id: 'shop24', name: '24H 便利店', sub: 'OPEN 24 HOURS', kind: 'shop24', x: 147.42, z: 121.2, yaw: PI, baseY: 0.32, color: 0x4fe3f0, awn1: '#1f8f9a', awn2: '#f2fbff', bg: '#08323a', fg: '#7df2ff' });
+  var pShop = addPortal({ id: 'shop24', name: '24H 便利店', sub: 'OPEN 24 HOURS', kind: 'shop24', x: 4.5 * SP - 5.58, z: 3.5 * SP + 2.2, yaw: PI, baseY: 0.32, color: 0x4fe3f0, awn1: '#1f8f9a', awn2: '#f2fbff', bg: '#08323a', fg: '#7df2ff' });
   pShop.interior = iShop; iShop.portal = pShop;
   v59AttachHostBuilding(pShop);
 
@@ -13798,13 +13872,13 @@ function setupWorldExtras() {
   var iCloth = buildInterior({ id: 'cloth', name: 'VICE 潮牌服装店', kind: 'cloth', ox: ox + gap * 4, oz: oz, theme: { floor1: '#e6cdd6', floor2: '#d2b2c0', tile: 0.85, wall: 0xd9b6c3, wains: 0xc9507f, ceil: 0xdcc2cd } });
   var iBar = buildInterior({ id: 'bar', name: '霓虹酒吧', kind: 'bar', ox: ox + gap * 5, oz: oz, theme: { floor1: '#231a2e', floor2: '#1b1424', tile: 1.0, wall: 0x2a1f3a, wains: 0xff2f90, ceil: 0x150f20 } });
 
-  var pGym = addPortal({ id: 'gym', name: '铁馆健身房', sub: 'IRON PALACE · 24H', kind: 'gym', x: 263.78, z: 85.0, yaw: 0, baseY: 0.32, color: 0xff8a3c, awn1: '#c2410c', awn2: '#ffe6c8', bg: '#1c0e06', fg: '#ff8a3c' });
+  var pGym = addPortal({ id: 'gym', name: '铁馆健身房', sub: 'IRON PALACE · 24H', kind: 'gym', x: 7.5 * SP + 8.78, z: 2.5 * SP, yaw: 0, baseY: 0.32, color: 0xff8a3c, awn1: '#c2410c', awn2: '#ffe6c8', bg: '#1c0e06', fg: '#ff8a3c' });
   pGym.interior = iGym; iGym.portal = pGym;
   v59AttachHostBuilding(pGym);
-  var pCloth = addPortal({ id: 'cloth', name: 'VICE 潮牌服装店', sub: 'VICE THREADS', kind: 'cloth', x: 195.78, z: 221.0, yaw: 0, baseY: 0.32, color: 0xff5a9a, awn1: '#c22a6e', awn2: '#ffe6f2', bg: '#2a0c20', fg: '#ff9ad0' });
+  var pCloth = addPortal({ id: 'cloth', name: 'VICE 潮牌服装店', sub: 'VICE THREADS', kind: 'cloth', x: 5.5 * SP + 8.78, z: 6.5 * SP, yaw: 0, baseY: 0.32, color: 0xff5a9a, awn1: '#c22a6e', awn2: '#ffe6f2', bg: '#2a0c20', fg: '#ff9ad0' });
   pCloth.interior = iCloth; iCloth.portal = pCloth;
   v59AttachHostBuilding(pCloth);
-  var pBar = addPortal({ id: 'bar', name: '霓虹酒吧', sub: 'NEON BAR · LIVE', kind: 'bar', x: 297.78, z: 221.0, yaw: 0, baseY: 0.32, color: 0xb06bff, awn1: '#3b1a6e', awn2: '#1a0f2e', bg: '#170a2a', fg: '#ff6ac0' });
+  var pBar = addPortal({ id: 'bar', name: '霓虹酒吧', sub: 'NEON BAR · LIVE', kind: 'bar', x: 8.5 * SP + 8.78, z: 6.5 * SP, yaw: 0, baseY: 0.32, color: 0xb06bff, awn1: '#3b1a6e', awn2: '#1a0f2e', bg: '#170a2a', fg: '#ff6ac0' });
   pBar.interior = iBar; iBar.portal = pBar;
   v59AttachHostBuilding(pBar);
 
@@ -13827,20 +13901,20 @@ function setupWorldExtras() {
     return gg;
   }
 
-  var pGun2 = addPortal({ id: 'gun_vice', name: 'VICE 军火库', sub: 'GUNS · AMMO · GEAR', kind: 'gun', x: 425.0, z: 157.8, yaw: PI / 2, baseY: 0.32, color: 0x4fe3f0, awn1: '#0c4a6e', awn2: '#e6fbff', bg: '#061826', fg: '#5df4ff' });
+  var pGun2 = addPortal({ id: 'gun_vice', name: 'VICE 军火库', sub: 'GUNS · AMMO · GEAR', kind: 'gun', x: 12.5 * SP, z: 4.5 * SP + 4.8, yaw: PI / 2, baseY: 0.32, color: 0x4fe3f0, awn1: '#0c4a6e', awn2: '#e6fbff', bg: '#061826', fg: '#5df4ff' });
   pGun2.interior = iGun2; iGun2.portal = pGun2;
   v59AttachHostBuilding(pGun2);
-  addShopBillboard(425.0, 9.4, 157.8, PI / 2, 10.5, 2.5, 'VICE ARMORY', '军火库 · 枪械 / 弹药 / 防弹衣', '#061826', '#5df4ff');
+  addShopBillboard(12.5 * SP, 9.4, 4.5 * SP + 4.8, PI / 2, 10.5, 2.5, 'VICE ARMORY', '军火库 · 枪械 / 弹药 / 防弹衣', '#061826', '#5df4ff');
 
-  var pGun3 = addPortal({ id: 'gun_anvil', name: '铁砧枪械铺', sub: 'IRON ANVIL GUNS', kind: 'gun', x: 119.0, z: 284.25, yaw: -PI / 2, baseY: 0.32, color: 0xffb347, awn1: '#7a3a10', awn2: '#ffe8c8', bg: '#1e1208', fg: '#ffb347' });
+  var pGun3 = addPortal({ id: 'gun_anvil', name: '铁砧枪械铺', sub: 'IRON ANVIL GUNS', kind: 'gun', x: 3.5 * SP, z: 8.5 * SP - 4.75, yaw: -PI / 2, baseY: 0.32, color: 0xffb347, awn1: '#7a3a10', awn2: '#ffe8c8', bg: '#1e1208', fg: '#ffb347' });
   pGun3.interior = iGun3; iGun3.portal = pGun3;
   v59AttachHostBuilding(pGun3);
-  addShopBillboard(119.0, 8.0, 284.25, -PI / 2, 10.5, 2.4, 'IRON ANVIL GUNS', '铁砧枪械铺 · 自由买枪 / 补弹药', '#1e1208', '#ffb347');
+  addShopBillboard(3.5 * SP, 8.0, 8.5 * SP - 4.75, -PI / 2, 10.5, 2.4, 'IRON ANVIL GUNS', '铁砧枪械铺 · 自由买枪 / 补弹药', '#1e1208', '#ffb347');
 
-  var pGun4 = addPortal({ id: 'gun_dock', name: '码头军火仓', sub: 'DOCK SIDE ARMS', kind: 'gun', x: 527.0, z: 362.2, yaw: PI / 2, baseY: 0.32, color: 0x7dffb8, awn1: '#145a3c', awn2: '#e6fff2', bg: '#0a1c18', fg: '#7dffb8' });
+  var pGun4 = addPortal({ id: 'gun_dock', name: '码头军火仓', sub: 'DOCK SIDE ARMS', kind: 'gun', x: 15.5 * SP, z: 10.5 * SP + 5.2, yaw: PI / 2, baseY: 0.32, color: 0x7dffb8, awn1: '#145a3c', awn2: '#e6fff2', bg: '#0a1c18', fg: '#7dffb8' });
   pGun4.interior = iGun4; iGun4.portal = pGun4;
   v59AttachHostBuilding(pGun4);
-  addShopBillboard(527.0, 7.4, 362.2, PI / 2, 10.0, 2.3, 'DOCK SIDE ARMS', '码头军火仓 · 枪械 / 弹药 / 防弹衣', '#0a1c18', '#7dffb8');
+  addShopBillboard(15.5 * SP, 7.4, 10.5 * SP + 5.2, PI / 2, 10.0, 2.3, 'DOCK SIDE ARMS', '码头军火仓 · 枪械 / 弹药 / 防弹衣', '#0a1c18', '#7dffb8');
 
   buildSimpleDoors();
 }
@@ -16758,10 +16832,10 @@ function drawWorldMap(time) {
     }
     /* 桥头峡谷引道（把山体切开让跨海大桥直入内城） */
     c.fillStyle = '#2f3548';
-    c.fillRect(wmSX(ISLAND.x0), wmSZ(7 * SP - 7.4), (rimM.innerW - ISLAND.x0) * sc, 14.8 * sc);
-    c.fillRect(wmSX(rimM.innerE), wmSZ(8 * SP - 7.4), (ISLAND.x1 - rimM.innerE) * sc, 14.8 * sc);
-    c.fillRect(wmSX(10 * SP - 7.4), wmSZ(ISLAND.z0), 14.8 * sc, (rimM.innerN - ISLAND.z0) * sc);
-    c.fillRect(wmSX(10 * SP - 7.4), wmSZ(rimM.innerS), 14.8 * sc, (ISLAND.z1 - rimM.innerS) * sc);
+    c.fillRect(wmSX(ISLAND.x0), wmSZ(7 * SP - 10), (rimM.innerW - ISLAND.x0) * sc, 20 * sc);
+    c.fillRect(wmSX(rimM.innerE), wmSZ(8 * SP - 10), (ISLAND.x1 - rimM.innerE) * sc, 20 * sc);
+    c.fillRect(wmSX(10 * SP - 10), wmSZ(ISLAND.z0), 20 * sc, (rimM.innerN - ISLAND.z0) * sc);
+    c.fillRect(wmSX(10 * SP - 10), wmSZ(rimM.innerS), 20 * sc, (ISLAND.z1 - rimM.innerS) * sc);
   }
   /* 主岛车道线（放大后可见） */
   if (s.zoom >= 1.7) {
@@ -17632,7 +17706,7 @@ function startGame() {
  *  电脑：Esc / O 暂停·继续，暂停中 1 保存、2 读取；手机：左上「暂停」按钮 → 继续 / 保存 / 读取
  * ============================================================ */
 var paused = false;
-var PAUSE_SAVE_KEY = 'mini_gta_vice_shores_v66_save';
+var PAUSE_SAVE_KEY = 'mini_gta_vice_shores_v67_save';
 var elPauseModal = document.getElementById('pauseModal');
 var elPauseSnapshot = document.getElementById('pauseSnapshot');
 var elPauseSaved = document.getElementById('pauseSaved');
@@ -17697,7 +17771,7 @@ function buildSaveData() {
   for (wk in state.ammo) ammo[wk] = state.ammo[wk] | 0;
   for (wk in state.mag) mag[wk] = state.mag[wk] | 0;
   var s = {
-    v: 66, at: Date.now(),
+    v: 67, at: Date.now(),
     money: state.money | 0, hp: +state.hp, maxHp: +state.maxHp, armor: +(state.armor || 0), wanted: +(state.wanted || 0), heat: +(state.heat || 0),
     ammo: ammo, mag: mag,
     hasSmg: !!state.hasSmg, hasRifle: !!state.hasRifle, hasLmg: !!state.hasLmg, hasSniper: !!state.hasSniper,
@@ -17733,7 +17807,7 @@ function refreshPauseInfo() {
   }
   if (elPauseSaved) {
     var sv = pauseLocalGet();
-    elPauseSaved.textContent = sv ? ('本机存档：' + pauseFmtTime(sv.at) + ' · ' + (sv.v === 66 ? pauseSummaryOf(sv) : '旧版本存档（不可读，重新保存一次）')) : '本机存档：暂无 —— 点「保存进度」把现在的位置、武器、载具、时间、钱存到本机';
+    elPauseSaved.textContent = sv ? ('本机存档：' + pauseFmtTime(sv.at) + ' · ' + (sv.v === 67 ? pauseSummaryOf(sv) : '旧版本存档（不可读，重新保存一次）')) : '本机存档：暂无 —— 点「保存进度」把现在的位置、武器、载具、时间、钱存到本机';
   }
 }
 function saveGame() {
@@ -17748,7 +17822,7 @@ function saveGame() {
 function loadGame() {
   var sv = pauseLocalGet();
   if (!sv) { pauseNote('没有找到存档 —— 先点「保存进度」存一个', 'bad'); blip(200, 140, 0.14, 'square', 0.16); return false; }
-  if (sv.v !== 66) { pauseNote('存档版本不匹配（v' + sv.v + '）—— 请在当前版本重新保存一次', 'bad'); blip(200, 140, 0.14, 'square', 0.16); return false; }
+  if (sv.v !== 67) { pauseNote('存档版本不匹配（v' + sv.v + '）—— 请在当前版本重新保存一次', 'bad'); blip(200, 140, 0.14, 'square', 0.16); return false; }
   if (applySaveData(sv) === false) { pauseNote('存档损坏，读档失败 —— 请重新保存一次', 'bad'); blip(200, 140, 0.14, 'square', 0.16); return false; }
   if (paused) togglePause(false, true);
   flashMsg('已读取存档 · ' + pauseFmtTime(sv.at) + ' · ' + pauseSummaryOf(sv));
