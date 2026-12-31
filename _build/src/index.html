@@ -8603,7 +8603,13 @@ function addWanted(n) {
 }
 /* 玩家受伤：护甲先顶 75% 伤害 */
 function hurtPlayer(n) {
-  if (n > 0) state.hurtT = Math.max(state.hurtT || 0, 0.34);
+  if (n > 0) {
+    state.hurtT = Math.max(state.hurtT || 0, 0.34);
+    /* v68：受击顿帧 + 镜头震动 + 红色受击晕影 */
+    V68.hitStop = Math.max(V68.hitStop, 0.070);
+    V68.shake = Math.max(V68.shake, Math.min(0.14, 0.052 + n * 0.0055));
+    V68.hurtVig = 1;
+  }
   if (state.armor > 0) {
     var a = Math.min(state.armor, n * 0.75);
     state.armor -= a; n -= a;
@@ -9847,6 +9853,9 @@ function updateDrivenCar(car, dt) {
   var left = keys['KeyA'] || keys['ArrowLeft'] || tst < 0;
   var right = keys['KeyD'] || keys['ArrowRight'] || tst > 0;
 
+  car.v68PrevSpeed = car.speed;
+  car.v68Throttle = acc ? 1 : 0;
+  car.v68Brake = brk ? 1 : 0;
   if (acc) car.speed += accelF * dt;
   if (brk) {
     if (car.speed > 0.6) car.speed -= brakeF * dt;
@@ -9859,6 +9868,7 @@ function updateDrivenCar(car, dt) {
   if (!acc && !brk && Math.abs(car.speed) < 0.05) car.speed = 0;
 
   var steer = (right ? 1 : 0) - (left ? 1 : 0);
+  car.v68Steer = steer;
   if (steer !== 0 && Math.abs(car.speed) > 0.4) {
     var rate = steerM * clamp(Math.abs(car.speed) / 6.0, 0.25, 1.0) * (car.speed >= 0 ? 1 : -1);
     car.angle += steer * rate * dt;
@@ -11549,6 +11559,15 @@ function traceShot(ox, oy, oz, dx, dy, dz, range) {
 }
 
 function applyShotHit(res, hx, hy, hz, dx, dy, dz, w) {
+  /* v68：命中确认顿帧 + 轻微镜头冲击（爆头更明显） */
+  if (res.type === 'ped' || res.type === 'cop') {
+    V68.hitStop = Math.max(V68.hitStop, res.head ? 0.075 : 0.034);
+    V68.shake = Math.max(V68.shake, res.head ? 0.040 : 0.018);
+    V68.hitFlash = 1;
+  } else if (res.type === 'car' || res.type === 'heli') {
+    V68.hitStop = Math.max(V68.hitStop, 0.018);
+    V68.shake = Math.max(V68.shake, 0.014);
+  }
   var l = Math.sqrt(dx * dx + dy * dy + dz * dz) || 1;
   var nx = dx / l, ny = dy / l, nz = dz / l;
   if (res.type === 'ped') {
@@ -11663,6 +11682,11 @@ function sfxShoot(id) {
       sfxNoise(0.24, 0.06, 5000, 1200, 'highpass');
       blip(175, 50, 0.11, 'sine', 0.32);
     }
+    /* v68：城市峡谷回声（延迟 105ms 的低通噪声尾音） */
+    setTimeout(function () {
+      if (!audio.ctx || audio.muted) return;
+      try { sfxNoise(id === 'sniper' ? 0.15 : 0.09, id === 'sniper' ? 0.32 : 0.20, 1100, 240, 'lowpass'); } catch (e2) {}
+    }, 105);
   } catch (e) {}
 }
 
@@ -11706,6 +11730,7 @@ function shootOnce() {
   player.fireCd = w.rate;
   player.shootT = 0.16;
   player.viewKick = 1;
+  v68FireFeedback(w.id);
   if (w.id === 'sniper') {
     player.boltT = 0.95;   /* AWM 栓动（CS / CF 手感）：开火后下镜拉栓（抬柄→后拉→前推→闭锁），拉完自动回镜并保持开镜状态 */
     sfxBolt();
@@ -15691,7 +15716,9 @@ function updatePlayerVisual() {
     pBob = 0.42 * V50_LEG0 * (1 - Math.cos(V50_G * Math.abs(Math.sin(player.walkPhase) * pGa)));
   }
   player.grp.position.set(player.x, player.y - pBob, player.z);
-  player.grp.rotation.set(0, -player.yaw, 0);
+  /* v68：YXZ 顺序下绕局部 X 侧倾（转身）+ 绕局部 Z 前倾/后仰（起步/急停），小角度平滑叠加 */
+  player.grp.rotation.order = 'YXZ';
+  player.grp.rotation.set((player.v68Lean || 0) * (1 - cb * 0.35), -player.yaw, -(player.v68Pitch || 0) * (1 - cb * 0.5));
   if (player.moving) animateHuman(h, player.walkPhase, player.gaitAmp || 1);
   else animateHuman(h, 0, 0);
 
@@ -15896,7 +15923,17 @@ function syncCars(dt) {
           c.pitch += (_v50Slope.p - c.pitch) * sk;
           c.roll2 += (_v50Slope.r - c.roll2) * sk;
         }
-        c.grp.rotation.set(c.roll2, -c.angle, c.pitch);
+        /* v68：驱动中的车 — 加速抬头 / 刹车点头 + 转弯侧倾（叠加在坡度俯仰上） */
+        if (c.mode === 'driven') {
+          var tpB = clamp((c.v68Accel || 0) * 0.0034, -0.055, 0.042) * (c.kind === 'tank' ? 0.5 : 1);
+          var trB = clamp(-(c.v68Steer || 0) * Math.min(1, Math.abs(c.speed || 0) / 14) * 0.055, -0.055, 0.055) * (c.kind === 'tank' ? 0.4 : 1);
+          c.v68Pitch = (c.v68Pitch || 0) + (tpB - (c.v68Pitch || 0)) * Math.min(1, 6 * dt);
+          c.v68Roll = (c.v68Roll || 0) + (trB - (c.v68Roll || 0)) * Math.min(1, 5 * dt);
+        } else {
+          c.v68Pitch = (c.v68Pitch || 0) * Math.exp(-5 * dt);
+          c.v68Roll = (c.v68Roll || 0) * Math.exp(-5 * dt);
+        }
+        c.grp.rotation.set(c.roll2 + (c.v68Roll || 0), -c.angle, c.pitch + (c.v68Pitch || 0));
       } else if (c.kind === 'plane' || c.kind === 'heli') {
         /* v65：机头沿局部 +X —— 必须用 YXZ：rotation.x = 沿机身轴滚转（压坡度），rotation.z = 机头抬起/俯下；
          * 旧版用默认 XYZ 把 roll 塞进 rotation.z，结果“滚转”实际变成了俯仰 */
@@ -15955,10 +15992,29 @@ function update(dt) {
 
   if (state.ridingRail) {
     /* v41：乘云轨时玩家跟随尾车观景舱，不跑步行物理、不摔、不被车撞 */
+    player.v68Lean = 0; player.v68Pitch = 0; player.v68Accel = 0; player.v68TurnRate = 0;
   } else if (player.onFoot) {
+    /* v68：记录起步/急停加速度与转身角速度，驱动身体前倾/侧倾 */
+    var v68PrevSpd = player.curSpeed || 0, v68PrevYaw = player.yaw;
     updateOnFoot(dt);
+    if (player.onFoot) {
+      player.v68Accel = clamp(((player.curSpeed || 0) - v68PrevSpd) / Math.max(0.001, dt), -28, 28);
+      player.v68TurnRate = clamp(angDiff(v68PrevYaw, player.yaw) / Math.max(0.001, dt), -9, 9);
+      var v68SpdN = clamp((player.curSpeed || 0) / 8, 0, 1.2);
+      var v68LeanT = clamp(player.v68TurnRate * (player.curSpeed > 7 ? 0.024 : 0.014), -0.09, 0.09) * (0.45 + 0.55 * v68SpdN);
+      /* v68：加速前倾、急停后仰；持续冲刺保留轻微前倾（rotation.z = -pitch，负值前倾） */
+      var v68PitchT = clamp(player.v68Accel * 0.0036, -0.06, 0.075) * (0.32 + 0.68 * v68SpdN) + (player.moving ? 0.028 * v68SpdN : 0);
+      player.v68Lean = (player.v68Lean || 0) + (v68LeanT - (player.v68Lean || 0)) * Math.min(1, 7 * dt);
+      player.v68Pitch = (player.v68Pitch || 0) + (v68PitchT - (player.v68Pitch || 0)) * Math.min(1, 6 * dt);
+    }
     if (!state.dead && (mouseDown || touchFire) && WEAPONS[player.weapon].auto) shootOnce();
-  } else updateDrivenCar(player.car, dt);
+  } else {
+    /* v68：载具驱动中的纵向加速度（用于加减速镜头 FOV、车身俯仰、引擎回火） */
+    var v68Car = player.car, v68CarPrev = v68Car ? (v68Car.speed || 0) : 0;
+    updateDrivenCar(player.car, dt);
+    if (v68Car) v68Car.v68Accel = clamp(((v68Car.speed || 0) - v68CarPrev) / Math.max(0.001, dt), -80, 80);
+    player.v68Lean = 0; player.v68Pitch = 0; player.v68Accel = 0; player.v68TurnRate = 0;
+  }
   if (state.dead) return;
   if (player.punchT > 0) player.punchT -= dt;
 
@@ -16122,6 +16178,7 @@ function updateCamera(dt) {
     camera.fov = cam.fov;
     camera.updateProjectionMatrix();
     camera.updateMatrixWorld();
+    v68ApplyCameraShake(dt);
     return;
   }
 
@@ -16244,11 +16301,26 @@ function updateCamera(dt) {
   updateStationOccluders();
 
   var fovT = 62;
+  var fovRate = 4;
   if (state.ridingRail) fovT = 62 + Math.max(0, V38_MONORAIL.speed || 0) * 0.36;
-  else if (!player.onFoot) fovT = 62 + Math.max(0, player.car.speed) * 0.42;
-  cam.fov = lerp(cam.fov, fovT, 1 - Math.exp(-4 * dt));
+  else if (!player.onFoot) {
+    var pCarF = player.car;
+    var spF = Math.max(0, pCarF.speed || 0);
+    fovT = 62 + spF * 0.42;
+    /* v68：油门/急加速时 FOV 向前冲一下，松油/急刹时略微收拢（速度感更强，不改变操控） */
+    var accF = pCarF.v68Accel || 0;
+    if (pCarF.kind === 'car') {
+      fovT += clamp(accF * 0.22, -2.4, 4.4) * (spF > 0.6 ? 1 : 0.45);
+      fovRate += Math.min(4, Math.abs(accF) * 0.16);
+    } else if (pCarF.kind === 'plane' || pCarF.kind === 'heli') {
+      fovT += clamp(accF * 0.08, -1.8, 2.8);
+      fovRate += Math.min(3, Math.abs(accF) * 0.06);
+    }
+  }
+  cam.fov = lerp(cam.fov, fovT, 1 - Math.exp(-fovRate * dt));
   camera.fov = cam.fov;
   camera.updateProjectionMatrix();
+  v68ApplyCameraShake(dt);
 }
 
 function updateSun() {
@@ -17576,9 +17648,16 @@ function updateHUD(dt) {
 }
 
 /* ============================================================
- *  18. WebAudio 音效（引擎 / 警笛 / 提示音）
+ *  18. WebAudio 音效（v68：分层引擎 / 胎噪风噪 / 雨夜底噪 / 方位警笛 / 动态配乐 / 地面脚步）
  * ============================================================ */
-var audio = { ctx: null, master: null, engineOsc: null, engineOsc2: null, engineGain: null, engineFilter: null, sirenOsc: null, sirenGain: null, muted: false };
+var audio = {
+  ctx: null, master: null, engineOsc: null, engineOsc2: null, engineGain: null, engineFilter: null,
+  sirenOsc: null, sirenGain: null, sirenPan: null, muted: false, noiseBuf: null,
+  subOsc: null, subGain: null, roadGain: null, roadFilter: null, windGain: null, windFilter: null,
+  rainGain: null, rainFilter: null, cityGain: null, cityFilter: null, musicGain: null,
+  v68Footsteps: 0, v68MusicNotes: 0, v68Backfires: 0, v68StepIdx: -999, v68MusicNextT: 0, v68MusicStep: 0,
+  v68ThrLatch: false, v68PopNextT: 0
+};
 
 function initAudio() {
   if (audio.ctx) {
@@ -17622,16 +17701,62 @@ function initAudio() {
     audio.engineOsc2 = osc2;
     audio.engineGain = eg;
     audio.engineFilter = f;
-    var sosc = ctx.createOscillator();
-    sosc.type = 'triangle';
-    sosc.frequency.value = 740;
-    var sg = ctx.createGain();
-    sg.gain.value = 0;
-    sosc.connect(sg);
-    sg.connect(audio.master);
-    sosc.start();
-    audio.sirenOsc = sosc;
-    audio.sirenGain = sg;
+    /* v68：引擎低频下潜层（怠速低鸣 + 高转厚重感） */
+    try {
+      var sub = ctx.createOscillator();
+      sub.type = 'sine';
+      sub.frequency.value = 20;
+      var subG = ctx.createGain();
+      subG.gain.value = 0.72;
+      sub.connect(subG);
+      subG.connect(f);
+      sub.start();
+      audio.subOsc = sub;
+      audio.subGain = subG;
+    } catch (eSub) {}
+    /* v68：持续环境/载具噪声层（同一条噪声缓冲循环复用） */
+    try {
+      if (audio.noiseBuf) {
+        var loopNoise = function (type, freq, q) {
+          var src = ctx.createBufferSource();
+          src.buffer = audio.noiseBuf; src.loop = true;
+          var flt = ctx.createBiquadFilter();
+          flt.type = type; flt.frequency.value = freq; flt.Q.value = q || 0.6;
+          var g = ctx.createGain();
+          g.gain.value = 0;
+          src.connect(flt); flt.connect(g); g.connect(audio.master);
+          try { src.start(0); } catch (eS) {}
+          return { src: src, flt: flt, g: g };
+        };
+        var rd = loopNoise('bandpass', 460, 0.7); audio.roadFilter = rd.flt; audio.roadGain = rd.g;
+        var wd = loopNoise('highpass', 1400, 0.5); audio.windFilter = wd.flt; audio.windGain = wd.g;
+        var rn = loopNoise('bandpass', 3000, 0.45); audio.rainFilter = rn.flt; audio.rainGain = rn.g;
+        var ct = loopNoise('lowpass', 260, 0.4); audio.cityFilter = ct.flt; audio.cityGain = ct.g;
+      }
+    } catch (eNoise) {}
+    /* 警笛：三角波 + 方位声像（左/右声道按屏幕方位） */
+    try {
+      var sosc = ctx.createOscillator();
+      sosc.type = 'triangle';
+      sosc.frequency.value = 740;
+      var sg = ctx.createGain();
+      sg.gain.value = 0;
+      var pan = null;
+      if (ctx.createStereoPanner) { try { pan = ctx.createStereoPanner(); pan.pan.value = 0; } catch (ePan) { pan = null; } }
+      sosc.connect(sg);
+      if (pan) { sg.connect(pan); pan.connect(audio.master); } else { sg.connect(audio.master); }
+      sosc.start();
+      audio.sirenOsc = sosc;
+      audio.sirenGain = sg;
+      audio.sirenPan = pan;
+    } catch (eSiren) {}
+    /* v68：通缉动态配乐总线 */
+    try {
+      var mg = ctx.createGain();
+      mg.gain.value = 1;
+      mg.connect(audio.master);
+      audio.musicGain = mg;
+    } catch (eMus) {}
   } catch (err) {
     audio.ctx = null;
   }
@@ -17654,28 +17779,191 @@ function blip(freqA, freqB, dur, type, vol) {
   } catch (err) {}
 }
 
+/* v68：回火 / 换挡放炮（松油门瞬间，隔 1.15s 冷却随机触发一次） */
+function v68BackfireSfx() {
+  if (!audio.ctx || audio.muted) return;
+  audio.v68Backfires = (audio.v68Backfires || 0) + 1;
+  try {
+    sfxNoise(0.16, 0.055, 520, 150, 'lowpass');
+    blip(95, 45, 0.06, 'square', 0.07);
+  } catch (e) {}
+  setTimeout(function () {
+    if (!audio.ctx || audio.muted) return;
+    try { sfxNoise(0.10, 0.045, 400, 120, 'lowpass'); } catch (e2) {}
+  }, 85);
+}
+
+/* v68：按地面材质区分的脚步声（室内木地板 / 雨夜湿地 / 普通沥青人行道） */
+function v68FootstepSfx(vol, interior) {
+  if (!audio.ctx || audio.muted) return;
+  audio.v68Footsteps = (audio.v68Footsteps || 0) + 1;
+  var wet = !interior && (ENV.rainK || 0) > 0.22;
+  try {
+    if (interior) {
+      sfxNoise(vol * 0.62, 0.055, 480, 170, 'lowpass');
+      blip(105, 68, 0.05, 'sine', vol * 0.42);
+    } else if (wet) {
+      sfxNoise(vol * 1.05, 0.075, 1700, 720, 'bandpass');
+      sfxNoise(vol * 0.55, 0.10, 3400, 1500, 'highpass');
+      blip(86, 52, 0.05, 'sine', vol * 0.35);
+    } else {
+      sfxNoise(vol, 0.045, 920, 380, 'bandpass');
+      blip(118, 74, 0.045, 'sine', vol * 0.46);
+    }
+  } catch (e) {}
+}
+
+/* v68：通缉星级动态配乐（16 分步进：低音脉动 + 鼓点 + 高星琶音，全 WebAudio 合成） */
+var V68_MUS_BASS = [0, 0, 7, 0, 0, 3, 5, 0, 0, 0, 7, 0, 8, 7, 5, 3];
+var V68_MUS_ARP = [12, -1, 19, -1, 15, 19, -1, 22, 12, -1, 19, 15, 17, -1, 22, -1];
+function v68MusicStep(step, w, when, dur) {
+  if (!audio.ctx || !audio.musicGain || audio.muted) return;
+  var ctx = audio.ctx;
+  try {
+    var s16 = ((step % 16) + 16) % 16;
+    var root = 73.42;
+    var lvl = 0.040 + w * 0.011;
+    var osc = function (freq, type, t0, d, vol, endFreq) {
+      var o = ctx.createOscillator(), g = ctx.createGain();
+      o.type = type;
+      o.frequency.setValueAtTime(freq, t0);
+      if (endFreq) o.frequency.exponentialRampToValueAtTime(Math.max(20, endFreq), t0 + d);
+      g.gain.setValueAtTime(0.0001, t0);
+      g.gain.exponentialRampToValueAtTime(Math.max(0.0002, vol), t0 + 0.012);
+      g.gain.exponentialRampToValueAtTime(0.0001, t0 + d);
+      o.connect(g); g.connect(audio.musicGain);
+      o.start(t0); o.stop(t0 + d + 0.02);
+      audio.v68MusicNotes = (audio.v68MusicNotes || 0) + 1;
+    };
+    var noiseHit = function (t0, d, f, q, vol) {
+      if (!audio.noiseBuf) return;
+      var src = ctx.createBufferSource();
+      src.buffer = audio.noiseBuf;
+      var flt = ctx.createBiquadFilter();
+      flt.type = 'bandpass'; flt.frequency.value = f; flt.Q.value = q;
+      var g = ctx.createGain();
+      g.gain.setValueAtTime(vol, t0);
+      g.gain.exponentialRampToValueAtTime(0.0001, t0 + d);
+      src.connect(flt); flt.connect(g); g.connect(audio.musicGain);
+      src.start(t0, Math.random() * 0.06, d + 0.02);
+      audio.v68MusicNotes = (audio.v68MusicNotes || 0) + 1;
+    };
+    if (s16 % 2 === 0) {
+      var off = V68_MUS_BASS[s16];
+      var f = root * Math.pow(2, off / 12);
+      osc(f, 'sawtooth', when, dur * 1.35, lvl * (s16 % 4 === 0 ? 1.0 : 0.72), f * 0.98);
+      if (s16 % 4 === 0) osc(f * 0.5, 'sine', when, dur * 1.8, lvl * 0.85);
+    }
+    if (s16 % 4 === 0 || (w >= 4 && s16 === 14)) osc(w >= 3 ? 88 : 74, 'sine', when, 0.11, lvl * (w >= 3 ? 1.25 : 0.9), 38);
+    if (w >= 2 && (s16 % 2 === 1 || w >= 4)) noiseHit(when, 0.028, 7200, 1.4, (s16 % 2 === 1 ? 0.018 : 0.008) + w * 0.0018);
+    if (w >= 3 && (s16 === 4 || s16 === 12)) noiseHit(when, 0.085, 1800, 0.8, 0.032 + w * 0.003);
+    if (w >= 4) {
+      var aoff = V68_MUS_ARP[s16];
+      if (aoff >= 0) osc(root * 2 * Math.pow(2, aoff / 12), 'triangle', when, dur * 0.9, lvl * 0.42);
+    }
+  } catch (e) {}
+}
+function v68MusicTick(t) {
+  if (!audio.ctx || !audio.musicGain) return;
+  var active = state.started && !state.dead && state.wanted > 0 && !audio.muted;
+  try { audio.musicGain.gain.setTargetAtTime(audio.muted ? 0 : 1, t, 0.12); } catch (eG) {}
+  if (!active) { if (t > audio.v68MusicNextT - 0.4) audio.v68MusicNextT = 0; return; }
+  var w = clamp(state.wanted | 0, 1, 5);
+  var stepDur = 60 / (100 + w * 6) / 4;
+  if (!audio.v68MusicNextT || audio.v68MusicNextT < t - 0.25) audio.v68MusicNextT = t + 0.05;
+  var guard = 0;
+  while (audio.v68MusicNextT < t + 0.12 && guard++ < 8) {
+    v68MusicStep(audio.v68MusicStep, w, audio.v68MusicNextT, stepDur);
+    audio.v68MusicStep++;
+    audio.v68MusicNextT += stepDur;
+  }
+}
+
 function updateAudio() {
   if (!audio.ctx) return;
   try {
     var t = audio.ctx.currentTime;
-    var driving = player.car && state.started && !state.dead;
-    var sp = driving ? Math.abs(player.car.speed) : 0;
-    var eGain = driving ? (0.05 + 0.05 * Math.min(1, sp / 25)) : 0;
-    audio.engineGain.gain.setTargetAtTime(audio.muted ? 0 : eGain, t, 0.08);
-    audio.engineOsc.frequency.setTargetAtTime(38 + sp * 4.6 + (sp > 0.5 ? 6 : 0), t, 0.06);
-    audio.engineOsc2.frequency.setTargetAtTime(76 + sp * 9.2, t, 0.06);
-    audio.engineFilter.frequency.setTargetAtTime(220 + sp * 24, t, 0.08);
-    var polNear = false;
+    var nightK = ENV.nightK || 0, rainK = ENV.rainK || 0;
+    var indoors = state.loc === 'interior';
+    var c = (state.started && !state.dead) ? player.car : null;
+    var kind = c ? (c.kind || 'car') : 'car';
+    var sp = c ? Math.abs(c.speed || 0) : 0;
+    var thr = 0, brk = 0;
+    if (c) {
+      thr = (keys['KeyW'] || keys['ArrowUp'] || touchMove.y > 0.28) ? 1 : 0;
+      brk = (keys['KeyS'] || keys['ArrowDown'] || touchMove.y < -0.28) ? 1 : 0;
+    }
+    /* 分层引擎：主锯齿 + 二次谐波方波 + 低八度正弦；油门时音高/滤波一起抬升 */
+    var baseF = kind === 'plane' ? 64 : (kind === 'heli' ? 52 : 36);
+    var scaleF = kind === 'plane' ? 3.0 : (kind === 'heli' ? 2.0 : 4.8);
+    var eGain = c ? (0.040 + 0.045 * Math.min(1, sp / 25) + thr * 0.015) : 0;
+    audio.engineGain.gain.setTargetAtTime(audio.muted ? 0 : eGain, t, 0.07);
+    var ef = baseF + sp * scaleF + thr * (kind === 'car' ? 6 : 3);
+    audio.engineOsc.frequency.setTargetAtTime(ef, t, 0.055);
+    audio.engineOsc2.frequency.setTargetAtTime(ef * 2.01, t, 0.055);
+    if (audio.subOsc) audio.subOsc.frequency.setTargetAtTime(ef * 0.5, t, 0.075);
+    audio.engineFilter.frequency.setTargetAtTime((kind === 'car' ? 210 : 320) + sp * 24 + thr * 85, t, 0.07);
+    /* 胎噪 / 风噪（速度与雨天湿地加权） */
+    var roadT = 0, windT = 0;
+    if (c && !audio.muted) {
+      if (kind === 'car') {
+        roadT = Math.min(1, sp / 25) * (0.032 + rainK * 0.022) + (c.brakeK ? 0.008 : 0);
+        windT = Math.min(1, sp / 32); windT = windT * windT * 0.034;
+      } else {
+        windT = Math.min(1, sp / 38) * 0.048 + 0.012;
+      }
+    }
+    if (audio.roadGain) audio.roadGain.gain.setTargetAtTime(roadT, t, 0.09);
+    if (audio.windGain) audio.windGain.gain.setTargetAtTime(windT, t, 0.12);
+    /* 雨夜城市底噪（室内自动压低） */
+    if (audio.rainGain) audio.rainGain.gain.setTargetAtTime(audio.muted ? 0 : (state.started ? rainK * (indoors ? 0.010 : 0.052) : rainK * 0.02), t, 0.25);
+    if (audio.cityGain) audio.cityGain.gain.setTargetAtTime(audio.muted ? 0 : (state.started ? (indoors ? 0.006 : 0.012 + 0.010 * nightK) : 0.008), t, 0.3);
+    /* 松油门回火 */
+    if (c && kind === 'car') {
+      if (thr || brk) audio.v68ThrLatch = true;
+      if (audio.v68ThrLatch && !thr && !brk && sp > 9 && t > audio.v68PopNextT) {
+        audio.v68ThrLatch = false;
+        audio.v68PopNextT = t + 1.15;
+        v68BackfireSfx();
+      }
+    } else audio.v68ThrLatch = false;
+    /* 方位警笛：跟随最近的警车（屏幕左右 pan + 距离衰减） */
+    var nearest = null, bestD2 = 120 * 120;
     if (state.started && state.wanted > 0 && !state.dead) {
       for (var i = 0; i < cars.length; i++) {
-        if (cars[i].mode === 'police') {
-          var dx = cars[i].x - player.x, dz = cars[i].z - player.z;
-          if (dx * dx + dz * dz < 110 * 110) { polNear = true; break; }
+        if (cars[i].mode === 'police' && !cars[i].wreck) {
+          var dx = cars[i].x - camera.position.x, dz = cars[i].z - camera.position.z;
+          var d2 = dx * dx + dz * dz;
+          if (d2 < bestD2) { bestD2 = d2; nearest = cars[i]; }
         }
       }
     }
-    audio.sirenGain.gain.setTargetAtTime(audio.muted || !polNear ? 0 : 0.032, t, 0.15);
-    if (polNear) audio.sirenOsc.frequency.setTargetAtTime((Math.floor(state.time * 2.4) % 2) ? 820 : 610, t, 0.02);
+    if (nearest) {
+      var dist = Math.sqrt(bestD2) || 1;
+      var nx = nearest.x - camera.position.x, nz = nearest.z - camera.position.z;
+      var rx = -Math.sin(cam.yaw), rz = Math.cos(cam.yaw);
+      var panV = clamp((nx * rx + nz * rz) / Math.max(8, dist), -1, 1) * 0.85;
+      var att = Math.pow(Math.max(0, 1 - dist / 120), 1.35);
+      audio.sirenGain.gain.setTargetAtTime(audio.muted ? 0 : 0.055 * att, t, 0.12);
+      if (audio.sirenPan) audio.sirenPan.pan.setTargetAtTime(panV, t, 0.06);
+      audio.sirenOsc.frequency.setTargetAtTime((Math.floor(state.time * 2.25) % 2) ? 860 : 640, t, 0.03);
+    } else {
+      audio.sirenGain.gain.setTargetAtTime(0, t, 0.15);
+      if (audio.sirenPan) audio.sirenPan.pan.setTargetAtTime(0, t, 0.12);
+    }
+    /* 脚步：按 walkPhase 落地相位触发，区分室内 / 雨夜湿地 / 普通地面 */
+    var moving = state.started && !state.dead && player.onFoot && player.onGround && !player.swim && player.moving && !state.ridingRail;
+    if (moving) {
+      var sIdx = Math.floor((player.walkPhase || 0) / Math.PI);
+      if (sIdx !== audio.v68StepIdx) {
+        audio.v68StepIdx = sIdx;
+        var sprinting = (player.curSpeed || 0) > 7.2;
+        var fvol = sprinting ? 0.125 : 0.082;
+        if (player.crouch) fvol *= 0.55;
+        v68FootstepSfx(fvol, indoors);
+      }
+    } else audio.v68StepIdx = -999;
+    v68MusicTick(t);
   } catch (err) {}
 }
 
@@ -17706,7 +17994,7 @@ function startGame() {
  *  电脑：Esc / O 暂停·继续，暂停中 1 保存、2 读取；手机：左上「暂停」按钮 → 继续 / 保存 / 读取
  * ============================================================ */
 var paused = false;
-var PAUSE_SAVE_KEY = 'mini_gta_vice_shores_v67_save';
+var PAUSE_SAVE_KEY = 'mini_gta_vice_shores_v68_save';
 var elPauseModal = document.getElementById('pauseModal');
 var elPauseSnapshot = document.getElementById('pauseSnapshot');
 var elPauseSaved = document.getElementById('pauseSaved');
@@ -17771,7 +18059,7 @@ function buildSaveData() {
   for (wk in state.ammo) ammo[wk] = state.ammo[wk] | 0;
   for (wk in state.mag) mag[wk] = state.mag[wk] | 0;
   var s = {
-    v: 67, at: Date.now(),
+    v: 68, at: Date.now(),
     money: state.money | 0, hp: +state.hp, maxHp: +state.maxHp, armor: +(state.armor || 0), wanted: +(state.wanted || 0), heat: +(state.heat || 0),
     ammo: ammo, mag: mag,
     hasSmg: !!state.hasSmg, hasRifle: !!state.hasRifle, hasLmg: !!state.hasLmg, hasSniper: !!state.hasSniper,
@@ -17807,7 +18095,7 @@ function refreshPauseInfo() {
   }
   if (elPauseSaved) {
     var sv = pauseLocalGet();
-    elPauseSaved.textContent = sv ? ('本机存档：' + pauseFmtTime(sv.at) + ' · ' + (sv.v === 67 ? pauseSummaryOf(sv) : '旧版本存档（不可读，重新保存一次）')) : '本机存档：暂无 —— 点「保存进度」把现在的位置、武器、载具、时间、钱存到本机';
+    elPauseSaved.textContent = sv ? ('本机存档：' + pauseFmtTime(sv.at) + ' · ' + (sv.v === 68 ? pauseSummaryOf(sv) : '旧版本存档（不可读，重新保存一次）')) : '本机存档：暂无 —— 点「保存进度」把现在的位置、武器、载具、时间、钱存到本机';
   }
 }
 function saveGame() {
@@ -17822,7 +18110,7 @@ function saveGame() {
 function loadGame() {
   var sv = pauseLocalGet();
   if (!sv) { pauseNote('没有找到存档 —— 先点「保存进度」存一个', 'bad'); blip(200, 140, 0.14, 'square', 0.16); return false; }
-  if (sv.v !== 67) { pauseNote('存档版本不匹配（v' + sv.v + '）—— 请在当前版本重新保存一次', 'bad'); blip(200, 140, 0.14, 'square', 0.16); return false; }
+  if (sv.v !== 68) { pauseNote('存档版本不匹配（v' + sv.v + '）—— 请在当前版本重新保存一次', 'bad'); blip(200, 140, 0.14, 'square', 0.16); return false; }
   if (applySaveData(sv) === false) { pauseNote('存档损坏，读档失败 —— 请重新保存一次', 'bad'); blip(200, 140, 0.14, 'square', 0.16); return false; }
   if (paused) togglePause(false, true);
   flashMsg('已读取存档 · ' + pauseFmtTime(sv.at) + ' · ' + pauseSummaryOf(sv));
@@ -18712,6 +19000,7 @@ var waterMat = null;
   player.human.armR.add(player.gunKarambit);
 
   player.grp.position.set(player.x, 0, player.z);
+  player.grp.rotation.order = 'YXZ';
   player.grp.rotation.set(0, -player.yaw, 0);
   scene.add(player.grp);
   initViewModel();
@@ -19547,6 +19836,377 @@ window.addEventListener('load', function () {
   } catch (e) {}
 })();
 
+/* ============================================================
+ *  v68：第一批「视听质感包」
+ *  ① 轻量后处理：FXAA + Bloom + 程序化调色/暗角/颗粒（手机轻量档，自动降档时关 Bloom 保帧率）
+ *     + 接触阴影贴地暗斑（玩家 / 行人 / 车辆）
+ *  ② 动态音频见第 18 节（分层引擎 / 胎噪风噪 / 脚步 / 雨夜底噪 / 方位警笛 / 通缉动态配乐）
+ *  ③ 手感镜头：开火与受击 hit-stop、镜头震动、受击红晕、身体前倾侧倾、载具 FOV 与车身俯仰
+ * ============================================================ */
+var V68 = { hitStop: 0, shake: 0, hurtVig: 0, hitFlash: 0 };
+
+function v68FireFeedback(id) {
+  var hs = 0.018, sh = 0.016;
+  if (id === 'sniper') { hs = 0.052; sh = 0.058; }
+  else if (id === 'lmg') { hs = 0.028; sh = 0.030; }
+  else if (id === 'rifle') { hs = 0.022; sh = 0.022; }
+  else if (id === 'smg') { hs = 0.013; sh = 0.012; }
+  V68.hitStop = Math.max(V68.hitStop, hs);
+  V68.shake = Math.max(V68.shake, sh);
+}
+
+function v68ApplyCameraShake(dt) {
+  var step = Math.max(0.001, dt || 0.016);
+  if (V68.hurtVig > 0) V68.hurtVig = Math.max(0, V68.hurtVig - step * 1.6);
+  if (V68.hitFlash > 0) V68.hitFlash = Math.max(0, V68.hitFlash - step * 5.0);
+  var s = V68.shake;
+  if (!(s > 0.0008)) { V68.shake = 0; return; }
+  V68.shake = s * Math.exp(-8.5 * step);
+  if (V68.shake < 0.0008) V68.shake = 0;
+  camera.position.x += (Math.random() - 0.5) * s * 2.0;
+  camera.position.y += (Math.random() - 0.5) * s * 1.6;
+  camera.position.z += (Math.random() - 0.5) * s * 1.2;
+  camera.rotateZ((Math.random() - 0.5) * s * 0.35);
+  if (Math.random() < 0.5) camera.rotateX((Math.random() - 0.5) * s * 0.22);
+  camera.updateMatrixWorld();
+}
+
+/* ---- v68 接触阴影：一个 InstancedMesh 径向渐变贴地暗斑，只画镜头附近的行人/车辆/玩家 ---- */
+var V68_BLOB = { mesh: null, cap: IS_TOUCH ? 360 : 640, dummy: null, lastCount: 0, failed: false };
+var V68_CAR_DIMS = [[4.7, 2.05], [4.25, 1.95], [4.85, 2.2], [4.6, 2.1], [5.05, 2.2]];
+function v68InitBlobs() {
+  var cv = document.createElement('canvas');
+  cv.width = 64; cv.height = 64;
+  var cx = cv.getContext('2d');
+  var grd = cx.createRadialGradient(32, 32, 2, 32, 32, 31);
+  grd.addColorStop(0, 'rgba(0,0,0,0.90)');
+  grd.addColorStop(0.55, 'rgba(0,0,0,0.50)');
+  grd.addColorStop(1, 'rgba(0,0,0,0)');
+  cx.fillStyle = grd;
+  cx.fillRect(0, 0, 64, 64);
+  var tex = new THREE.CanvasTexture(cv);
+  tex.minFilter = THREE.LinearFilter;
+  tex.magFilter = THREE.LinearFilter;
+  tex.generateMipmaps = false;
+  var mat = new THREE.MeshBasicMaterial({
+    map: tex, transparent: true, opacity: 0.58, depthWrite: false, toneMapped: false,
+    polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3
+  });
+  var geo = new THREE.PlaneGeometry(1, 1);
+  geo.rotateX(-Math.PI / 2);
+  var mesh = new THREE.InstancedMesh(geo, mat, V68_BLOB.cap);
+  mesh.frustumCulled = false;
+  mesh.renderOrder = 2;
+  mesh.count = 0;
+  mesh.visible = false;
+  mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+  scene.add(mesh);
+  V68_BLOB.mesh = mesh;
+  V68_BLOB.dummy = new THREE.Object3D();
+}
+function v68UpdateContactShadows() {
+  if (!V68_BLOB.mesh && !V68_BLOB.failed) {
+    try { v68InitBlobs(); } catch (eB) { V68_BLOB.failed = true; }
+  }
+  var m = V68_BLOB.mesh;
+  if (!m) return;
+  if (state.loc !== 'city' || worldMapState.open) {
+    m.count = 0; m.visible = false; V68_BLOB.lastCount = 0;
+    return;
+  }
+  var n = 0, cap = V68_BLOB.cap, d = V68_BLOB.dummy;
+  var cx = camera.position.x, cz = camera.position.z;
+  var maxD2p = (IS_TOUCH ? 40 * 40 : 56 * 56);
+  var maxD2c = (IS_TOUCH ? 70 * 70 : 100 * 100);
+  function put(x, y, z, sx, sz, yaw) {
+    if (n >= cap) return;
+    d.position.set(x, y, z);
+    d.rotation.set(0, yaw, 0);
+    d.scale.set(sx, 1, sz);
+    d.updateMatrix();
+    m.setMatrixAt(n, d.matrix);
+    n++;
+  }
+  /* 玩家（只在地面生效：楼顶/天桥/室内/车里不贴街面暗斑） */
+  if (state.started && player.onFoot && !player.swim && !state.ridingRail && player.onGround) {
+    var pg = cityGround(player.x, player.z);
+    if (Math.abs(player.y - pg) < 0.55) {
+      var pc = player.crouchBlend || 0;
+      put(player.x, pg + 0.035, player.z, 1.15 - pc * 0.15, 0.82 + pc * 0.25, -player.yaw);
+    }
+  }
+  /* 行人 */
+  for (var i = 0; i < peds.length; i++) {
+    var p = peds[i];
+    if (!p || p.dead || p.v54Home || !p.human) continue;
+    var pdx = p.x - cx, pdz = p.z - cz;
+    if (pdx * pdx + pdz * pdz > maxD2p) continue;
+    var hg = p.human.group;
+    if (!hg.visible) continue;
+    var gy = cityGround(p.x, p.z);
+    var py = hg.position.y;
+    if (py > gy + 2.6 || py < gy - 0.6) continue;
+    put(p.x, gy + 0.03, p.z, 0.88, 0.88, 0);
+  }
+  /* 车辆（仅贴地车辆：飞机/直升机/天台平台上的载具不画街面暗斑） */
+  for (var j = 0; j < cars.length; j++) {
+    var c = cars[j];
+    if (!c || c.kind === 'plane' || c.kind === 'heli') continue;
+    var cdx = c.x - cx, cdz = c.z - cz;
+    if (cdx * cdx + cdz * cdz > maxD2c) continue;
+    var cg = cityGround(c.x, c.z);
+    var cy = (c.yAbs !== undefined) ? c.yAbs : ((c.baseY !== undefined ? c.baseY : cg) + (c.alt || 0));
+    if (Math.abs(cy - cg) > 0.85) continue;
+    var len, wid;
+    if (c.kind === 'tank') { len = 7.0; wid = 3.3; }
+    else if (c.isPolice) { len = 4.85; wid = 2.12; }
+    else { var dm = V68_CAR_DIMS[c.style || 0] || V68_CAR_DIMS[0]; len = dm[0]; wid = dm[1]; }
+    put(c.x, cg + 0.038, c.z, len * 1.03, wid * 1.12, -(c.angle || 0));
+  }
+  m.count = n;
+  m.visible = n > 0;
+  if (n > 0) m.instanceMatrix.needsUpdate = true;
+  m.material.opacity = 0.58 * (1 - 0.32 * (ENV.nightK || 0));
+  V68_BLOB.lastCount = n;
+}
+
+/* ---- v68 轻量后处理管线 ---- */
+var V68_POST = { ready: false, failed: false, full: !IS_TOUCH, w: 0, h: 0, bw: 0, bh: 0, rtScene: null, rtA: null, rtB: null, mats: null, scene: null, cam: null, quad: null, frames: 0, lastBloom: false };
+function v68InitPost() {
+  if (V68_POST.ready || V68_POST.failed) return;
+  try {
+    var mkVS = 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }';
+    var brightFS = [
+      'precision highp float;',
+      'varying vec2 vUv;',
+      'uniform sampler2D tDiffuse; uniform vec2 uTexel; uniform float uThreshold; uniform float uKnee;',
+      'void main() {',
+      '  vec2 o = uTexel * 0.5;',
+      '  vec3 c = (texture2D(tDiffuse, vUv + vec2(-o.x, -o.y)).rgb + texture2D(tDiffuse, vUv + vec2(o.x, -o.y)).rgb +',
+      '            texture2D(tDiffuse, vUv + vec2(-o.x, o.y)).rgb + texture2D(tDiffuse, vUv + vec2(o.x, o.y)).rgb) * 0.25;',
+      '  float br = max(c.r, max(c.g, c.b));',
+      '  float soft = clamp(br - uThreshold + uKnee, 0.0, 2.0 * uKnee);',
+      '  soft = soft * soft / (4.0 * uKnee + 0.0001);',
+      '  float contrib = max(soft, br - uThreshold) / max(br, 0.0001);',
+      '  gl_FragColor = vec4(c * contrib, 1.0);',
+      '}'
+    ].join('\n');
+    var blurFS = [
+      'precision highp float;',
+      'varying vec2 vUv;',
+      'uniform sampler2D tDiffuse; uniform vec2 uDir;',
+      'void main() {',
+      '  vec3 sum = texture2D(tDiffuse, vUv).rgb * 0.227027;',
+      '  sum += (texture2D(tDiffuse, vUv + uDir * 1.384615).rgb + texture2D(tDiffuse, vUv - uDir * 1.384615).rgb) * 0.316216;',
+      '  sum += (texture2D(tDiffuse, vUv + uDir * 3.230769).rgb + texture2D(tDiffuse, vUv - uDir * 3.230769).rgb) * 0.070270;',
+      '  gl_FragColor = vec4(sum, 1.0);',
+      '}'
+    ].join('\n');
+    var compFS = [
+      'precision highp float;',
+      'varying vec2 vUv;',
+      'uniform sampler2D tScene; uniform sampler2D tBloom;',
+      'uniform vec2 uTexel; uniform vec2 uRes;',
+      'uniform float uBloom; uniform float uVignette; uniform float uSat; uniform float uContrast; uniform float uGrain; uniform float uTime; uniform float uHurt; uniform float uNight;',
+      'vec3 fxaa(sampler2D tex, vec2 uv) {',
+      '  vec3 rgbNW = texture2D(tex, uv + vec2(-1.0, -1.0) * uTexel).rgb;',
+      '  vec3 rgbNE = texture2D(tex, uv + vec2( 1.0, -1.0) * uTexel).rgb;',
+      '  vec3 rgbSW = texture2D(tex, uv + vec2(-1.0,  1.0) * uTexel).rgb;',
+      '  vec3 rgbSE = texture2D(tex, uv + vec2( 1.0,  1.0) * uTexel).rgb;',
+      '  vec3 rgbM  = texture2D(tex, uv).rgb;',
+      '  vec3 lum = vec3(0.299, 0.587, 0.114);',
+      '  float lNW = dot(rgbNW, lum), lNE = dot(rgbNE, lum), lSW = dot(rgbSW, lum), lSE = dot(rgbSE, lum), lM = dot(rgbM, lum);',
+      '  float lMin = min(lM, min(min(lNW, lNE), min(lSW, lSE)));',
+      '  float lMax = max(lM, max(max(lNW, lNE), max(lSW, lSE)));',
+      '  if (lMax - lMin < max(0.0312, lMax * 0.125)) return rgbM;',
+      '  vec2 dir = vec2(-((lNW + lNE) - (lSW + lSE)), ((lNW + lSW) - (lNE + lSE)));',
+      '  float dirReduce = max((lNW + lNE + lSW + lSE) * 0.25 * 0.03125, 1.0 / 128.0);',
+      '  float rcpDirMin = 1.0 / (min(abs(dir.x), abs(dir.y)) + dirReduce);',
+      '  dir = clamp(dir * rcpDirMin, vec2(-8.0), vec2(8.0)) * uTexel;',
+      '  vec3 rgbA = 0.5 * (texture2D(tex, uv + dir * (1.0 / 3.0 - 0.5)).rgb + texture2D(tex, uv + dir * (2.0 / 3.0 - 0.5)).rgb);',
+      '  vec3 rgbB = rgbA * 0.5 + 0.25 * (texture2D(tex, uv + dir * -0.5).rgb + texture2D(tex, uv + dir * 0.5).rgb);',
+      '  float lB = dot(rgbB, lum);',
+      '  if (lB < lMin || lB > lMax) return rgbA;',
+      '  return rgbB;',
+      '}',
+      'void main() {',
+      '  vec3 col = fxaa(tScene, vUv);',
+      '  col += texture2D(tBloom, vUv).rgb * uBloom;',
+      '  /* 调色：轻微提饱和与对比，暗部偏冷青、高光偏暖（不改物体固有色） */',
+      '  float l = dot(col, vec3(0.299, 0.587, 0.114));',
+      '  col = mix(vec3(l), col, uSat);',
+      '  col = (col - 0.5) * uContrast + 0.5;',
+      '  vec3 tint = mix(vec3(0.965, 1.005, 1.045), vec3(1.03, 1.0, 0.972), smoothstep(0.12, 0.78, l));',
+      '  col *= tint;',
+      '  vec2 q = vUv - 0.5;',
+      '  q.x *= uRes.x / max(1.0, uRes.y);',
+      '  float vig = 1.0 - smoothstep(0.32, 0.98, length(q) * 1.72);',
+      '  col *= mix(1.0 - uVignette, 1.0, vig);',
+      '  float edge = smoothstep(0.25, 0.95, length(q) * 1.55);',
+      '  col = mix(col, vec3(0.92, 0.08, 0.06), edge * uHurt * 0.42);',
+      '  float gr = fract(sin(dot(vUv * uRes + uTime * 60.0, vec2(12.9898, 78.233))) * 43758.5453);',
+      '  col += (gr - 0.5) * uGrain * (1.0 - 0.5 * uNight);',
+      '  gl_FragColor = vec4(clamp(col, 0.0, 1.0), 1.0);',
+      '}'
+    ].join('\n');
+    var bright = new THREE.ShaderMaterial({
+      uniforms: { tDiffuse: { value: null }, uTexel: { value: new THREE.Vector2(1, 1) }, uThreshold: { value: 0.68 }, uKnee: { value: 0.16 } },
+      vertexShader: mkVS, fragmentShader: brightFS, depthTest: false, depthWrite: false, toneMapped: false
+    });
+    var blur = new THREE.ShaderMaterial({
+      uniforms: { tDiffuse: { value: null }, uDir: { value: new THREE.Vector2(1, 0) } },
+      vertexShader: mkVS, fragmentShader: blurFS, depthTest: false, depthWrite: false, toneMapped: false
+    });
+    var comp = new THREE.ShaderMaterial({
+      uniforms: {
+        tScene: { value: null }, tBloom: { value: null }, uTexel: { value: new THREE.Vector2(1, 1) }, uRes: { value: new THREE.Vector2(1, 1) },
+        uBloom: { value: 0.3 }, uVignette: { value: 0.18 }, uSat: { value: 1.05 }, uContrast: { value: 1.03 },
+        uGrain: { value: 0.01 }, uTime: { value: 0 }, uHurt: { value: 0 }, uNight: { value: 0 }
+      },
+      vertexShader: mkVS, fragmentShader: compFS, depthTest: false, depthWrite: false, toneMapped: false
+    });
+    V68_POST.mats = { bright: bright, blur: blur, comp: comp };
+    V68_POST.scene = new THREE.Scene();
+    V68_POST.cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+    V68_POST.quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), bright);
+    V68_POST.quad.frustumCulled = false;
+    V68_POST.scene.add(V68_POST.quad);
+    V68_POST.ready = true;
+  } catch (e) {
+    V68_POST.failed = true;
+    console.warn('v68 post init failed', e);
+  }
+}
+function v68DisposeTarget(rt) { if (rt) { try { rt.dispose(); } catch (e) {} } }
+function v68ResizePost(w, h) {
+  var P = V68_POST;
+  v68DisposeTarget(P.rtScene); v68DisposeTarget(P.rtA); v68DisposeTarget(P.rtB);
+  P.w = w; P.h = h;
+  P.bw = Math.max(2, Math.floor(w * (P.full ? 0.5 : 0.35)));
+  P.bh = Math.max(2, Math.floor(h * (P.full ? 0.5 : 0.35)));
+  P.rtScene = new THREE.WebGLRenderTarget(w, h, {
+    minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, format: THREE.RGBAFormat,
+    type: THREE.UnsignedByteType, depthBuffer: true, stencilBuffer: false
+  });
+  P.rtScene.texture.encoding = THREE.sRGBEncoding;
+  P.rtScene.texture.generateMipmaps = false;
+  var bopts = {
+    minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, format: THREE.RGBAFormat,
+    type: THREE.UnsignedByteType, depthBuffer: false, stencilBuffer: false
+  };
+  P.rtA = new THREE.WebGLRenderTarget(P.bw, P.bh, bopts);
+  P.rtB = new THREE.WebGLRenderTarget(P.bw, P.bh, bopts);
+  P.rtA.texture.generateMipmaps = false;
+  P.rtB.texture.generateMipmaps = false;
+}
+function v68PostPass(mat, target) {
+  var P = V68_POST;
+  P.quad.material = mat;
+  renderer.setRenderTarget(target);
+  renderer.autoClear = true;
+  renderer.render(P.scene, P.cam);
+}
+function v68DirectRender() {
+  try {
+    renderer.setRenderTarget(null);
+    renderer.autoClear = true;
+    renderer.render(scene, camera);
+    v44Perf.calls = renderer.info.render.calls; v44Perf.triangles = renderer.info.render.triangles;
+    if (viewRoot && viewRoot.visible) {
+      renderer.autoClear = false;
+      renderer.clearDepth();
+      renderer.render(viewScene, viewCam);
+      renderer.autoClear = true;
+      v44Perf.calls += renderer.info.render.calls; v44Perf.triangles += renderer.info.render.triangles;
+    }
+  } catch (e) {
+    try { renderer.setRenderTarget(null); renderer.autoClear = true; } catch (e2) {}
+  }
+}
+function v68RenderFrame() {
+  if (!V68_POST.ready && !V68_POST.failed) v68InitPost();
+  if (V68_POST.failed) { v68DirectRender(); return; }
+  try {
+    var P = V68_POST;
+    var dom = renderer.domElement;
+    var w = dom.width | 0, h = dom.height | 0;
+    if (w < 2 || h < 2) { v68DirectRender(); return; }
+    if (w !== P.w || h !== P.h) v68ResizePost(w, h);
+    /* 主场景 + 第一人称视图模型渲染到 sRGB RT（与直出显示色一致），再做亮部提取 / 模糊 / 合成 */
+    renderer.setRenderTarget(P.rtScene);
+    renderer.autoClear = true;
+    renderer.clear();
+    renderer.render(scene, camera);
+    var calls = renderer.info.render.calls, tris = renderer.info.render.triangles;
+    if (viewRoot && viewRoot.visible) {
+      renderer.autoClear = false;
+      renderer.clearDepth();
+      renderer.render(viewScene, viewCam);
+      renderer.autoClear = true;
+      calls += renderer.info.render.calls; tris += renderer.info.render.triangles;
+    }
+    v44Perf.calls = calls; v44Perf.triangles = tris;
+    var nightK = (ENV && ENV.nightK) ? ENV.nightK : 0;
+    /* 手机轻量档；自适应降档过多时自动关闭 Bloom，仅保留 FXAA + 调色 + 暗角 */
+    var bloomOn = P.full ? (perf.downgrades < 4) : (perf.scale >= 0.7);
+    var bloomAmt = bloomOn ? (0.16 + 0.40 * nightK) * (P.full ? 1 : 0.82) : 0;
+    var texelX = 1 / w, texelY = 1 / h;
+    if (bloomOn) {
+      var mb = P.mats.bright;
+      mb.uniforms.tDiffuse.value = P.rtScene.texture;
+      mb.uniforms.uTexel.value.set(texelX, texelY);
+      mb.uniforms.uThreshold.value = 0.80 - 0.20 * nightK;
+      mb.uniforms.uKnee.value = 0.16;
+      v68PostPass(mb, P.rtA);
+      var bl = P.mats.blur;
+      var bwx = 1 / P.bw, bwy = 1 / P.bh;
+      var passes = P.full ? 2 : 1;
+      for (var pi = 0; pi < passes; pi++) {
+        var spread = 1 + pi * 0.85;
+        bl.uniforms.tDiffuse.value = P.rtA.texture;
+        bl.uniforms.uDir.value.set(bwx * spread, 0);
+        v68PostPass(bl, P.rtB);
+        bl.uniforms.tDiffuse.value = P.rtB.texture;
+        bl.uniforms.uDir.value.set(0, bwy * spread);
+        v68PostPass(bl, P.rtA);
+      }
+    }
+    var mc = P.mats.comp;
+    mc.uniforms.tScene.value = P.rtScene.texture;
+    mc.uniforms.tBloom.value = P.rtA.texture;
+    mc.uniforms.uTexel.value.set(texelX, texelY);
+    mc.uniforms.uRes.value.set(w, h);
+    mc.uniforms.uBloom.value = bloomAmt;
+    mc.uniforms.uVignette.value = (0.13 + 0.12 * nightK) * (P.full ? 1 : 0.75);
+    mc.uniforms.uSat.value = 1.055;
+    mc.uniforms.uContrast.value = 1.03 + 0.018 * nightK;
+    mc.uniforms.uGrain.value = 0.010;
+    mc.uniforms.uNight.value = nightK;
+    mc.uniforms.uHurt.value = V68.hurtVig || 0;
+    mc.uniforms.uTime.value = state.time || 0;
+    v68PostPass(mc, null);
+    renderer.setRenderTarget(null);
+    renderer.autoClear = true;
+    P.frames++;
+    P.lastBloom = bloomOn;
+  } catch (e) {
+    V68_POST.failed = true;
+    try { renderer.setRenderTarget(null); renderer.autoClear = true; } catch (e2) {}
+    console.warn('v68 post failed, fallback to direct', e);
+    v68DirectRender();
+  }
+}
+function v68GetStats() {
+  var P = V68_POST;
+  return {
+    post: { ready: P.ready, failed: P.failed, full: P.full, w: P.w, h: P.h, bw: P.bw, bh: P.bh, frames: P.frames, bloomOn: !!P.lastBloom, fxaa: true, grade: true },
+    contact: { built: !!V68_BLOB.mesh, count: V68_BLOB.lastCount || 0 },
+    hitstop: +V68.hitStop.toFixed(3), shake: +V68.shake.toFixed(3), hurtVig: +(V68.hurtVig || 0).toFixed(2),
+    audio: { inited: !!audio.ctx, sub: !!audio.subOsc, road: !!audio.roadGain, wind: !!audio.windGain, rain: !!audio.rainGain, city: !!audio.cityGain, panner: !!audio.sirenPan, music: !!audio.musicGain, footsteps: audio.v68Footsteps || 0, musicNotes: audio.v68MusicNotes || 0, backfires: audio.v68Backfires || 0 },
+    player: { lean: +(player.v68Lean || 0).toFixed(3), pitch: +(player.v68Pitch || 0).toFixed(3), accel: +(player.v68Accel || 0).toFixed(2) }
+  };
+}
+
 var lastT = performance.now();
 function frame(now) {
   requestAnimationFrame(frame);
@@ -19556,15 +20216,8 @@ function frame(now) {
   if (worldMapState.open) { drawWorldMap(now); return; }
   /* v65：暂停中 —— 只把当前画面重绘一遍（不清屏、不推进模拟、不刷 HUD），所有动作/通缉/计时/天气全部冻结 */
   if (paused) {
-    try {
-      renderer.render(scene, camera);
-      if (viewRoot && viewRoot.visible) {
-        renderer.autoClear = false;
-        renderer.clearDepth();
-        renderer.render(viewScene, viewCam);
-        renderer.autoClear = true;
-      }
-    } catch (eP) {}
+    /* v68：暂停重绘也走后处理，避免暂停瞬间画面色调/泛光跳变 */
+    v68RenderFrame();
     return;
   }
   adaptQuality(rawDt);
@@ -19578,22 +20231,30 @@ function frame(now) {
     }
   }
   state.time += dt;
-  if (state.started) update(dt);
+  /* v68：hit-stop —— 开火/命中/受击后的极短顿帧：模拟时间按缺口减速，镜头与视图模型仍按真实 dt 响应 */
+  var simDt = dt;
+  if (V68.hitStop > 0) {
+    var hs = Math.min(dt, V68.hitStop);
+    V68.hitStop -= hs;
+    simDt = dt - hs * 0.94;
+  }
+  if (state.started) update(simDt);
   else {
-    updateAIAll(dt);
-    updatePeds(dt);
+    updateAIAll(simDt);
+    updatePeds(simDt);
     updateEnvironment(dt);
   }
   /* v41：先摆好云轨列车与乘坐中的玩家位置，再跑相机 / 视口 / 太阳 / HUD */
-  updateV38Monorail(dt);
-  try { updateV43Fx(dt); } catch (eV43) {}
-  try { updateV44Fx(dt); } catch (eV44f) {}
+  updateV38Monorail(simDt);
+  try { updateV43Fx(simDt); } catch (eV43) {}
+  try { updateV44Fx(simDt); } catch (eV44f) {}
   updateShopAuto();
-  syncCars(dt);
+  syncCars(simDt);
   animateAmbient(state.time);
-  updateFx(dt);
+  updateFx(simDt);
   updateCamera(dt);
   updateViewModel(dt);
+  v68UpdateContactShadows();
   updateEnvironment(dt);
   updateSun();
   v65AircraftFog();
@@ -19602,15 +20263,8 @@ function frame(now) {
   updateAudio();
   /* v47：阴影贴图按需刷新（PC 每帧；手机隔帧；帧率再降时自动放慢到 3 帧一次） */
   if (V47_QUALITY.shadowEvery <= 1 || (state.frame % V47_QUALITY.shadowEvery) === 0) renderer.shadowMap.needsUpdate = true;
-  renderer.render(scene, camera);
-  v44Perf.calls = renderer.info.render.calls; v44Perf.triangles = renderer.info.render.triangles;
-  if (viewRoot && viewRoot.visible) {
-    renderer.autoClear = false;
-    renderer.clearDepth();
-    renderer.render(viewScene, viewCam);
-    renderer.autoClear = true;
-    v44Perf.calls += renderer.info.render.calls; v44Perf.triangles += renderer.info.render.triangles;
-  }
+  /* v68：统一走后处理（FXAA + Bloom + 调色/暗角）；失败自动回退直出 */
+  v68RenderFrame();
 }
 
 function v52GetStats() {
@@ -19737,6 +20391,8 @@ window.__gta = {
   togglePause: togglePause, saveGame: saveGame, loadGame: loadGame, buildSaveData: buildSaveData, applySaveData: applySaveData,
   pauseInfo: function () { return { paused: paused, save: pauseLocalGet(), key: PAUSE_SAVE_KEY }; },
   v65: { PLANE_CEIL: AIR_PLANE_CEIL, HELI_CEIL: AIR_HELI_CEIL },
+  /* v68：视听质感包调试接口（自动化探针用） */
+  V68: V68, getV68Stats: function () { return v68GetStats(); }, initAudio: initAudio, updateAudio: updateAudio, keys: keys, update: update,
   makeHuman: makeHuman, makePedOpts: makePedOpts, animateHuman: animateHuman, PED_PROFILES: PED_PROFILES,
   worldMapState: worldMapState, openWorldMap: openWorldMap, closeWorldMap: closeWorldMap, toggleWorldMap: toggleWorldMap,
   drawWorldMap: drawWorldMap, setWorldMapZoom: setWorldMapZoom, resetWorldMapView: resetWorldMapView,
