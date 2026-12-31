@@ -10795,9 +10795,34 @@ function spawnPoliceChopper() {
   var sx = (Math.random() < 0.5 ? 1 : -1);
   var roofY = state.roof ? state.roof.y : Math.max(0, airGround(player.x, player.z));
   var streetMode = !state.roof;
+  var spX = player.x + sx * 85, spZ = player.z + 62;
+  var spawnAlongRoad = false;
+  /* v70：街面出警时从玩家所在道路的远方沿路飞入（不斜穿楼群），一路保持低空沿街伴飞 */
+  if (streetMode) {
+    var rln = v70RoadLineFor(player.x, player.z);
+    if (rln) {
+      spawnAlongRoad = true;
+      if (rln.axis === 'z') {
+        spX = rln.line;
+        var zA = player.z + 85, zB = player.z - 85, zMin = rln.min + 4, zMax = rln.max - 4;
+        spZ = (zA >= zMin && zA <= zMax) ? zA : ((zB >= zMin && zB <= zMax) ? zB : clamp(zA, zMin, zMax));
+      } else {
+        spZ = rln.line;
+        var xA = player.x + 85, xB = player.x - 85, xMin = rln.min + 4, xMax = rln.max - 4;
+        spX = (xA >= xMin && xA <= xMax) ? xA : ((xB >= xMin && xB <= xMax) ? xB : clamp(xA, xMin, xMax));
+      }
+    }
+  }
+  if (!spawnAlongRoad && typeof MAP_BOUNDS !== 'undefined') {
+    spX = clamp(spX, MAP_BOUNDS.x0 + 8, MAP_BOUNDS.x1 - 8);
+    spZ = clamp(spZ, MAP_BOUNDS.z0 + 8, MAP_BOUNDS.z1 - 8);
+  }
+  var spY = roofY + (spawnAlongRoad ? 30 : (streetMode ? 42 : 40));
+  /* v70：出生点若落在高楼 / 天桥投影里，直接抬到其上方，避免一出生就卡进楼体 */
+  spY = Math.max(spY, v70ChopperReqY(spX, spZ, 0, spY) + 1.5);
   var ch = {
-    grp: built.grp, rotor: built.rotor, tailRotor: built.tailRotor, redM: built.redM, blueM: built.blueM, lampM: built.lampM,
-    x: player.x + sx * 85, y: roofY + (streetMode ? 32 : 40), z: player.z + 62, yaw: 0, orbit: Math.random() * TAU,
+    grp: built.grp, rotor: built.rotor, tailRotor: built.tailRotor, redM: built.redM, blueM: built.blueM, lampM: built.lampM, lampMesh: built.lampMesh,
+    x: spX, y: spY, z: spZ, yaw: 0, orbit: Math.random() * TAU,
     fireCd: rand(1.8, 2.6), burst: 0, burstT: 0, dropCd: 1.6, drops: 0, leave: false, leaveT: 0, hovered: false,
     hp: 480, maxHp: 480, dying: false, deathT: 0, fxT: 0, volleys: 0, lowMsg: false, resting: false,
     v69Street: streetMode, v69Cycle: 0
@@ -10885,6 +10910,189 @@ function fireChopperRound(ch) {
   }
 }
 
+/* ============================================================
+ *  v70：警用直升机防穿模 + 探照灯光束校准
+ *  - 机体按 4 个包络圆（主旋翼 / 机头 / 尾梁 / 尾翼）做 3D 净空计算，
+ *    途经楼体 / 天桥时先爬升越过，水平方向不再钻进楼里；
+ *  - 街面跟车 / 搜索时把悬停轨道投影到主城道路中心线，低空沿街飞行；
+ *  - 探照灯从机鼻灯罩真实世界坐标射出，按楼体遮挡截断，光斑只落在可见表面。
+ * ============================================================ */
+var V70_CHOP_CLEAR = 3.4;
+var _v70HLX = [0.3, 1.85, -3.2, -5.0];
+var _v70HR = [2.2, 1.15, 1.55, 1.25];
+var _v70HX = [0, 0, 0, 0], _v70HZ = [0, 0, 0, 0];
+function v70SolidTop(s) {
+  return (s.roofY !== undefined) ? s.roofY : ((s.top === undefined) ? 50 : s.top);
+}
+function v70FillHull(x, z, yaw) {
+  var c = Math.cos(yaw), sn = Math.sin(yaw);
+  for (var i = 0; i < 4; i++) { _v70HX[i] = x + c * _v70HLX[i]; _v70HZ[i] = z + sn * _v70HLX[i]; }
+}
+/* 当前机位需要的最低 y：机腹下所有可能碰到的楼顶 / 天桥面 + 净空 */
+function v70ChopperReqY(x, z, yaw, yRef) {
+  v70FillHull(x, z, yaw);
+  var need = 0, i, k, s, list, top;
+  var list0 = _solidCellList(x - Math.cos(yaw) * 1.6, z - Math.sin(yaw) * 1.6, 7.6);
+  for (i = 0; i < list0.length; i++) {
+    s = list0[i]; top = v70SolidTop(s);
+    if (top + V70_CHOP_CLEAR <= need) continue;
+    for (k = 0; k < 4; k++) {
+      if (_solidHit(s, _v70HX[k], _v70HZ[k], _v70HR[k])) { need = top + V70_CHOP_CLEAR; break; }
+    }
+  }
+  /* 天桥：已经接近 / 高于桥面时抬过桥顶；明显低于桥底时允许从下面穿过 */
+  for (i = 0; i < skyBridges.length; i++) {
+    var b = skyBridges[i];
+    for (k = 0; k < 4; k++) {
+      if (_v70HX[k] > b.x0 - 0.35 && _v70HX[k] < b.x1 + 0.35 && _v70HZ[k] > b.z0 - 0.35 && _v70HZ[k] < b.z1 + 0.35) {
+        var by = deckYAt(b, _v70HX[k], _v70HZ[k]);
+        if (yRef === undefined || yRef + 3.2 > by - 0.65) {
+          var bn = by + 1.35 + 2.4;
+          if (bn > need) need = bn;
+        }
+        break;
+      }
+    }
+  }
+  return need;
+}
+/* 以当前高度 y 尝试把机位放到 (x,z,yaw) 是否会碰到楼体 / 天桥 */
+function v70ChopperBlocked(x, y, z, yaw) {
+  v70FillHull(x, z, yaw);
+  var i, k, s, top;
+  var minClear = V70_CHOP_CLEAR - 0.4;
+  var list = _solidCellList(x - Math.cos(yaw) * 1.6, z - Math.sin(yaw) * 1.6, 7.6);
+  for (i = 0; i < list.length; i++) {
+    s = list[i]; top = v70SolidTop(s);
+    if (top <= y - minClear) continue;
+    for (k = 0; k < 4; k++) {
+      if (_solidHit(s, _v70HX[k], _v70HZ[k], _v70HR[k] + 0.25)) return true;
+    }
+  }
+  for (i = 0; i < skyBridges.length; i++) {
+    var b = skyBridges[i];
+    for (k = 0; k < 4; k++) {
+      if (_v70HX[k] > b.x0 - 0.35 && _v70HX[k] < b.x1 + 0.35 && _v70HZ[k] > b.z0 - 0.35 && _v70HZ[k] < b.z1 + 0.35) {
+        var by = deckYAt(b, _v70HX[k], _v70HZ[k]);
+        if (y + 3.2 > by - 0.65 && y - 1.4 < by + 1.35) return true;
+        break;
+      }
+    }
+  }
+  return false;
+}
+/* 把主城网格内任意点吸附到最近的横向 / 纵向道路中心线（x=k*SP 或 z=j*SP） */
+function v70ProjectToRoad(x, z) {
+  if (x < 0 || x > WORLD_W || z < 0 || z > WORLD_H) return null;
+  var gx = Math.round(x / SP) * SP, gz = Math.round(z / SP) * SP;
+  var px = x, pz = z;
+  if (Math.abs(x - gx) <= Math.abs(z - gz)) px = gx; else pz = gz;
+  if (px < 0 || px > WORLD_W || pz < 0 || pz > WORLD_H) return null;
+  return [px, pz];
+}
+/* 最近的主城 / 对岸新城道路中心线（纵向 x=k*SP，横向 z=j*SP），带道路沿线可飞行范围 */
+function v70RoadLineFor(x, z) {
+  var gx = Math.round(x / SP) * SP, gz = Math.round(z / SP) * SP, ox, oz, min, max, axis, line;
+  if (x >= 0 && x <= WORLD_W && z >= 0 && z <= WORLD_H) {
+    ox = Math.abs(x - gx); oz = Math.abs(z - gz);
+    if (ox <= oz) return { axis: 'z', line: gx, min: 4, max: WORLD_H - 4 };
+    return { axis: 'x', line: gz, min: 4, max: WORLD_W - 4 };
+  }
+  if (typeof mainlandTowns !== 'undefined') {
+    for (var i = 0; i < mainlandTowns.length; i++) {
+      var t = mainlandTowns[i];
+      if (x < t.x0 || x > t.x1 || z < t.z0 || z > t.z1) continue;
+      gx = t.x0 + Math.round((x - t.x0) / SP) * SP;
+      gz = t.z0 + Math.round((z - t.z0) / SP) * SP;
+      ox = Math.abs(x - gx); oz = Math.abs(z - gz);
+      if (ox <= oz) { axis = 'z'; line = gx; min = t.z0 + 4; max = t.z1 - 4; }
+      else { axis = 'x'; line = gz; min = t.x0 + 4; max = t.x1 - 4; }
+      return { axis: axis, line: line, min: min, max: max };
+    }
+  }
+  return null;
+}
+/* 沿玩家所在道路来回伴飞：目标点始终落在同一道路走廊内，不会切过街角楼体 */
+function v70RoadPatrolPoint(cx, cz, orbit, amp) {
+  var ln = v70RoadLineFor(cx, cz);
+  if (!ln) return null;
+  var off = Math.sin(orbit) * amp;
+  if (ln.axis === 'z') return [ln.line, clamp(cz + off, ln.min, ln.max)];
+  return [clamp(cx + off, ln.min, ln.max), ln.line];
+}
+/* 街面悬停点安全检查：落在道路中心线、偏移不太远、12m 以下高度不会碰楼 */
+function v70RoadSafePoint(tx, tz, yaw) {
+  var p = v70ProjectToRoad(tx, tz);
+  if (!p) return null;
+  if (Math.hypot(p[0] - tx, p[1] - tz) > 16) return null;
+  if (v70ChopperReqY(p[0], p[1], yaw, 12) > 11.4) return null;
+  if (v70ChopperBlocked(p[0], 10.8, p[1], yaw)) return null;
+  return p;
+}
+/* 搜索中心是否在某栋楼的天台上 */
+function v70RoofAt(x, z) {
+  var d = roofDeckUnder(x, z, 1e6);
+  if (d && d.kind === 'roof' && d.y > airGround(x, z) + 2.0) return d;
+  return null;
+}
+/* 可见表面高度：地面 / 屋顶平台 / 天桥面（不高于 maxY） */
+function v70SurfaceAt(x, z, maxY, allowBridge) {
+  var y = Math.max(0, airGround(x, z));
+  for (var i = 0; i < roofDecks.length; i++) {
+    var d = roofDecks[i];
+    if (!allowBridge && d.kind !== 'roof') continue;
+    if (x < d.x0 || x > d.x1 || z < d.z0 || z > d.z1) continue;
+    var dy = deckYAt(d, x, z);
+    if (dy <= maxY && dy > y) y = dy;
+  }
+  return y;
+}
+/* 探照灯遮挡：从灯罩沿光束方向找最近的 solid / 天桥面交点（返回距离，未遮挡返回 maxT） */
+function v70BeamHit(ox, oy, oz, ux, uy, uz, maxT) {
+  var best = maxT, cand = [], i, j;
+  var n = Math.max(1, Math.ceil(maxT / 8));
+  for (i = 0; i <= n; i++) {
+    var t = maxT * i / n;
+    var list = _solidCellList(ox + ux * t, oz + uz * t, 5.5);
+    for (j = 0; j < list.length; j++) if (cand.indexOf(list[j]) < 0) cand.push(list[j]);
+  }
+  for (i = 0; i < cand.length; i++) {
+    var s = cand[i], top = v70SolidTop(s), tt;
+    if (top < 1.0) continue;
+    if (s.cx !== undefined) {
+      var lox = (ox - s.cx) * s.cs - (oz - s.cz) * s.sn;
+      var loz = (ox - s.cx) * s.sn + (oz - s.cz) * s.cs;
+      var lux = ux * s.cs - uz * s.sn;
+      var luz = ux * s.sn + uz * s.cs;
+      tt = rayAABB3D(lox, oy, loz, lux, uy, luz, -s.hw, s.hw, -1.0, top, -s.hd, s.hd, best);
+    } else {
+      tt = rayAABB3D(ox, oy, oz, ux, uy, uz, s.x0, s.x1, -1.0, top, s.z0, s.z1, best);
+    }
+    if (tt > 0.2 && tt < best) best = tt;
+  }
+  for (i = 0; i < skyBridges.length; i++) {
+    var b = skyBridges[i];
+    var ylo = Math.min(b.yA, b.yB) - 0.7, yhi = Math.max(b.yA, b.yB) + 1.4;
+    var tb = rayAABB3D(ox, oy, oz, ux, uy, uz, b.x0, b.x1, ylo, yhi, b.z0, b.z1, best);
+    if (tb > 0.2 && tb < best) best = tb;
+  }
+  return best;
+}
+/* 空中 3D 视线：只让楼体挡视线，树 / 路灯不算（否则街道上到处“失明”） */
+function v70LOS3D(ox, oy, oz, px, py, pz) {
+  var dx = px - ox, dy = py - oy, dz = pz - oz;
+  var len = Math.sqrt(dx * dx + dy * dy + dz * dz) || 1;
+  var ux = dx / len, uy = dy / len, uz = dz / len;
+  for (var i = 0; i < buildingList.length; i++) {
+    var b = buildingList[i];
+    if (b.h < 2.5) continue;
+    var baseY = b.baseY || 0;
+    var top = (b.roofY !== undefined) ? (b.roofY + 0.6) : (baseY + b.h + 0.8);
+    var tt = rayAABB3D(ox, oy, oz, ux, uy, uz, b.cx - b.w / 2, b.cx + b.w / 2, baseY, top, b.cz - b.d / 2, b.cz + b.d / 2, len - 0.4);
+    if (tt > 0.3 && tt < len - 0.8) return false;
+  }
+  return true;
+}
 function updatePoliceChopper(dt) {
   var t = state.time;
   if (chopperRespawnCd > 0) chopperRespawnCd = Math.max(0, chopperRespawnCd - dt);
@@ -10954,31 +11162,81 @@ function updatePoliceChopper(dt) {
   var deck = state.roof;
   var searchMode = V69.searching && !v69KnowExact();
   var rad = ch.resting ? 21.0 : 13.5;
-  var tx, tz, hoverY, lookX, lookZ;
+  var tx, tz, hoverY, lookX, lookZ, sdeck = null;
   if (searchMode) {
     /* v69：跟丢后不透视——围绕最后目击点盘旋，探照灯在搜索区来回扫 */
     var srad = ch.resting ? 28 : 20;
-    tx = V69.searchX + Math.cos(ch.orbit) * srad;
-    tz = V69.searchZ + Math.sin(ch.orbit) * srad;
+    sdeck = v70RoofAt(V69.searchX, V69.searchZ);
+    if (!sdeck) {
+      /* v70：街面搜索沿最后目击点所在道路来回伴飞（不切街角楼体）；天台搜索保持圆轨道并走楼顶净空 */
+      var ps = v70RoadPatrolPoint(V69.searchX, V69.searchZ, ch.orbit, srad);
+      if (ps) { tx = ps[0]; tz = ps[1]; }
+      else { tx = V69.searchX + Math.cos(ch.orbit) * srad; tz = V69.searchZ + Math.sin(ch.orbit) * srad; }
+    } else {
+      tx = V69.searchX + Math.cos(ch.orbit) * srad;
+      tz = V69.searchZ + Math.sin(ch.orbit) * srad;
+    }
     hoverY = Math.max(0, airGround(tx, tz)) + (ch.resting ? 26 : 19) + Math.sin(t * 1.1) * 0.7;
     lookX = V69.searchX; lookZ = V69.searchZ;
   } else {
-    tx = player.x + Math.cos(ch.orbit) * rad;
-    tz = player.z + Math.sin(ch.orbit) * rad;
+    var patrol = deck ? null : v70RoadPatrolPoint(player.x, player.z, ch.orbit, rad);
+    if (patrol) { tx = patrol[0]; tz = patrol[1]; }
+    else { tx = player.x + Math.cos(ch.orbit) * rad; tz = player.z + Math.sin(ch.orbit) * rad; }
     var baseY = deck ? deck.y : Math.max(Math.max(0, airGround(player.x, player.z)), player.y || 0);
     hoverY = baseY + (ch.resting ? 15.0 : 11.5) + Math.sin(t * 1.1) * 0.7;
     lookX = player.x; lookZ = player.z;
   }
-  var dx = tx - ch.x, dy = hoverY - ch.y, dz = tz - ch.z;
-  var dist = Math.sqrt(dx * dx + dy * dy + dz * dz);
-  var spd = dist > 42 ? 24 : (ch.resting ? 16 : 12);
-  if (dist > 0.4) {
-    var step = Math.min(dist, spd * dt);
-    ch.x += dx / dist * step; ch.y += dy / dist * step; ch.z += dz / dist * step;
-  }
-  ch.hovered = dist < 6.5;
+  /* v70：按机体 4 点包络计算目标 / 当前 / 前方 4.5m 的净空；遇到楼体或天桥先爬升越过，不钻进楼里 */
+  var reqT = v70ChopperReqY(tx, tz, ch.yaw, hoverY);
+  if (reqT > hoverY) hoverY = reqT;
+  reqT = v70ChopperReqY(tx, tz, ch.yaw, hoverY);
+  if (reqT > hoverY) hoverY = reqT;
+  hoverY += Math.sin(t * 1.1) * 0.35;
   var face = Math.atan2(lookZ - ch.z, lookX - ch.x);
-  ch.yaw += angDiff(ch.yaw, face) * Math.min(1, 3.5 * dt);
+  var reqCur = Math.max(v70ChopperReqY(ch.x, ch.z, ch.yaw, ch.y), v70ChopperReqY(ch.x, ch.z, face, ch.y));
+  var reqT2 = Math.max(v70ChopperReqY(tx, tz, ch.yaw, hoverY), v70ChopperReqY(tx, tz, face, hoverY));
+  if (reqT2 > hoverY) hoverY = reqT2;
+  var dxT = tx - ch.x, dzT = tz - ch.z;
+  var hd = Math.sqrt(dxT * dxT + dzT * dzT);
+  var ux = hd > 0.05 ? dxT / hd : 0, uz = hd > 0.05 ? dzT / hd : 0;
+  var aheadD = Math.min(4.5, hd);
+  var aheadX = ch.x + ux * aheadD, aheadZ = ch.z + uz * aheadD;
+  var reqAhead = Math.max(v70ChopperReqY(aheadX, aheadZ, ch.yaw, ch.y), v70ChopperReqY(aheadX, aheadZ, face, ch.y));
+  var dx3 = tx - ch.x, dy3 = hoverY - ch.y, dz3 = tz - ch.z;
+  var dist = Math.sqrt(dx3 * dx3 + dy3 * dy3 + dz3 * dz3);
+  var spd = dist > 42 ? 24 : (ch.resting ? 16 : 12);
+  var maxV = spd * dt;
+  var desiredY = Math.max(hoverY, reqCur, reqAhead, ch.v70Lift || 0);
+  ch.y += clamp(desiredY - ch.y, -maxV, maxV);
+  /* 先转机头再平移：转头会让尾梁扫过新方向，所以新旧 yaw 的净空一起算；
+     v70：若转到新朝向会让机头/尾梁扫进楼顶净空范围，本帧先不转，等爬升到安全高度再转 */
+  var dYaw = angDiff(ch.yaw, face) * Math.min(1, 3.5 * dt);
+  if (Math.abs(dYaw) > 1e-5) {
+    var wantYaw = ch.yaw + dYaw;
+    if (!v70ChopperBlocked(ch.x, ch.y, ch.z, wantYaw)) ch.yaw = wantYaw;
+    else {
+      var liftYaw = Math.max(v70ChopperReqY(ch.x, ch.z, wantYaw, ch.y), v70ChopperReqY(ch.x, ch.z, ch.yaw, ch.y));
+      if (liftYaw > (ch.v70Lift || 0)) ch.v70Lift = liftYaw;
+    }
+  }
+  if (hd > 0.05) {
+    var hs = Math.min(hd, maxV);
+    var nx = ch.x + ux * hs, nz = ch.z + uz * hs;
+    if (!v70ChopperBlocked(nx, ch.y, nz, ch.yaw)) {
+      ch.x = nx; ch.z = nz;
+    } else {
+      /* 前方被楼体 / 天桥挡住：原地继续爬升到越过障碍所需高度再平移 */
+      var liftTo = Math.max(v70ChopperReqY(nx, nz, ch.yaw, ch.y), v70ChopperReqY(nx, nz, face, ch.y));
+      if (liftTo > (ch.v70Lift || 0)) ch.v70Lift = liftTo;
+    }
+    if (ch.v70Lift && ch.y >= ch.v70Lift - 0.02) ch.v70Lift = 0;
+  } else if (ch.v70Lift && ch.y >= ch.v70Lift - 0.02) {
+    ch.v70Lift = 0;
+  }
+  /* 安全兜底：转向后尾梁若扫进某栋楼的净空范围，本帧平滑抬升（不会瞬移穿楼） */
+  var reqNow = Math.max(v70ChopperReqY(ch.x, ch.z, ch.yaw, ch.y), v70ChopperReqY(ch.x, ch.z, face, ch.y));
+  if (ch.y < reqNow) ch.y = Math.min(reqNow, ch.y + Math.max(maxV * 1.5, 0.05));
+  ch.hovered = Math.sqrt((tx - ch.x) * (tx - ch.x) + (hoverY - ch.y) * (hoverY - ch.y) + (tz - ch.z) * (tz - ch.z)) < 6.5;
   ch.grp.position.set(ch.x, ch.y, ch.z);
   ch.grp.rotation.set(0, -ch.yaw, Math.sin(t * 1.3) * 0.03);
   ch.rotor.rotation.y += dt * (ch.resting ? 34 : 44);
@@ -18231,7 +18489,7 @@ function startGame() {
  *  电脑：Esc / O 暂停·继续，暂停中 1 保存、2 读取；手机：左上「暂停」按钮 → 继续 / 保存 / 读取
  * ============================================================ */
 var paused = false;
-var PAUSE_SAVE_KEY = 'mini_gta_vice_shores_v69_save';
+var PAUSE_SAVE_KEY = 'mini_gta_vice_shores_v70_save';
 var elPauseModal = document.getElementById('pauseModal');
 var elPauseSnapshot = document.getElementById('pauseSnapshot');
 var elPauseSaved = document.getElementById('pauseSaved');
@@ -18296,7 +18554,7 @@ function buildSaveData() {
   for (wk in state.ammo) ammo[wk] = state.ammo[wk] | 0;
   for (wk in state.mag) mag[wk] = state.mag[wk] | 0;
   var s = {
-    v: 69, at: Date.now(),
+    v: 70, at: Date.now(),
     money: state.money | 0, hp: +state.hp, maxHp: +state.maxHp, armor: +(state.armor || 0), wanted: +(state.wanted || 0), heat: +(state.heat || 0),
     ammo: ammo, mag: mag,
     hasSmg: !!state.hasSmg, hasRifle: !!state.hasRifle, hasLmg: !!state.hasLmg, hasSniper: !!state.hasSniper,
@@ -18332,7 +18590,7 @@ function refreshPauseInfo() {
   }
   if (elPauseSaved) {
     var sv = pauseLocalGet();
-    elPauseSaved.textContent = sv ? ('本机存档：' + pauseFmtTime(sv.at) + ' · ' + (sv.v === 69 ? pauseSummaryOf(sv) : '旧版本存档（不可读，重新保存一次）')) : '本机存档：暂无 —— 点「保存进度」把现在的位置、武器、载具、时间、钱存到本机';
+    elPauseSaved.textContent = sv ? ('本机存档：' + pauseFmtTime(sv.at) + ' · ' + (sv.v === 70 ? pauseSummaryOf(sv) : '旧版本存档（不可读，重新保存一次）')) : '本机存档：暂无 —— 点「保存进度」把现在的位置、武器、载具、时间、钱存到本机';
   }
 }
 function saveGame() {
@@ -18347,7 +18605,7 @@ function saveGame() {
 function loadGame() {
   var sv = pauseLocalGet();
   if (!sv) { pauseNote('没有找到存档 —— 先点「保存进度」存一个', 'bad'); blip(200, 140, 0.14, 'square', 0.16); return false; }
-  if (sv.v !== 69) { pauseNote('存档版本不匹配（v' + sv.v + '）—— 请在当前版本重新保存一次', 'bad'); blip(200, 140, 0.14, 'square', 0.16); return false; }
+  if (sv.v !== 70) { pauseNote('存档版本不匹配（v' + sv.v + '）—— 请在当前版本重新保存一次', 'bad'); blip(200, 140, 0.14, 'square', 0.16); return false; }
   if (applySaveData(sv) === false) { pauseNote('存档损坏，读档失败 —— 请重新保存一次', 'bad'); blip(200, 140, 0.14, 'square', 0.16); return false; }
   if (paused) togglePause(false, true);
   flashMsg('已读取存档 · ' + pauseFmtTime(sv.at) + ' · ' + pauseSummaryOf(sv));
@@ -20183,8 +20441,12 @@ function v69PlayerVisibleToPolice() {
   var px = player.x, pz = player.z, py = player.y || 0;
   var i, dx, dz, d, rad;
   if (policeChopper && !policeChopper.dying) {
-    dx = px - policeChopper.x; dz = pz - policeChopper.z; d = Math.hypot(dx, dz);
-    if (d < 95 * rangeMul) return true;
+    /* v70：按 3D 距离 + 楼体 3D 视线判定，隔楼 / 穿墙不再“精准看见”玩家 */
+    var chLx = policeChopper.x, chLy = (policeChopper.y || 0) + 0.72, chLz = policeChopper.z;
+    dx = px - chLx; dz = pz - chLz;
+    var dyH = (py + 1.1) - chLy;
+    var d3 = Math.sqrt(dx * dx + dyH * dyH + dz * dz);
+    if (d3 < 95 * rangeMul && v70LOS3D(chLx, chLy, chLz, px, py + 1.1, pz)) return true;
   }
   for (i = 0; i < cars.length; i++) {
     var c = cars[i];
@@ -20369,7 +20631,7 @@ function v69UpdatePoliceSearch(dt) {
 }
 
 /* ---- v69：警用直升机探照灯（假体积光锥 + 地面光斑） ---- */
-var _v69DownVec = null, _v69DirVec = null;
+var _v69DownVec = null, _v69DirVec = null, _v70LampVec = null;
 function v69InitChopperLight() {
   if (V69.light) return;
   if (!_v69DownVec) { _v69DownVec = new THREE.Vector3(0, -1, 0); _v69DirVec = new THREE.Vector3(1, 0, 0); }
@@ -20409,39 +20671,65 @@ function v69UpdateChopperLight(ch, dt, searchMode, deck) {
   if (know) {
     tx = player.x; tz = player.z; ty = (player.y || 0) + 0.08;
   } else {
-    /* 搜索：探照灯在最后目击点周围 3.5~9.5m 光圈里来回扫动 */
+    /* 搜索：探照灯在最后目击点周围 3.5~9.5m 光圈里来回扫动（天台搜索时只在屋面内扫，街面搜索时避开门窗/楼体投影） */
     V69.lightAngle = (V69.lightAngle || 0) + dt * 1.15;
     var rr = 6.5 + Math.sin(V69.lightAngle * 0.63) * 3.0;
+    var sdeck = v70RoofAt(V69.searchX, V69.searchZ);
     tx = V69.searchX + Math.cos(V69.lightAngle) * rr;
     tz = V69.searchZ + Math.sin(V69.lightAngle) * rr;
-    var gy = airGround(tx, tz);
-    var dk = roofDeckUnder(tx, tz, ch.y);
-    if (dk && dk.y > gy) gy = dk.y;
-    ty = gy + 0.08;
+    if (sdeck) {
+      tx = clamp(tx, sdeck.x0 + 0.9, sdeck.x1 - 0.9);
+      tz = clamp(tz, sdeck.z0 + 0.9, sdeck.z1 - 0.9);
+      ty = deckYAt(sdeck, tx, tz) + 0.08;
+    } else {
+      var hitRoof = roofDeckUnder(tx, tz, 1e6);
+      if (hitRoof && hitRoof.kind === 'roof' && hitRoof.y > airGround(tx, tz) + 2.2) {
+        var pj = v70ProjectToRoad(tx, tz);
+        if (pj) { tx = pj[0]; tz = pj[1]; }
+      }
+      ty = v70SurfaceAt(tx, tz, ch.y - 0.4, true) + 0.08;
+    }
   }
   if (!V69.lightInit) {
     V69.lightX = tx; V69.lightY = ty; V69.lightZ = tz; V69.lightInit = true;
   } else {
-    var k = Math.min(1, dt * 5.5);
+    var k = Math.min(1, dt * (know ? 8.5 : 5.5));
     V69.lightX += (tx - V69.lightX) * k; V69.lightY += (ty - V69.lightY) * k; V69.lightZ += (tz - V69.lightZ) * k;
   }
   var lx = V69.lightX, ly = V69.lightY, lz = V69.lightZ;
-  var cy = Math.cos(ch.yaw), sy = Math.sin(ch.yaw);
-  var sx = ch.x + cy * 1.45, syy = ch.y + 0.72, sz = ch.z + sy * 1.45;
+  /* v70：光束起点直接取机鼻灯罩 mesh 的世界坐标，保证亮度锥始终从灯罩射出 */
+  ch.grp.updateMatrixWorld(true);
+  if (!_v70LampVec) _v70LampVec = new THREE.Vector3();
+  if (ch.lampMesh) ch.lampMesh.getWorldPosition(_v70LampVec);
+  else {
+    var cyF = Math.cos(ch.yaw), syF = Math.sin(ch.yaw);
+    _v70LampVec.set(ch.x + cyF * 1.45, ch.y + 0.72, ch.z + syF * 1.45);
+  }
+  var sx = _v70LampVec.x, syy = _v70LampVec.y, sz = _v70LampVec.z;
   var dx = lx - sx, dy = ly - syy, dz = lz - sz;
   var len = Math.sqrt(dx * dx + dy * dy + dz * dz) || 1;
   var inv = 1 / len;
-  var rEnd = Math.min(6.2, len * 0.17 + 0.7);
+  var ux = dx * inv, uy = dy * inv, uz = dz * inv;
+  var beamLen = len, occ = false;
+  /* v70：光束被楼体 / 天桥挡住时截断到遮挡面，地面光斑同步隐藏，不再穿墙照人 */
+  var hitT = v70BeamHit(sx, syy, sz, ux, uy, uz, len);
+  if (hitT < len - 0.35) { beamLen = Math.max(0.6, hitT - 0.12); occ = true; }
+  var rEnd = Math.min(6.2, beamLen * 0.17 + 0.7);
   L.beam.position.set(sx, syy, sz);
-  L.beam.scale.set(rEnd, len, rEnd);
-  _v69DirVec.set(dx * inv, dy * inv, dz * inv);
+  L.beam.scale.set(rEnd, beamLen, rEnd);
+  _v69DirVec.set(ux, uy, uz);
   L.beam.quaternion.setFromUnitVectors(_v69DownVec, _v69DirVec);
+  L.spot.visible = !occ && beamLen > 1.2;
   L.spot.position.set(lx, ly + 0.07, lz);
   var sr = 3.1 + 0.7 * Math.sin(state.time * 2.1 + ch.yaw);
   L.spot.scale.set(sr, 1, sr);
   var flick = 0.92 + 0.08 * Math.sin(state.time * 17);
-  L.beamMat.opacity = (0.055 + 0.15 * nightK) * flick;
+  L.beamMat.opacity = (0.055 + 0.15 * nightK) * flick * (occ ? 0.85 : 1);
   L.spotMat.opacity = (0.11 + 0.17 * nightK) * flick;
+  V69.lampX = sx; V69.lampY = syy; V69.lampZ = sz;
+  V69.beamLen = beamLen;
+  V69.beamEndX = sx + ux * beamLen; V69.beamEndY = syy + uy * beamLen; V69.beamEndZ = sz + uz * beamLen;
+  V69.lightOccluded = occ;
   if (V69.stats) {
     V69.stats.chopperLightFrames++;
     if (searchMode) V69.stats.searchLightFrames++; else V69.stats.sightLightFrames++;
@@ -20457,13 +20745,20 @@ function v69GetStats() {
     }
   }
   return {
-    v: 69, seen: !!V69.seen, searching: !!V69.searching, lostT: +(V69.lostT || 0).toFixed(2),
+    v: 70, seen: !!V69.seen, searching: !!V69.searching, lostT: +(V69.lostT || 0).toFixed(2),
     lastSeen: [+(V69.lastSeenX || 0).toFixed(1), +(V69.lastSeenZ || 0).toFixed(1)],
     search: [+(V69.searchX || 0).toFixed(1), +(V69.searchZ || 0).toFixed(1)],
     roadblock: V69.roadblock ? { x: +V69.roadblock.x.toFixed(1), z: +V69.roadblock.z.toFixed(1), total: V69.roadblock.cars.length, alive: rbAlive, horizontal: !!V69.roadblock.horizontal } : null,
     rbCd: +(V69.rbCd || 0).toFixed(1),
     chopper: policeChopper ? { x: +policeChopper.x.toFixed(1), y: +policeChopper.y.toFixed(1), z: +policeChopper.z.toFixed(1), street: !!(policeChopper.v69Street || !state.roof), dying: !!policeChopper.dying } : null,
-    light: { on: !!(V69.light && V69.light.grp && V69.light.grp.visible), x: +(V69.lightX || 0).toFixed(1), y: +(V69.lightY || 0).toFixed(1), z: +(V69.lightZ || 0).toFixed(1) },
+    light: {
+      on: !!(V69.light && V69.light.grp && V69.light.grp.visible),
+      x: +(V69.lightX || 0).toFixed(1), y: +(V69.lightY || 0).toFixed(1), z: +(V69.lightZ || 0).toFixed(1),
+      from: [+(V69.lampX || 0).toFixed(2), +(V69.lampY || 0).toFixed(2), +(V69.lampZ || 0).toFixed(2)],
+      end: [+(V69.beamEndX || 0).toFixed(2), +(V69.beamEndY || 0).toFixed(2), +(V69.beamEndZ || 0).toFixed(2)],
+      beamLen: +(V69.beamLen || 0).toFixed(2), occluded: !!V69.lightOccluded,
+      spotVisible: !!(V69.light && V69.light.spot && V69.light.spot.visible)
+    },
     stats: JSON.parse(JSON.stringify(V69.stats))
   };
 }
@@ -21020,6 +21315,10 @@ window.__gta = {
   V69: V69, getV69Stats: function () { return v69GetStats(); }, v69TrafficState: v69TrafficState, v69SpawnRoadblock: v69SpawnRoadblock,
   v69RemoveRoadblock: v69RemoveRoadblock, v69UpdatePoliceSearch: v69UpdatePoliceSearch, v69ResetPoliceState: v69ResetPoliceState,
   v69KnowExact: v69KnowExact, v69PlayerVisibleToPolice: v69PlayerVisibleToPolice,
+  /* v70：警用直升机防穿模 / 探照灯校准调试接口（自动化探针用） */
+  v70ChopperReqY: v70ChopperReqY, v70ChopperBlocked: v70ChopperBlocked, v70BeamHit: v70BeamHit,
+  v70LOS3D: v70LOS3D, v70RoadSafePoint: v70RoadSafePoint, v70ProjectToRoad: v70ProjectToRoad,
+  v70RoofAt: v70RoofAt, v70SurfaceAt: v70SurfaceAt, v70SolidTop: v70SolidTop,
   makeHuman: makeHuman, makePedOpts: makePedOpts, animateHuman: animateHuman, PED_PROFILES: PED_PROFILES,
   worldMapState: worldMapState, openWorldMap: openWorldMap, closeWorldMap: closeWorldMap, toggleWorldMap: toggleWorldMap,
   drawWorldMap: drawWorldMap, setWorldMapZoom: setWorldMapZoom, resetWorldMapView: resetWorldMapView,
