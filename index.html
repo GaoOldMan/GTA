@@ -8605,9 +8605,16 @@ function flashMsg(txt) {
 }
 
 function addWanted(n) {
+  var had = state.wanted;
   var w = Math.min(5, state.wanted + n);
   state.heat = 0;
   state.wanted = w;
+  /* v69：刚被通缉时把“案发点”记为最初目击点；之后警察跟丢就围绕这里搜索，不再透视玩家 */
+  if (w > 0 && had <= 0 && typeof V69 !== 'undefined') {
+    V69.lastSeenX = player.x; V69.lastSeenZ = player.z; V69.lastSeenT = state.time;
+    V69.searchX = player.x; V69.searchZ = player.z; V69.searching = false; V69.seen = false; V69.lostT = 0;
+    V69.noiseHandledT = -1; V69.roadblock = null; V69.rbCd = 4.0;
+  }
 }
 /* 玩家受伤：护甲先顶 75% 伤害 */
 function hurtPlayer(n) {
@@ -9097,6 +9104,14 @@ function chooseIdleAction(p) {
 function poseIdleAction(p, t) {
   var h = p.human;
   animateHuman(h, 0, 0);
+  /* v69：被枪指着 / 听到枪声近处 → 双手高举投降发抖 */
+  if ((p.v69HandsT || 0) > 0) {
+    var tr = Math.sin(t * 24 + p.phase) * 0.055;
+    h.armL.rotation.z = 2.56 + tr; h.armR.rotation.z = 2.56 - tr;
+    h.armL.rotation.x = -0.20; h.armR.rotation.x = 0.20;
+    h.group.rotation.set(0, -p.yaw, 0);
+    return;
+  }
   if (p.action === 'photo') {
     h.armR.rotation.z = 1.88; h.armR.rotation.x = -0.22;
     h.armL.rotation.z = 1.55; h.armL.rotation.x = -0.36;
@@ -9124,15 +9139,29 @@ function bumpCheck(p) {
 }
 /* 枪响惊扰四周路人：四散逃跑 */
 function alertPeds(x, z) {
+  /* v69：把枪声/爆炸声的位置留作警方“听声搜寻”的线索 */
+  if (typeof V69 !== 'undefined') { V69.noiseT = state.time; V69.noiseX = x; V69.noiseZ = z; }
   for (var i = 0; i < peds.length; i++) {
     var p = peds[i];
     if (p.dead || p.v54Home) continue;
-    var dx = p.x - x, dz = p.z - z;
-    if (dx * dx + dz * dz > 28 * 28) continue;
+    var dx = p.x - x, dz = p.z - z, d2 = dx * dx + dz * dz;
+    if (d2 > 28 * 28) continue;
     var was = p.panicT;
+    /* v69：枪声就在 11m 内的路人先僵住举手求饶（约 0.7~0.95 秒），随后继续四散逃跑 */
+    if (d2 < 11 * 11 && p.panicT <= 0) {
+      p.v69HandsT = Math.max(p.v69HandsT || 0, rand(0.65, 0.95));
+      if (typeof V69 !== 'undefined' && V69.stats) V69.stats.pedHands++;
+      if (p.emoteCd <= 0 && p.emoteT <= 0) {
+        showEmote(p, ['别开枪!', '我投降!', '求你放过我!'][randInt(3)], '#ffb43a');
+        p.emoteCd = 2.8;
+      }
+    } else if (p.panicT <= 0) {
+      p.v69HandsT = 0;
+    }
     p.panicT = Math.max(p.panicT, rand(3.2, 6.2));
     p.actionT = 0; p.action = '';
-    if (was <= 0 && p.emoteT <= 0) showEmote(p, '!', '#ff4040');
+    if (was <= 0 && p.emoteT <= 0 && (p.v69HandsT || 0) <= 0) showEmote(p, '!', '#ff4040');
+    if (was <= 0 && typeof V69 !== 'undefined' && V69.stats) V69.stats.alertedPeds++;
   }
 }
 
@@ -9197,6 +9226,7 @@ function pedAvoidCars(p, dt) {
     var latx = -fz * dirSign, latz = fx * dirSign;
     var side = (dx * latx + dz * latz) >= 0 ? 1 : -1;
     var gain = push * (1.15 + Math.min(1.2, spd * 0.055));
+    if (d < 4.2 && spd > 6) gain *= 1.38;   /* v69：贴身高速擦过时侧扑幅度更明显 */
     ax += (nx * 0.55 + latx * side * 0.9) * gain;
     az += (nz * 0.55 + latz * side * 0.9) * gain;
     urgent = true;
@@ -9366,6 +9396,7 @@ function v54NightDensity(dt) {
           c.z = gcj * SP + dd2[0] * 1.35;
           c.angle = Math.atan2(dd2[1], dd2[0]);
           c.laneOff = 0; c.bypassSide = 0; c.bypassHold = 0; c.wantLaneOff = 0; c.stuckT = 0;
+          c.v69RedHold = false; c.v69QueueHold = false; c.v69WasRedHold = false; c.v69WasQueueHold = false; c.v69BypassActive = false; c.v69WaitOncoming = false;
           placed = true;
           break;
         }
@@ -9459,14 +9490,43 @@ function updatePeds(dt) {
       if (p.emoteT <= 0) p.emote.visible = false;
     }
     if (p.emoteCd > 0) p.emoteCd -= dt;
+    if (p.v69AimCd > 0) p.v69AimCd -= dt;
+    /* v69：被枪口指着 → 原地举手投降 1.05 秒，随后吓得逃跑 */
+    if (p.v69HandsT > 0) {
+      p.v69HandsT -= dt;
+      if (p.v69HandsT <= 0) {
+        p.v69HandsT = 0;
+        if (p.panicT <= 0) p.panicT = rand(2.6, 4.4);
+      }
+    }
+    if (state.started && !state.dead && state.loc === 'city' && player.onFoot && !player.ridingRail && p.panicT <= 0 && (p.v69HandsT || 0) <= 0.12 && (p.v69AimCd || 0) <= 0) {
+      var wpn69 = WEAPONS[player.weapon];
+      if (wpn69 && !wpn69.melee) {
+        var adx = p.x - player.x, adz = p.z - player.z, ad2 = adx * adx + adz * adz;
+        if (ad2 < 7.4 * 7.4 && ad2 > 0.04) {
+          var add = Math.sqrt(ad2), aux = adx / add, auz = adz / add;
+          var fpx = Math.cos(player.yaw), fpz = Math.sin(player.yaw);
+          var py69 = (p.onTown ? 0.045 : 0.24) + (p.extraY || 0);
+          if (aux * fpx + auz * fpz > 0.72 && Math.abs(py69 - player.y) < 3.0) {
+            p.v69HandsT = 1.05; p.v69AimCd = 5.2; p.actionT = 0; p.action = ''; p.panicT = 0;
+            p.yaw = Math.atan2(adz, adx);
+            if (typeof V69 !== 'undefined' && V69.stats) V69.stats.pedHands++;
+            if (p.emoteCd <= 0 && p.emoteT <= 0) {
+              showEmote(p, ['别开枪!', '我投降!', '求你放过我!'][randInt(3)], '#ffcf4a');
+              p.emoteCd = 2.8;
+            }
+          }
+        }
+      }
+    }
     if (p.panicT > 0) {
       p.panicT -= dt;
-      p.actionT = 0; p.action = '';
+      if ((p.v69HandsT || 0) <= 0.12) { p.actionT = 0; p.action = ''; }
     }
     /* 行人与行人的互避 / 分流行走：先于一切动作更新（招手、跳舞、走路都会用上 sepX/sepZ 偏移） */
     updatePedSeparation(p, i, dt, _pGrid);
     /* 街舞舞者：原地随节拍摇摆（被枪声吓到会沿人行道跑开） */
-    if (p.anim === 'dance' && p.panicT <= 0) {
+    if (p.anim === 'dance' && p.panicT <= 0 && (p.v69HandsT || 0) <= 0) {
       var bt = t * 4.2 + p.phase;
       h.group.position.set(p.x + (p.avX || 0) + (p.sepX || 0), (p.onTown ? 0.045 : 0.24) + Math.abs(Math.sin(bt)) * 0.09 + (p.extraY || 0), p.z + (p.avZ || 0) + (p.sepZ || 0));
       h.group.rotation.set(0, -p.yaw + Math.sin(t * 2.1 + p.phase) * 0.55, 0);
@@ -9480,7 +9540,8 @@ function updatePeds(dt) {
       continue;
     }
     var f = 1;
-    if (p.panicT > 0) f = 1.9;
+    if ((p.v69HandsT || 0) > 0.12) f = 0;   /* v69：举手投降时僵在原地 */
+    else if (p.panicT > 0) f = 1.9;
     else if (p.actionT > 0) { p.actionT -= dt; f = 0; if (p.actionT <= 0) p.action = ''; }
     else if (p.anim === 'walk') {
       p.thinkT -= dt;
@@ -9688,14 +9749,25 @@ function chooseNextDir(car, chase) {
   if (opts.length === 0) opts.push([-dx, -dz, ci - dx, cj - dz]);
   var pick;
   if (chase) {
-    var bestScore = 1e18, best = opts[0];
-    for (k = 0; k < opts.length; k++) {
-      var ox = opts[k][2] * SP - player.x;
-      var oz = opts[k][3] * SP - player.z;
-      var sc = ox * ox + oz * oz + (opts[k][0] === dx && opts[k][1] === dz ? -150 : 0);
-      if (sc < bestScore) { bestScore = sc; best = opts[k]; }
+    var knowExact = v69KnowExact();
+    var ctX = knowExact ? player.x : V69.searchX;
+    var ctZ = knowExact ? player.z : V69.searchZ;
+    var sd = Math.hypot(car.x - ctX, car.z - ctZ);
+    if (!knowExact && sd < 46) {
+      /* v69 搜索模式：在最后目击点周边街区随机巡回（偏向直行，避免原地打转），不再精确追玩家坐标 */
+      var straight = null;
+      for (k = 0; k < opts.length; k++) if (opts[k][0] === dx && opts[k][1] === dz) straight = opts[k];
+      pick = (straight && Math.random() < 0.48) ? straight : opts[randInt(opts.length)];
+    } else {
+      var bestScore = 1e18, best = opts[0];
+      for (k = 0; k < opts.length; k++) {
+        var ox = opts[k][2] * SP - ctX;
+        var oz = opts[k][3] * SP - ctZ;
+        var sc = ox * ox + oz * oz + (opts[k][0] === dx && opts[k][1] === dz ? -150 : 0);
+        if (sc < bestScore) { bestScore = sc; best = opts[k]; }
+      }
+      pick = best;
     }
-    pick = best;
   } else {
     pick = opts[randInt(opts.length)];
     for (k = 0; k < opts.length; k++) {
@@ -9737,6 +9809,7 @@ function rescueStuckCar(c) {
     c.angle = Math.atan2(dd[1], dd[0]);
     c.speed = 0; c.baseSpeed = rand(7.5, 10.5);
     c.laneOff = 0; c.bypassSide = 0; c.bypassHold = 0; c.stuckT = 0;
+    c.v69RedHold = false; c.v69QueueHold = false; c.v69WasRedHold = false; c.v69WasQueueHold = false; c.v69BypassActive = false; c.v69WaitOncoming = false;
     return true;
   }
   return false;
@@ -9744,12 +9817,26 @@ function rescueStuckCar(c) {
 
 function updateAICar(car, dt, chase) {
   /* v33 靠右行驶：非追缉状态沿车道右侧偏移 1.35m，看起来像真实车流
-     v45 防堵：① 只对同向行驶的车跟车让行，交叉方向来车互不相让（消除路口互相礼让死锁）；
-               ② 遇到停在车道里的车/挡路的行人，打方向往旁边车道绕过去（最多偏 1.95m）；
-               ③ 绕不过去且 4.5 秒挪不动的车由 rescueStuckCar 挪走。 */
+     v45 防堵：只对同向行驶的车跟车让行，交叉方向来车互不相让；遇障碍打方向绕行，卡死 4.5s 救援；
+     v69：红绿灯守规（与 v44 灯色同周期）、路口排队不绕行、跟车距离更自然、借对向绕障先看对向来车。 */
   var hx = Math.cos(car.angle), hz = Math.sin(car.angle);
   var v = chase ? (12.0 + state.wanted * 0.9) : car.baseSpeed;
+  if (chase && !v69KnowExact()) v = Math.min(v, 9.6 + state.wanted * 0.7);   /* 搜索模式放慢车速巡街 */
+  var redHold = false, queueHold = false;
   if (!chase) {
+    /* ---- v69：红绿灯守规 ---- */
+    var nodeX = (car.ai.ci + car.ai.dx) * SP, nodeZ = (car.ai.cj + car.ai.dz) * SP;
+    var dNode = Math.hypot(nodeX - car.x, nodeZ - car.z);
+    var sig = v69TrafficState(car.ai.dx, car.ai.dz);
+    if (sig === 2 && dNode > 9.0) {
+      var stopLim = Math.max(0, (dNode - 9.0) * 2.3);
+      if (stopLim < v) v = stopLim;
+      if (dNode < 16.5) redHold = true;
+    } else if (sig === 1 && dNode > 13.5) {
+      var yLim = Math.max(0, (dNode - 9.2) * 2.0);
+      if (yLim < v) v = yLim;
+      if (dNode < 17.5) redHold = true;
+    }
     var blockDist = 99, blockLat = 0, blockSlow = false;
     if (state.started && player.onFoot && !player.car && Math.abs(player.y) < 2.2) {
       var pdx2 = player.x - car.x, pdz2 = player.z - car.z;
@@ -9766,8 +9853,16 @@ function updateAICar(car, dt, chase) {
       if (oc === car || oc.wreck || oc.mode === 'parked' || oc.mode === 'night') continue;   /* v54：夜里回家的车也不算障碍 */
       var odx = oc.x - car.x, odz = oc.z - car.z;
       var oalong = odx * hx + odz * hz;
-      if (oalong < 1.0 || oalong > 9.5) continue;
+      if (oalong < 1.0 || oalong > 12.0) continue;
       var olat = -odx * hz + odz * hx;
+      /* v69：3 星路障横跨整条马路（三辆警车并排），所有车道都提前减速停下，不穿过去 */
+      if (oc.v69Roadblock) {
+        if (Math.abs(olat) < 7.2 && oalong < 13.5) {
+          var rbLim = Math.max(0, (oalong - 7.4) * 1.9);
+          if (rbLim < v) v = rbLim;
+        }
+        continue;
+      }
       if (Math.abs(olat) > 1.75) continue;
       var ospd = Math.abs(oc.speed || 0);
       var oMoving = ospd > 0.8;
@@ -9794,33 +9889,59 @@ function updateAICar(car, dt, chase) {
         }
         continue;
       }
-      var lim = Math.max(0, (oalong - 3.4) * 1.9);
+      var lim = Math.max(0, (oalong - 4.8) * 1.8);   /* v69：跟车留 4.8m 车距，减速更线性 */
       if (lim < v) v = lim;
-      if (oalong < blockDist && ospd < 1.5) { blockDist = oalong; blockLat = olat; blockSlow = true; }
+      if (oc.v69RedHold || oc.v69QueueHold) {
+        queueHold = true;   /* v69：前车在等红灯 / 排队，后车跟着排队，不借道绕行 */
+      } else if (oalong < blockDist && ospd < 1.5) {
+        blockDist = oalong; blockLat = olat; blockSlow = true;
+      }
     }
+    if (redHold || queueHold) { blockSlow = false; car.bypassHold = 0; car.v69WaitOncoming = false; }
     if (blockSlow) {
       var bside;
       if ((car.bypassHold || 0) > 0 && car.bypassSide) bside = car.bypassSide;
       else {
-        /* 默认往靠路沿的一侧（右侧）绕，避免借对向车道；只有障碍本身就在最右侧时才往左 */
+        /* 默认往靠路沿的一侧（右侧）绕；只有障碍本身就在最右侧时才往左借道 */
         bside = blockLat > 1.05 ? -1 : 1;
         car.bypassSide = bside;
       }
-      car.bypassHold = 0.7;
-      car.wantLaneOff = bside * 1.95;
-    } else if ((car.bypassHold || 0) > 0) {
+      /* v69：往左借道前先看 22m 内有没有对向来车，有就老实等，不硬别 */
+      if (bside < 0 && v69OncomingNear(car, 22)) {
+        bside = 0;
+        if (!car.v69WaitOncoming) { if (V69.stats) V69.stats.oncomingWaits++; car.v69WaitOncoming = true; }
+      } else {
+        car.v69WaitOncoming = false;
+      }
+      if (bside) {
+        car.bypassHold = 0.7;
+        car.wantLaneOff = bside * 2.35;
+        if (!car.v69BypassActive) { if (V69.stats) V69.stats.bypassStarts++; car.v69BypassActive = true; }
+      } else {
+        /* v69：让对向来车时停在离障碍 10.5m 外，等对向车过去后有足够距离横移借道 */
+        var wlim = Math.max(0, (blockDist - 10.5) * 2.0);
+        if (wlim < v) v = wlim;
+        car.bypassHold = 0; car.wantLaneOff = 0; car.v69BypassActive = false;
+      }
+    } else if ((car.bypassHold || 0) > 0 && !queueHold && !redHold) {
       car.bypassHold -= dt;
-      car.wantLaneOff = (car.bypassSide || 0) * 1.95;
+      car.wantLaneOff = (car.bypassSide || 0) * 2.35;
     } else {
       car.wantLaneOff = 0;
+      if (redHold || queueHold) { car.bypassHold = 0; car.bypassSide = 0; }
+      car.v69BypassActive = false;
     }
     /* 平滑变道绕行 */
     var lo = car.laneOff || 0, wlo = car.wantLaneOff || 0;
     var dlo = wlo - lo, lmax = dt * 3.4;
     if (Math.abs(dlo) <= lmax) lo = wlo; else lo += (dlo > 0 ? 1 : -1) * lmax;
     car.laneOff = lo;
+    /* v69：统计 + 红灯/排队不计入卡死，避免等红灯的车被当成卡死挪走 */
+    if (redHold && !car.v69WasRedHold) { if (V69.stats) V69.stats.redStops++; }
+    if (queueHold && !car.v69WasQueueHold && !redHold) { if (V69.stats) V69.stats.queueStops++; }
+    car.v69RedHold = redHold; car.v69QueueHold = queueHold; car.v69WasRedHold = redHold; car.v69WasQueueHold = queueHold;
     /* 卡死计时与救援 */
-    if (v < 0.3) car.stuckT = (car.stuckT || 0) + dt;
+    if (v < 0.3 && !redHold && !queueHold && !car.v69WaitOncoming) car.stuckT = (car.stuckT || 0) + dt;
     else car.stuckT = Math.max(0, (car.stuckT || 0) - dt * 3);
     if (car.stuckT > 4.5) {
       car.stuckT = 0;
@@ -9828,12 +9949,34 @@ function updateAICar(car, dt, chase) {
     }
   }
   var lane = chase ? 0 : 1.35 + (car.laneOff || 0);
-  var tx = (car.ai.ci + car.ai.dx) * SP + (-car.ai.dz) * lane;
-  var tz = (car.ai.cj + car.ai.dz) * SP + car.ai.dx * lane;
-  var dx = tx - car.x, dz = tz - car.z;
-  var d = Math.hypot(dx, dz);
+  var nodeX3 = (car.ai.ci + car.ai.dx) * SP, nodeZ3 = (car.ai.cj + car.ai.dz) * SP;
+  var tx = nodeX3 + (-car.ai.dz) * lane;
+  var tz = nodeZ3 + car.ai.dx * lane;
   var step = v * dt;
-  if (d <= step + 0.05) {
+  var bypassing = !chase && ((car.bypassHold || 0) > 0 || Math.abs(car.laneOff || 0) > 0.02 || Math.abs(car.wantLaneOff || 0) > 0.02);
+  if (bypassing) {
+    /* v69：绕障 / 并回原车道时用“前方 5.5m 的目标车道线”转向，能真正横移进借来的车道，过障后再平滑并回 */
+    var sdx = car.ai.dx, sdz = car.ai.dz;
+    var rem = (nodeX3 - car.x) * sdx + (nodeZ3 - car.z) * sdz;
+    if (rem <= step + 0.05) {
+      car.x = tx; car.z = tz;
+      car.ai.ci += sdx; car.ai.cj += sdz;
+      chooseNextDir(car, chase);
+      car.angle = Math.atan2(car.ai.dz, car.ai.dx);
+      car.laneOff = 0; car.bypassSide = 0; car.bypassHold = 0; car.wantLaneOff = 0;
+      car.v69RedHold = false; car.v69QueueHold = false; car.v69WasRedHold = false; car.v69WasQueueHold = false; car.v69BypassActive = false;
+    } else {
+      var lpX = nodeX3 - sdx * rem + (-sdz) * lane;
+      var lpZ = nodeZ3 - sdz * rem + sdx * lane;
+      var look = Math.min(rem, 5.5);
+      var gx3 = lpX + sdx * look, gz3 = lpZ + sdz * look;
+      var bdx = gx3 - car.x, bdz = gz3 - car.z;
+      var bd = Math.hypot(bdx, bdz) || 1;
+      var mv = Math.min(step, rem);
+      car.x += bdx / bd * mv; car.z += bdz / bd * mv;
+      car.angle = Math.atan2(bdz, bdx);
+    }
+  } else if (Math.hypot(tx - car.x, tz - car.z) <= step + 0.05) {
     car.x = tx;
     car.z = tz;
     car.ai.ci += car.ai.dx;
@@ -9841,7 +9984,10 @@ function updateAICar(car, dt, chase) {
     chooseNextDir(car, chase);
     car.angle = Math.atan2(car.ai.dz, car.ai.dx);
     car.laneOff = 0; car.bypassSide = 0; car.bypassHold = 0; car.wantLaneOff = 0;
+    car.v69RedHold = false; car.v69QueueHold = false; car.v69WasRedHold = false; car.v69WasQueueHold = false; car.v69BypassActive = false;
   } else {
+    var dx = tx - car.x, dz = tz - car.z;
+    var d = Math.hypot(dx, dz);
     car.x += dx / d * step;
     car.z += dz / d * step;
     car.angle = Math.atan2(dz, dx);
@@ -9974,13 +10120,25 @@ function updateAIAll(dt) {
     else if (c.mode === 'police' && c.ai) updateAICar(c, dt, true);
   }
   updateTrafficDensity(dt);
-  /* 警车逼近步行中的玩家 → 巡警下车步行追击（玩家在天台 / 天桥上时，地面巡警不参与：改由警用直升机带特警上来） */
+  /* 警车逼近步行中的玩家 → 巡警下车步行追击（玩家在天台 / 天桥上时，地面巡警不参与：改由警用直升机带特警上来）
+     v69：3 星路障警车在玩家靠近到 20m 内时也会下车拦截（每辆只下一次） */
   if (state.started && !state.dead && state.loc === 'city' && player.onFoot && state.wanted > 0 && cops.length < MAX_COPS && player.y < 2.4) {
     for (var j = 0; j < cars.length; j++) {
+      if (cops.length >= MAX_COPS) break;
       var pc = cars[j];
-      if (pc.mode !== 'police') continue;
+      var rbDeploy = pc.mode === 'policeStop' && pc.v69Roadblock && !pc.v69Deployed;
+      if (pc.mode !== 'police' && !rbDeploy) continue;
+      if (pc.wreck) continue;
       var ddx = pc.x - player.x, ddz = pc.z - player.z;
-      if (ddx * ddx + ddz * ddz < 21 * 21) deployPoliceFromCar(pc);
+      if (ddx * ddx + ddz * ddz < (rbDeploy ? 20 * 20 : 21 * 21)) {
+        if (rbDeploy) {
+          pc.v69Deployed = true;
+          deployPoliceFromCar(pc, true);
+          if (V69.stats) V69.stats.roadblockCops++;
+        } else {
+          deployPoliceFromCar(pc);
+        }
+      }
     }
   }
 }
@@ -9998,6 +10156,7 @@ function clearPolice(msgText) {
   clearCops();
   dismissPoliceChopper();
   chopperRespawnCd = 0;
+  if (typeof v69ResetPoliceState === 'function') v69ResetPoliceState();
   if (msgText) flashMsg(msgText);
 }
 
@@ -10408,7 +10567,7 @@ function killCop(cop, label) {
   flashMsg((label || '击倒警察！') + ' +$' + bonus + ' · 通缉 +1');
 }
 
-function deployPoliceFromCar(car) {
+function deployPoliceFromCar(car, quiet) {
   if (cops.length >= MAX_COPS) return;
   car.mode = 'policeStop';
   car.speed = 0;
@@ -10423,7 +10582,12 @@ function deployPoliceFromCar(car) {
     if (hitsSolid(px, pz, 0.5)) { px = car.x; pz = car.z; }
     makeCop(px, pz, car.angle, car);
   }
-  flashMsg('警车急停！巡警下车开枪了——爆头 +$75');
+  if (!quiet) {
+    flashMsg('警车急停！巡警下车开枪了——爆头 +$75');
+  } else if (!V69.rbDeployMsg) {
+    V69.rbDeployMsg = true;
+    flashMsg('路障警力下车拦截！可以冲卡或绕开——爆头 +$75');
+  }
   blip(760, 520, 0.08, 'square', 0.12);
 }
 
@@ -10439,22 +10603,50 @@ function updateCops(dt) {
     }
     if (!city || state.dead) { animateHuman(h, 0, 0); continue; }
     if (c.shootT > 0) c.shootT -= dt;
-    var dx = player.x - c.x, dz = player.z - c.z;
+    /* v69：只有“确实看见玩家”才精确追着玩家打；否则散开搜索最后目击点 / 各自搜索点，不透视不开枪 */
+    var know = v69KnowExact();
+    var tgx = know ? player.x : V69.searchX;
+    var tgz = know ? player.z : V69.searchZ;
+    if (!know) {
+      if (c.deck) {
+        tgx = clamp(V69.searchX, c.deck.x0 + 0.8, c.deck.x1 - 0.8);
+        tgz = clamp(V69.searchZ, c.deck.z0 + 0.8, c.deck.z1 - 0.8);
+      } else {
+        c.v69SlotT = (c.v69SlotT === undefined ? 0 : c.v69SlotT) - dt;
+        if (c.v69SlotT <= 0 || c.v69SlotX === undefined) {
+          c.v69SlotT = rand(3.8, 7.2);
+          v69AssignCopSearchSlot(c);
+        }
+        tgx = c.v69SlotX; tgz = c.v69SlotZ;
+      }
+    }
+    var dx = tgx - c.x, dz = tgz - c.z;
     var d = Math.hypot(dx, dz) || 1;
     var wantYaw = Math.atan2(dz, dx);
-    c.yaw += angDiff(c.yaw, wantYaw) * Math.min(1, 9 * dt);
+    var standLook = !know && !c.deck && d <= 1.5;
+    if (standLook) c.yaw += dt * 0.95 * c.strafe;
+    else c.yaw += angDiff(c.yaw, wantYaw) * Math.min(1, 9 * dt);
 
-    /* 走位：远则逼近；中距离侧移；贴脸后退拉开 */
+    /* 走位：知道玩家时远则逼近、中距离侧移、贴脸后退；搜索时走向搜索点并在到达后原地环顾 */
     var tx = dx / d, tz = dz / d;
     var mvx, mvz, spd;
-    if (d > 13) { mvx = tx; mvz = tz; spd = 5.0; }
-    else if (d > 8.5) { mvx = tx * 0.6 - tz * c.strafe * 0.4; mvz = tz * 0.6 + tx * c.strafe * 0.4; spd = 3.1; }
-    else if (d < 3.8) { mvx = -tx * 0.7 - tz * c.strafe * 0.5; mvz = -tz * 0.7 + tx * c.strafe * 0.5; spd = 3.0; }
-    else { mvx = -tz * c.strafe; mvz = tx * c.strafe; spd = 1.9; }
+    if (know) {
+      if (d > 13) { mvx = tx; mvz = tz; spd = 5.0; }
+      else if (d > 8.5) { mvx = tx * 0.6 - tz * c.strafe * 0.4; mvz = tz * 0.6 + tx * c.strafe * 0.4; spd = 3.1; }
+      else if (d < 3.8) { mvx = -tx * 0.7 - tz * c.strafe * 0.5; mvz = -tz * 0.7 + tx * c.strafe * 0.5; spd = 3.0; }
+      else { mvx = -tz * c.strafe; mvz = tx * c.strafe; spd = 1.9; }
+    } else if (standLook) {
+      mvx = 0; mvz = 0; spd = 0;
+    } else if (c.deck) {
+      if (d > 1.6) { mvx = tx; mvz = tz; spd = 3.2; }
+      else { mvx = tx * 0.55 - tz * c.strafe * 0.45; mvz = tz * 0.55 + tx * c.strafe * 0.45; spd = 1.6; }
+    } else {
+      mvx = tx; mvz = tz; spd = 4.2;
+    }
     c.thinkT -= dt;
     if (c.thinkT <= 0) { c.thinkT = rand(1.6, 3.6); c.strafe = Math.random() < 0.5 ? 1 : -1; }
-    var ml = Math.hypot(mvx, mvz) || 1;
-    mvx /= ml; mvz /= ml;
+    var ml = Math.hypot(mvx, mvz);
+    if (ml > 0.001) { mvx /= ml; mvz /= ml; } else { mvx = 0; mvz = 0; }
     var nx = c.x + mvx * spd * dt, nz = c.z + mvz * spd * dt;
     if (c.deck) {
       /* v29 天台特警：只在脚下的楼顶平台内走位，不套用街面建筑碰撞 */
@@ -10474,12 +10666,18 @@ function updateCops(dt) {
     h.group.position.set(c.x, (c.y || 0) + 0.24 - copBob, c.z);
     h.group.rotation.set(0, -c.yaw, 0);
     if (c.moving) animateHuman(h, c.walkPhase, 0.95); else animateHuman(h, 0, 0);
-    /* 举枪瞄准（模型面朝 +X，举右臂） */
-    var rec = c.shootT > 0 ? Math.sin((c.shootT / 0.16) * PI) : 0;
-    h.armR.rotation.z = 1.48 + rec * 0.28;
-    h.armR.rotation.x = -0.10;
-    h.armL.rotation.z = 1.15;
-    h.armL.rotation.x = -0.45;
+    if (know) {
+      /* 举枪瞄准（模型面朝 +X，举右臂） */
+      var rec = c.shootT > 0 ? Math.sin((c.shootT / 0.16) * PI) : 0;
+      h.armR.rotation.z = 1.48 + rec * 0.28;
+      h.armR.rotation.x = -0.10;
+      h.armL.rotation.z = 1.15;
+      h.armL.rotation.x = -0.45;
+    } else {
+      /* 搜索中：枪口压低，左右张望 */
+      h.armR.rotation.z = 0.22; h.armR.rotation.x = 0.06;
+      h.armL.rotation.z = 0.16; h.armL.rotation.x = -0.04;
+    }
 
     /* v29 高度判定：警察只能打到与自己处于同一层高（±2.4m）的玩家 ——
        玩家站在天台 / 天桥上时，地面警察打不到（必须警用直升机空降特警上来，或玩家自己下去） */
@@ -10487,7 +10685,7 @@ function updateCops(dt) {
     var sameLevel = Math.abs(player.y - copBaseY) < 2.4;
     c.fireCd -= dt;
     if (c.fireCd < -0.4) c.fireCd = -0.4;
-    if (c.fireCd <= 0 && d < 26 && sameLevel) {
+    if (c.fireCd <= 0 && d < 26 && sameLevel && know) {
       if (c.burst === undefined) c.burst = 2;
       c.burst--;
       if (c.burst > 0) c.fireCd = 0.36;
@@ -10576,14 +10774,15 @@ function makePoliceHeliMesh() {
   box(0.56, 0.17, 0.24, redM, 0.35, 0.82, 0.88);
   box(0.56, 0.17, 0.24, blueM, 0.35, 0.82, -0.88);
   box(0.32, 0.15, 0.36, redM, 0.1, 2.2, 0);
-  sph(0.12, lampM, 1.45, 0.72, 0);
+  var lampMesh = sph(0.12, lampM, 1.45, 0.72, 0);
   box(0.92, 0.46, 0.035, glassM, 0.32, 1.78, 1.02);
   box(0.92, 0.46, 0.035, glassM, 0.32, 1.78, -1.02);
   box(0.16, 0.2, 2.04, whiteM, 0.15, 1.06, 0);
-  return { grp: g, rotor: rotor, tailRotor: tailRotor, redM: redM, blueM: blueM };
+  return { grp: g, rotor: rotor, tailRotor: tailRotor, redM: redM, blueM: blueM, lampM: lampM, lampMesh: lampMesh };
 }
 
 function dismissPoliceChopper() {
+  v69HideChopperLight();
   if (!policeChopper) return;
   scene.remove(policeChopper.grp);
   policeChopper = null;
@@ -10594,16 +10793,24 @@ function spawnPoliceChopper() {
   var built = makePoliceHeliMesh();
   scene.add(built.grp);
   var sx = (Math.random() < 0.5 ? 1 : -1);
-  var roofY = state.roof ? state.roof.y : 20;
+  var roofY = state.roof ? state.roof.y : Math.max(0, airGround(player.x, player.z));
+  var streetMode = !state.roof;
   var ch = {
-    grp: built.grp, rotor: built.rotor, tailRotor: built.tailRotor, redM: built.redM, blueM: built.blueM,
-    x: player.x + sx * 85, y: roofY + 40, z: player.z + 62, yaw: 0, orbit: Math.random() * TAU,
+    grp: built.grp, rotor: built.rotor, tailRotor: built.tailRotor, redM: built.redM, blueM: built.blueM, lampM: built.lampM,
+    x: player.x + sx * 85, y: roofY + (streetMode ? 32 : 40), z: player.z + 62, yaw: 0, orbit: Math.random() * TAU,
     fireCd: rand(1.8, 2.6), burst: 0, burstT: 0, dropCd: 1.6, drops: 0, leave: false, leaveT: 0, hovered: false,
-    hp: 480, maxHp: 480, dying: false, deathT: 0, fxT: 0, volleys: 0, lowMsg: false, resting: false
+    hp: 480, maxHp: 480, dying: false, deathT: 0, fxT: 0, volleys: 0, lowMsg: false, resting: false,
+    v69Street: streetMode, v69Cycle: 0
   };
   built.grp.position.set(ch.x, ch.y, ch.z);
   policeChopper = ch;
-  flashMsg('警用直升机来了！它会在天台边悬停空降特警 —— 用枪瞄准可以直接把它打下来（打爆 +$150）');
+  v69InitChopperLight();
+  if (V69.stats) { V69.stats.chopperSpawns++; if (streetMode) V69.stats.chopperStreetSpawns++; }
+  if (streetMode) {
+    flashMsg('警用直升机升空支援！探照灯会扫过最后目击区域——3 星以上街面也会出动，用枪可以把它打下来（打爆 +$150）');
+  } else {
+    flashMsg('警用直升机来了！它会在天台边悬停空降特警 —— 用枪瞄准可以直接把它打下来（打爆 +$150）');
+  }
   blip(520, 780, 0.18, 'sawtooth', 0.14);
   return ch;
 }
@@ -10681,7 +10888,10 @@ function fireChopperRound(ch) {
 function updatePoliceChopper(dt) {
   var t = state.time;
   if (chopperRespawnCd > 0) chopperRespawnCd = Math.max(0, chopperRespawnCd - dt);
-  var onHigh = !!(state.started && !state.dead && state.loc === 'city' && player.onFoot && state.roof);
+  var onRoof = !!(state.started && !state.dead && state.loc === 'city' && player.onFoot && state.roof);
+  /* v69：3 星及以上通缉、玩家在街面 / 车里时警用直升机也会出动，带探照灯搜索与空中压制 */
+  var streetTurf = !!(state.started && !state.dead && state.loc === 'city' && state.wanted >= 3 && !state.roof);
+  var onHigh = onRoof || streetTurf;
   if (!policeChopper) {
     if (!onHigh || state.wanted <= 0 || chopperRespawnCd > 0) return;
     spawnPoliceChopper();
@@ -10691,6 +10901,7 @@ function updatePoliceChopper(dt) {
 
   /* v32：被玩家打爆 → 冒火打转坠向屋顶 / 地面 / 水面，落地二次爆炸，不再开枪 */
   if (ch.dying) {
+    v69HideChopperLight();
     ch.deathT += dt;
     ch.vy -= 13 * dt;
     ch.x += ch.vx * dt; ch.y += ch.vy * dt; ch.z += ch.vz * dt;
@@ -10712,6 +10923,7 @@ function updatePoliceChopper(dt) {
     if (ch.y <= dgy + 1.0 || ch.deathT > 6.0 || (dwl !== null && ch.y < dwl + 1.2)) {
       var ex = ch.x, ey = Math.max(ch.y + 0.4, dgy + 0.6), ez = ch.z;
       policeChopper = null;
+      v69HideChopperLight();
       scene.remove(ch.grp);
       explodeAt(ex, ey, ez, null);
       sfxNoise(0.9, 0.55, 320, 45, 'lowpass');
@@ -10724,6 +10936,7 @@ function updatePoliceChopper(dt) {
   if (!onHigh || state.wanted <= 0) {
     /* 玩家离开天台 / 解除通缉：警用直升机拉起撤离 */
     ch.leave = true;
+    v69HideChopperLight();
     ch.leaveT += dt;
     ch.y += 9 * dt;
     ch.x += Math.cos(ch.yaw) * 14 * dt;
@@ -10739,10 +10952,23 @@ function updatePoliceChopper(dt) {
   if (ch.resting && ch.fireCd <= 0) ch.resting = false;
   ch.orbit += dt * (ch.resting ? 0.3 : 0.42);
   var deck = state.roof;
+  var searchMode = V69.searching && !v69KnowExact();
   var rad = ch.resting ? 21.0 : 13.5;
-  var tx = player.x + Math.cos(ch.orbit) * rad;
-  var tz = player.z + Math.sin(ch.orbit) * rad;
-  var hoverY = deck.y + (ch.resting ? 15.0 : 11.5) + Math.sin(t * 1.1) * 0.7;
+  var tx, tz, hoverY, lookX, lookZ;
+  if (searchMode) {
+    /* v69：跟丢后不透视——围绕最后目击点盘旋，探照灯在搜索区来回扫 */
+    var srad = ch.resting ? 28 : 20;
+    tx = V69.searchX + Math.cos(ch.orbit) * srad;
+    tz = V69.searchZ + Math.sin(ch.orbit) * srad;
+    hoverY = Math.max(0, airGround(tx, tz)) + (ch.resting ? 26 : 19) + Math.sin(t * 1.1) * 0.7;
+    lookX = V69.searchX; lookZ = V69.searchZ;
+  } else {
+    tx = player.x + Math.cos(ch.orbit) * rad;
+    tz = player.z + Math.sin(ch.orbit) * rad;
+    var baseY = deck ? deck.y : Math.max(Math.max(0, airGround(player.x, player.z)), player.y || 0);
+    hoverY = baseY + (ch.resting ? 15.0 : 11.5) + Math.sin(t * 1.1) * 0.7;
+    lookX = player.x; lookZ = player.z;
+  }
   var dx = tx - ch.x, dy = hoverY - ch.y, dz = tz - ch.z;
   var dist = Math.sqrt(dx * dx + dy * dy + dz * dz);
   var spd = dist > 42 ? 24 : (ch.resting ? 16 : 12);
@@ -10751,7 +10977,7 @@ function updatePoliceChopper(dt) {
     ch.x += dx / dist * step; ch.y += dy / dist * step; ch.z += dz / dist * step;
   }
   ch.hovered = dist < 6.5;
-  var face = Math.atan2(player.z - ch.z, player.x - ch.x);
+  var face = Math.atan2(lookZ - ch.z, lookX - ch.x);
   ch.yaw += angDiff(ch.yaw, face) * Math.min(1, 3.5 * dt);
   ch.grp.position.set(ch.x, ch.y, ch.z);
   ch.grp.rotation.set(0, -ch.yaw, Math.sin(t * 1.3) * 0.03);
@@ -10760,6 +10986,7 @@ function updatePoliceChopper(dt) {
   var ph = Math.floor(t * 8) % 2;
   ch.redM.emissiveIntensity = ph ? 3.0 : 0.25;
   ch.blueM.emissiveIntensity = ph ? 0.25 : 3.0;
+  v69UpdateChopperLight(ch, dt, searchMode, deck);
 
   /* 受损冒烟 / 起火（血量低于 45%），让玩家知道快打爆了 */
   if (ch.hp < ch.maxHp * 0.45) {
@@ -10773,15 +11000,16 @@ function updatePoliceChopper(dt) {
 
   /* 空降特警到玩家所在的天台 / 天桥（最多 2 名） */
   ch.dropCd -= dt;
-  if (ch.hovered && !ch.resting && ch.dropCd <= 0 && ch.drops < 2 && cops.length < MAX_COPS + 2 && deck.kind === 'roof') {
+  if (ch.hovered && !ch.resting && ch.dropCd <= 0 && ch.drops < 2 && cops.length < MAX_COPS + 2 && deck && deck.kind === 'roof' && !searchMode && v69KnowExact()) {
     ch.dropCd = 5.5;
     var sx = clamp(player.x + rand(-3.5, 3.5), deck.x0 + 0.8, deck.x1 - 0.8);
     var sz = clamp(player.z + rand(-3.5, 3.5), deck.z0 + 0.8, deck.z1 - 0.8);
     spawnRooftopSwat(sx, sz, deck);
     ch.drops++;
   }
-  /* 机载点射：悬停到位后才开火；3 轮后休息绕飞 6~8 秒 */
+  /* 机载点射：悬停到位后才开火；3 轮后休息绕飞 6~8 秒；搜索模式 / 跟丢时停火 */
   ch.fireCd -= dt;
+  if (!v69KnowExact()) ch.burst = 0;
   if (ch.burst > 0) {
     ch.burstT -= dt;
     if (ch.burstT <= 0) {
@@ -10790,7 +11018,7 @@ function updatePoliceChopper(dt) {
       fireChopperRound(ch);
       if (state.dead) return;
     }
-  } else if (ch.hovered && !ch.resting && ch.fireCd <= 0) {
+  } else if (ch.hovered && !ch.resting && ch.fireCd <= 0 && v69KnowExact()) {
     if (ch.volleys >= 3) {
       ch.volleys = 0;
       ch.resting = true;
@@ -16030,6 +16258,7 @@ function update(dt) {
   updateAIAll(dt);
   updatePeds(dt);
   if (!state.ridingRail) {
+    v69UpdatePoliceSearch(dt);
     updateCops(dt);
     updatePoliceChopper(dt);
     if (state.dead) return;
@@ -18002,7 +18231,7 @@ function startGame() {
  *  电脑：Esc / O 暂停·继续，暂停中 1 保存、2 读取；手机：左上「暂停」按钮 → 继续 / 保存 / 读取
  * ============================================================ */
 var paused = false;
-var PAUSE_SAVE_KEY = 'mini_gta_vice_shores_v68_save';
+var PAUSE_SAVE_KEY = 'mini_gta_vice_shores_v69_save';
 var elPauseModal = document.getElementById('pauseModal');
 var elPauseSnapshot = document.getElementById('pauseSnapshot');
 var elPauseSaved = document.getElementById('pauseSaved');
@@ -18067,7 +18296,7 @@ function buildSaveData() {
   for (wk in state.ammo) ammo[wk] = state.ammo[wk] | 0;
   for (wk in state.mag) mag[wk] = state.mag[wk] | 0;
   var s = {
-    v: 68, at: Date.now(),
+    v: 69, at: Date.now(),
     money: state.money | 0, hp: +state.hp, maxHp: +state.maxHp, armor: +(state.armor || 0), wanted: +(state.wanted || 0), heat: +(state.heat || 0),
     ammo: ammo, mag: mag,
     hasSmg: !!state.hasSmg, hasRifle: !!state.hasRifle, hasLmg: !!state.hasLmg, hasSniper: !!state.hasSniper,
@@ -18103,7 +18332,7 @@ function refreshPauseInfo() {
   }
   if (elPauseSaved) {
     var sv = pauseLocalGet();
-    elPauseSaved.textContent = sv ? ('本机存档：' + pauseFmtTime(sv.at) + ' · ' + (sv.v === 68 ? pauseSummaryOf(sv) : '旧版本存档（不可读，重新保存一次）')) : '本机存档：暂无 —— 点「保存进度」把现在的位置、武器、载具、时间、钱存到本机';
+    elPauseSaved.textContent = sv ? ('本机存档：' + pauseFmtTime(sv.at) + ' · ' + (sv.v === 69 ? pauseSummaryOf(sv) : '旧版本存档（不可读，重新保存一次）')) : '本机存档：暂无 —— 点「保存进度」把现在的位置、武器、载具、时间、钱存到本机';
   }
 }
 function saveGame() {
@@ -18118,7 +18347,7 @@ function saveGame() {
 function loadGame() {
   var sv = pauseLocalGet();
   if (!sv) { pauseNote('没有找到存档 —— 先点「保存进度」存一个', 'bad'); blip(200, 140, 0.14, 'square', 0.16); return false; }
-  if (sv.v !== 68) { pauseNote('存档版本不匹配（v' + sv.v + '）—— 请在当前版本重新保存一次', 'bad'); blip(200, 140, 0.14, 'square', 0.16); return false; }
+  if (sv.v !== 69) { pauseNote('存档版本不匹配（v' + sv.v + '）—— 请在当前版本重新保存一次', 'bad'); blip(200, 140, 0.14, 'square', 0.16); return false; }
   if (applySaveData(sv) === false) { pauseNote('存档损坏，读档失败 —— 请重新保存一次', 'bad'); blip(200, 140, 0.14, 'square', 0.16); return false; }
   if (paused) togglePause(false, true);
   flashMsg('已读取存档 · ' + pauseFmtTime(sv.at) + ' · ' + pauseSummaryOf(sv));
@@ -18263,6 +18492,15 @@ function applySaveData(s) {
         cam.yaw = veh.angle; cam.pitch = 0.27;
         camTarget.x = veh.x; camTarget.y = vehicleAbsY(veh) + 1.9; camTarget.z = veh.z;
         v51StartBlend(0.3);
+      }
+    }
+    if (typeof v69RemoveRoadblock === 'function') v69RemoveRoadblock();
+    if (typeof v69ResetPoliceState === 'function') {
+      v69ResetPoliceState();
+      if (state.wanted > 0) {
+        V69.searchX = player.x; V69.searchZ = player.z;
+        V69.lastSeenX = player.x; V69.lastSeenZ = player.z; V69.lastSeenT = state.time;
+        V69.rbCd = 4;
       }
     }
     syncCars(0.016);
@@ -19853,6 +20091,383 @@ window.addEventListener('load', function () {
  * ============================================================ */
 var V68 = { hitStop: 0, shake: 0, hurtVig: 0, hitFlash: 0 };
 
+/* ============================================================
+ *  v69：第二批「世界反馈包」（不加差事 / 不加导航）
+ *  ① 红绿灯守规：AI 车按 16s 灯色周期在停止线前减速停车，红灯排队不绕行、不误判卡死
+ *  ② 跟车绕障：跟车距离更自然；借对向车道绕障前先看对向来车；过障后平滑回原车道
+ *  ③ 行人反应：枪声近处先举手投降再逃跑；玩家持枪指向 7.4m 内行人 → 举手求饶后退/随后逃跑；近失车祸更明显侧扑
+ *  ④ 警察搜索 / 封路 / 探照灯：视野+跟丢 2.6s 转搜索（不透视）；3 星路障横封马路并下车拦截；
+ *     3 星街面出动警用直升机 + 假体积探照灯（搜索时扫射地面，发现后跟照 / 开火）
+ * ============================================================ */
+var V69 = {
+  searching: false, seen: false, lostT: 0, lastSeenX: 0, lastSeenZ: 0, lastSeenT: -999,
+  searchX: 0, searchZ: 0, noiseT: -1, noiseX: 0, noiseZ: 0, noiseHandledT: -1,
+  roadblock: null, rbCd: 0, rbDeployMsg: false, wasActive: false,
+  light: null, lightInit: false, lightAngle: 0, lightX: 0, lightY: 0, lightZ: 0,
+  stats: {
+    redStops: 0, queueStops: 0, bypassStarts: 0, oncomingWaits: 0,
+    alertedPeds: 0, pedHands: 0,
+    roadblocks: 0, roadblockCops: 0, searchEnters: 0, searchFrames: 0, noisePings: 0,
+    chopperSpawns: 0, chopperStreetSpawns: 0, chopperLightFrames: 0, searchLightFrames: 0, sightLightFrames: 0
+  }
+};
+
+/* v69：红绿灯 16 秒周期 —— 与 updateV44Fx 灯色同一公式（0~6.8s 南北绿；6.8~8 南北黄；8~14.8 东西绿；14.8~16 东西黄）
+ * 返回值：0 绿 / 1 黄 / 2 红；沿 Z 行驶看作南北向，沿 X 行驶看作东西向 */
+function v69TrafficState(dx, dz) {
+  var cyc = ((state.time % 16) + 16) % 16;
+  var nsG = cyc < 6.8, nsY = cyc >= 6.8 && cyc < 8.0;
+  var ewG = cyc >= 8.0 && cyc < 14.8, ewY = cyc >= 14.8;
+  if (Math.abs(dx) > Math.abs(dz)) return ewG ? 0 : (ewY ? 1 : 2);
+  return nsG ? 0 : (nsY ? 1 : 2);
+}
+
+/* v69：借对向车道绕障前，看前方 15m 内有没有对向来车 */
+function v69OncomingNear(car, dist) {
+  var hx = Math.cos(car.angle), hz = Math.sin(car.angle);
+  for (var i = 0; i < cars.length; i++) {
+    var o = cars[i];
+    if (o === car || o.wreck) continue;
+    if (o.mode !== 'ai' && o.mode !== 'police') continue;
+    if (Math.abs(o.speed || 0) < 1.0) continue;
+    var dx = o.x - car.x, dz = o.z - car.z;
+    var al = dx * hx + dz * hz;
+    if (al < 1 || al > dist) continue;
+    var lat = -dx * hz + dz * hx;
+    if (Math.abs(lat) > 3.2) continue;
+    var dot = Math.cos(o.angle || 0) * hx + Math.sin(o.angle || 0) * hz;
+    if (dot < -0.35) return true;
+  }
+  return false;
+}
+
+/* v69：警察是否“确实掌握玩家当前位置”（看见且没有转搜索） */
+function v69KnowExact() { return !!(V69.seen && !V69.searching); }
+
+/* v69：只对建筑做 2D 视线遮挡检查（树/路灯等小物件不算遮挡，否则街上到处“失明”） */
+function v69LineOfSight(x1, z1, x2, z2) {
+  var dx = x2 - x1, dz = z2 - z1;
+  var minx = Math.min(x1, x2) - 1, maxx = Math.max(x1, x2) + 1, minz = Math.min(z1, z2) - 1, maxz = Math.max(z1, z2) + 1;
+  for (var i = 0; i < buildingList.length; i++) {
+    var b = buildingList[i];
+    if (b.h < 3) continue;
+    var hw = b.w * 0.5, hd = b.d * 0.5;
+    if (b.cx + hw < minx || b.cx - hw > maxx || b.cz + hd < minz || b.cz - hd > maxz) continue;
+    var t0 = 0, t1 = 1, ok = true;
+    if (Math.abs(dx) < 1e-6) {
+      if (x1 < b.cx - hw || x1 > b.cx + hw) ok = false;
+    } else {
+      var a = (b.cx - hw - x1) / dx, bb = (b.cx + hw - x1) / dx;
+      if (a > bb) { var tm = a; a = bb; bb = tm; }
+      if (a > t0) t0 = a; if (bb < t1) t1 = bb; if (t0 > t1) ok = false;
+    }
+    if (ok) {
+      if (Math.abs(dz) < 1e-6) {
+        if (z1 < b.cz - hd || z1 > b.cz + hd) ok = false;
+      } else {
+        var c2 = (b.cz - hd - z1) / dz, d2 = (b.cz + hd - z1) / dz;
+        if (c2 > d2) { var tm2 = c2; c2 = d2; d2 = tm2; }
+        if (c2 > t0) t0 = c2; if (d2 < t1) t1 = d2; if (t0 > t1) ok = false;
+      }
+    }
+    if (ok) return false;
+  }
+  return true;
+}
+
+/* v69：警察/警车/警用直升机当前能否看见玩家（室内、楼后、夜里、蹲下都会降低被发现几率） */
+function v69PlayerVisibleToPolice() {
+  if (!state.started || state.dead || state.loc !== 'city') return false;
+  var nightK = clamp((typeof ENV !== 'undefined' && ENV.nightK) || 0, 0, 1);
+  var rangeMul = (1 - 0.18 * nightK) * (player.crouchBlend > 0.5 ? 0.72 : 1);
+  var px = player.x, pz = player.z, py = player.y || 0;
+  var i, dx, dz, d, rad;
+  if (policeChopper && !policeChopper.dying) {
+    dx = px - policeChopper.x; dz = pz - policeChopper.z; d = Math.hypot(dx, dz);
+    if (d < 95 * rangeMul) return true;
+  }
+  for (i = 0; i < cars.length; i++) {
+    var c = cars[i];
+    if (c.wreck || !c.isPolice) continue;
+    if (c.mode !== 'police' && c.mode !== 'policeStop') continue;
+    dx = px - c.x; dz = pz - c.z; d = Math.hypot(dx, dz);
+    rad = 42 * rangeMul;
+    if (d < rad && py < 3.0 && v69LineOfSight(c.x, c.z, px, pz)) return true;
+  }
+  for (i = 0; i < cops.length; i++) {
+    var cp = cops[i];
+    if (cp.dead) continue;
+    dx = px - cp.x; dz = pz - cp.z; d = Math.hypot(dx, dz);
+    rad = (cp.deck ? 30 : 30) * rangeMul;
+    if (d < rad && Math.abs(py - (cp.y || 0)) < 3.0) {
+      if (cp.deck || v69LineOfSight(cp.x, cp.z, px, pz)) return true;
+    }
+  }
+  return false;
+}
+
+/* v69：给搜索中的步行警察分配一个围绕最后目击点的搜索点位（避开建筑内部），4~7 秒换一个 */
+function v69AssignCopSearchSlot(c) {
+  var cx = V69.searchX || player.x, cz = V69.searchZ || player.z;
+  for (var t = 0; t < 16; t++) {
+    var a = c.v69SlotA = (c.v69SlotA === undefined ? (c.strafe || 1) * 0.7 : c.v69SlotA + rand(0.9, 2.2) * (Math.random() < 0.5 ? 1 : -1));
+    var r = 5 + Math.random() * 15;
+    var sx = clamp(cx + Math.cos(a) * r, 1.6, WORLD_W - 1.6);
+    var sz = clamp(cz + Math.sin(a) * r, 1.6, WORLD_H - 1.6);
+    if (hitsSolid(sx, sz, 0.55)) continue;
+    c.v69SlotX = sx; c.v69SlotZ = sz;
+    return;
+  }
+  c.v69SlotX = clamp(cx, 1.6, WORLD_W - 1.6); c.v69SlotZ = clamp(cz, 1.6, WORLD_H - 1.6);
+}
+
+/* v69：3 星路障 —— 在玩家前方 48~125m 的街口前 12m，用 3 辆警车横向并排封死整条马路 */
+function v69SpawnRoadblock() {
+  if (V69.roadblock) return false;
+  var fwd = new THREE.Vector3();
+  camera.getWorldDirection(fwd);
+  var fx = fwd.x, fz = fwd.z, fl = Math.hypot(fx, fz);
+  if (fl < 0.01) { fx = Math.cos(player.yaw); fz = Math.sin(player.yaw); fl = 1; }
+  fx /= fl; fz /= fl;
+  var cands = [], pass;
+  for (pass = 0; pass < 2; pass++) {
+    cands.length = 0;
+    for (var ci = 1; ci < NX; ci++) {
+      for (var cj = 1; cj < NY; cj++) {
+        if (ci >= 3 && ci <= 5 && cj >= 2 && cj <= 4) continue;
+        var wx = ci * SP, wz = cj * SP;
+        var dx = wx - player.x, dz = wz - player.z, dd = Math.hypot(dx, dz);
+        if (dd < 46 || dd > 125) continue;
+        var ahead = dx * fx + dz * fz;
+        if (pass === 0 && ahead < 18) continue;
+        cands.push([dd - ahead * 0.5, ci, cj]);
+      }
+    }
+    if (cands.length) break;
+  }
+  if (!cands.length) return false;
+  cands.sort(function (a, b) { return a[0] - b[0]; });
+  for (var t = 0; t < Math.min(cands.length, 10); t++) {
+    var ci2 = cands[t][1], cj2 = cands[t][2], ix = ci2 * SP, iz = cj2 * SP;
+    var dirx = ix - player.x, dirz = iz - player.z;
+    var horizontal = Math.abs(dirx) > Math.abs(dirz);
+    var bx, bz, ang;
+    if (horizontal) {
+      bx = ix - (dirx >= 0 ? 1 : -1) * 12; bz = iz; ang = PI / 2;
+    } else {
+      bx = ix; bz = iz - (dirz >= 0 ? 1 : -1) * 12; ang = 0;
+    }
+    var blocked = false, k, q;
+    for (k = -1; k <= 1 && !blocked; k++) {
+      var cx = horizontal ? bx : bx + k * 4.45;
+      var cz = horizontal ? bz + k * 4.45 : bz;
+      if (hitsSolid(cx, cz, 2.3)) { blocked = true; break; }
+      if (Math.hypot(cx - player.x, cz - player.z) < 16) { blocked = true; break; }
+      for (q = 0; q < cars.length; q++) {
+        var oc = cars[q];
+        if (oc.wreck) continue;
+        if (Math.hypot(oc.x - cx, oc.z - cz) < 5.2) { blocked = true; break; }
+      }
+    }
+    if (blocked) continue;
+    var made = [];
+    for (k = -1; k <= 1; k++) {
+      var cx2 = horizontal ? bx : bx + k * 4.45;
+      var cz2 = horizontal ? bz + k * 4.45 : bz;
+      var pc = makeCar(0, true, cx2, cz2, ang, 'policeStop');
+      pc.ai = null; pc.baseSpeed = 0; pc.speed = 0;
+      pc.v69Roadblock = true; pc.v69Deployed = false; pc.v52Ph = (k + 1) * 0.33;
+      made.push(pc);
+    }
+    V69.roadblock = { cars: made, x: bx, z: bz, horizontal: horizontal, t: state.time };
+    V69.rbDeployMsg = false;
+    if (V69.stats) V69.stats.roadblocks++;
+    flashMsg('3 星通缉：前方道路设卡！三辆警车横封马路——可以绕路或冲卡');
+    blip(620, 300, 0.2, 'square', 0.18);
+    return true;
+  }
+  return false;
+}
+
+function v69RemoveRoadblock() {
+  if (!V69.roadblock) return;
+  var list = V69.roadblock.cars || [];
+  for (var i = 0; i < list.length; i++) {
+    var c = list[i];
+    if (c === player.car) continue;
+    var idx = cars.indexOf(c);
+    if (idx >= 0) { scene.remove(c.grp); cars.splice(idx, 1); }
+  }
+  V69.roadblock = null;
+}
+
+function v69UpdateRoadblock(dt) {
+  if (!state.started || state.dead || state.wanted < 3) {
+    if (V69.roadblock) v69RemoveRoadblock();
+    V69.rbCd = Math.max(V69.rbCd || 0, 2.0);
+    return;
+  }
+  if (state.loc !== 'city') return;
+  if (V69.roadblock) {
+    var alive = 0, list = V69.roadblock.cars || [];
+    for (var i = 0; i < list.length; i++) if (cars.indexOf(list[i]) >= 0 && !list[i].wreck) alive++;
+    if (alive === 0) { V69.roadblock = null; V69.rbCd = 12; }
+    return;
+  }
+  if (V69.rbCd > 0) V69.rbCd -= dt;
+  if (V69.rbCd <= 0) {
+    if (v69SpawnRoadblock()) V69.rbCd = 26;
+    else V69.rbCd = 4;
+  }
+}
+
+function v69ResetPoliceState() {
+  V69.searching = false; V69.seen = false; V69.lostT = 0; V69.lastSeenT = -999;
+  V69.roadblock = null; V69.rbCd = 0; V69.rbDeployMsg = false; V69.wasActive = false;
+  V69.noiseT = -1; V69.noiseHandledT = -1; V69.lightInit = false; V69.lightAngle = 0;
+  v69HideChopperLight();
+}
+
+/* v69：每帧更新“看见 / 跟丢 / 搜索 / 枪声线索”，并驱动 3 星路障 */
+function v69UpdatePoliceSearch(dt) {
+  if (!state.started || state.dead || state.wanted <= 0) {
+    if (V69.wasActive) { v69RemoveRoadblock(); v69ResetPoliceState(); }
+    return;
+  }
+  V69.wasActive = true;
+  /* 枪声/爆炸噪声线索：没看见人时，把搜索点改到声音位置（不暴露玩家精确坐标） */
+  if (V69.noiseT >= 0 && V69.noiseT !== V69.noiseHandledT) {
+    V69.noiseHandledT = V69.noiseT;
+    if (!V69.seen) {
+      V69.lastSeenX = V69.noiseX; V69.lastSeenZ = V69.noiseZ;
+      V69.lastSeenT = Math.max(V69.lastSeenT, state.time - 1.0);
+      V69.searchX = V69.noiseX; V69.searchZ = V69.noiseZ;
+      V69.lostT = Math.max(V69.lostT, 2.65);
+      if (V69.stats) V69.stats.noisePings++;
+    }
+  }
+  var vis = v69PlayerVisibleToPolice();
+  V69.seen = vis;
+  if (vis) {
+    V69.lastSeenX = player.x; V69.lastSeenZ = player.z; V69.lastSeenT = state.time;
+    V69.searchX = player.x; V69.searchZ = player.z;
+    V69.lostT = 0;
+    if (V69.searching) { V69.searching = false; flashMsg('警察重新发现你了！'); }
+  } else {
+    V69.lostT += dt;
+    if (!V69.searching && V69.lostT > 2.6 && V69.lastSeenT > -900) {
+      V69.searching = true;
+      V69.searchX = V69.lastSeenX; V69.searchZ = V69.lastSeenZ;
+      if (V69.stats) V69.stats.searchEnters++;
+      flashMsg('警察跟丢了，正在最后目击区域搜索…');
+    } else if (V69.searching) {
+      V69.searchX = V69.lastSeenX; V69.searchZ = V69.lastSeenZ;
+    }
+  }
+  if (V69.searching && V69.stats) V69.stats.searchFrames++;
+  v69UpdateRoadblock(dt);
+}
+
+/* ---- v69：警用直升机探照灯（假体积光锥 + 地面光斑） ---- */
+var _v69DownVec = null, _v69DirVec = null;
+function v69InitChopperLight() {
+  if (V69.light) return;
+  if (!_v69DownVec) { _v69DownVec = new THREE.Vector3(0, -1, 0); _v69DirVec = new THREE.Vector3(1, 0, 0); }
+  var grp = new THREE.Group();
+  grp.name = 'v69ChopperLight';
+  var beamGeo = new THREE.CylinderGeometry(0.06, 1, 1, 20, 1, true);
+  beamGeo.translate(0, -0.5, 0);
+  var beamMat = new THREE.MeshBasicMaterial({ color: 0xfff2c0, transparent: true, opacity: 0.12, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false });
+  var beam = new THREE.Mesh(beamGeo, beamMat);
+  beam.frustumCulled = false; beam.renderOrder = 8;
+  grp.add(beam);
+  var spotGeo = new THREE.CircleGeometry(1, 28);
+  spotGeo.rotateX(-PI / 2);
+  var spotMat = new THREE.MeshBasicMaterial({ color: 0xffe9a8, transparent: true, opacity: 0.22, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false });
+  var spot = new THREE.Mesh(spotGeo, spotMat);
+  spot.frustumCulled = false; spot.renderOrder = 7;
+  grp.add(spot);
+  grp.visible = false;
+  scene.add(grp);
+  V69.light = { grp: grp, beam: beam, spot: spot, beamMat: beamMat, spotMat: spotMat };
+}
+
+function v69HideChopperLight() {
+  if (typeof V69 === 'undefined' || !V69) return;
+  if (V69.light && V69.light.grp) V69.light.grp.visible = false;
+  V69.lightInit = false;
+}
+
+function v69UpdateChopperLight(ch, dt, searchMode, deck) {
+  v69InitChopperLight();
+  var L = V69.light;
+  if (!L) return;
+  L.grp.visible = true;
+  var nightK = clamp((typeof ENV !== 'undefined' && ENV.nightK) || 0, 0, 1);
+  var know = !searchMode && v69KnowExact();
+  var tx, ty, tz;
+  if (know) {
+    tx = player.x; tz = player.z; ty = (player.y || 0) + 0.08;
+  } else {
+    /* 搜索：探照灯在最后目击点周围 3.5~9.5m 光圈里来回扫动 */
+    V69.lightAngle = (V69.lightAngle || 0) + dt * 1.15;
+    var rr = 6.5 + Math.sin(V69.lightAngle * 0.63) * 3.0;
+    tx = V69.searchX + Math.cos(V69.lightAngle) * rr;
+    tz = V69.searchZ + Math.sin(V69.lightAngle) * rr;
+    var gy = airGround(tx, tz);
+    var dk = roofDeckUnder(tx, tz, ch.y);
+    if (dk && dk.y > gy) gy = dk.y;
+    ty = gy + 0.08;
+  }
+  if (!V69.lightInit) {
+    V69.lightX = tx; V69.lightY = ty; V69.lightZ = tz; V69.lightInit = true;
+  } else {
+    var k = Math.min(1, dt * 5.5);
+    V69.lightX += (tx - V69.lightX) * k; V69.lightY += (ty - V69.lightY) * k; V69.lightZ += (tz - V69.lightZ) * k;
+  }
+  var lx = V69.lightX, ly = V69.lightY, lz = V69.lightZ;
+  var cy = Math.cos(ch.yaw), sy = Math.sin(ch.yaw);
+  var sx = ch.x + cy * 1.45, syy = ch.y + 0.72, sz = ch.z + sy * 1.45;
+  var dx = lx - sx, dy = ly - syy, dz = lz - sz;
+  var len = Math.sqrt(dx * dx + dy * dy + dz * dz) || 1;
+  var inv = 1 / len;
+  var rEnd = Math.min(6.2, len * 0.17 + 0.7);
+  L.beam.position.set(sx, syy, sz);
+  L.beam.scale.set(rEnd, len, rEnd);
+  _v69DirVec.set(dx * inv, dy * inv, dz * inv);
+  L.beam.quaternion.setFromUnitVectors(_v69DownVec, _v69DirVec);
+  L.spot.position.set(lx, ly + 0.07, lz);
+  var sr = 3.1 + 0.7 * Math.sin(state.time * 2.1 + ch.yaw);
+  L.spot.scale.set(sr, 1, sr);
+  var flick = 0.92 + 0.08 * Math.sin(state.time * 17);
+  L.beamMat.opacity = (0.055 + 0.15 * nightK) * flick;
+  L.spotMat.opacity = (0.11 + 0.17 * nightK) * flick;
+  if (V69.stats) {
+    V69.stats.chopperLightFrames++;
+    if (searchMode) V69.stats.searchLightFrames++; else V69.stats.sightLightFrames++;
+  }
+}
+
+function v69GetStats() {
+  var rbAlive = 0;
+  if (V69.roadblock) {
+    for (var i = 0; i < V69.roadblock.cars.length; i++) {
+      var c = V69.roadblock.cars[i];
+      if (cars.indexOf(c) >= 0 && !c.wreck) rbAlive++;
+    }
+  }
+  return {
+    v: 69, seen: !!V69.seen, searching: !!V69.searching, lostT: +(V69.lostT || 0).toFixed(2),
+    lastSeen: [+(V69.lastSeenX || 0).toFixed(1), +(V69.lastSeenZ || 0).toFixed(1)],
+    search: [+(V69.searchX || 0).toFixed(1), +(V69.searchZ || 0).toFixed(1)],
+    roadblock: V69.roadblock ? { x: +V69.roadblock.x.toFixed(1), z: +V69.roadblock.z.toFixed(1), total: V69.roadblock.cars.length, alive: rbAlive, horizontal: !!V69.roadblock.horizontal } : null,
+    rbCd: +(V69.rbCd || 0).toFixed(1),
+    chopper: policeChopper ? { x: +policeChopper.x.toFixed(1), y: +policeChopper.y.toFixed(1), z: +policeChopper.z.toFixed(1), street: !!(policeChopper.v69Street || !state.roof), dying: !!policeChopper.dying } : null,
+    light: { on: !!(V69.light && V69.light.grp && V69.light.grp.visible), x: +(V69.lightX || 0).toFixed(1), y: +(V69.lightY || 0).toFixed(1), z: +(V69.lightZ || 0).toFixed(1) },
+    stats: JSON.parse(JSON.stringify(V69.stats))
+  };
+}
+
 function v68FireFeedback(id) {
   var hs = 0.018, sh = 0.016;
   if (id === 'sniper') { hs = 0.052; sh = 0.058; }
@@ -20401,6 +21016,10 @@ window.__gta = {
   v65: { PLANE_CEIL: AIR_PLANE_CEIL, HELI_CEIL: AIR_HELI_CEIL },
   /* v68：视听质感包调试接口（自动化探针用） */
   V68: V68, getV68Stats: function () { return v68GetStats(); }, initAudio: initAudio, updateAudio: updateAudio, keys: keys, update: update,
+  /* v69：世界反馈包调试接口（自动化探针用） */
+  V69: V69, getV69Stats: function () { return v69GetStats(); }, v69TrafficState: v69TrafficState, v69SpawnRoadblock: v69SpawnRoadblock,
+  v69RemoveRoadblock: v69RemoveRoadblock, v69UpdatePoliceSearch: v69UpdatePoliceSearch, v69ResetPoliceState: v69ResetPoliceState,
+  v69KnowExact: v69KnowExact, v69PlayerVisibleToPolice: v69PlayerVisibleToPolice,
   makeHuman: makeHuman, makePedOpts: makePedOpts, animateHuman: animateHuman, PED_PROFILES: PED_PROFILES,
   worldMapState: worldMapState, openWorldMap: openWorldMap, closeWorldMap: closeWorldMap, toggleWorldMap: toggleWorldMap,
   drawWorldMap: drawWorldMap, setWorldMapZoom: setWorldMapZoom, resetWorldMapView: resetWorldMapView,
