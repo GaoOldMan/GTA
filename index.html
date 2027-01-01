@@ -45,10 +45,19 @@ body.touch .topright #zone { position: fixed; right: 132px; top: 56px; }
 #crouchChip::before { content: ''; width: 7px; height: 7px; border-radius: 50%; background: #1a1400; box-shadow: 7px 0 0 #1a1400; margin-right: 6px; }
 #joyBase.sprint { border-color: rgba(255,210,90,.95); box-shadow: 0 0 26px rgba(255,200,60,.65), inset 0 0 26px rgba(255,200,60,.35); }
 #joyBase.sprint #joyKnob { background: radial-gradient(circle at 35% 30%, #fff, #ffe07a 45%, #ff9a3c 100%); box-shadow: 0 4px 12px rgba(0,0,0,.5), 0 0 22px rgba(255,180,60,.85); }
-#speedo { display: none; margin-top: 10px; align-items: baseline; gap: 6px; padding-left: 4px; }
+#speedo { display: none; margin-top: 8px; flex-direction: column; align-items: flex-start; gap: 5px; padding-left: 4px; }
 #speedo.on { display: flex; }
+.v75-srow { display: flex; align-items: baseline; gap: 6px; }
 #speednum { font-family: "Arial Black", Impact, sans-serif; font-style: italic; font-size: 46px; line-height: 1; color: #fff; text-shadow: 0 3px 0 #12131f, 0 0 18px rgba(90,200,255,.55); -webkit-text-stroke: 1px #0f1220; }
 .speedunit { font-weight: 800; font-size: 14px; color: #9fe4ff; letter-spacing: 1px; text-shadow: 0 1px 2px #000; }
+#v75Gear { font-family: "Arial Black", Impact, sans-serif; font-style: italic; font-size: 19px; line-height: 1; min-width: 34px; text-align: center; padding: 3px 6px 2px; border-radius: 7px; color: #ffd65a; background: rgba(8,10,22,.74); border: 1px solid rgba(255,200,90,.6); text-shadow: 0 2px 0 #12131f; box-shadow: 0 0 10px rgba(255,180,60,.25); }
+#v75Gear.shift { color: #fff; border-color: #8ff3ff; background: rgba(18,64,92,.88); box-shadow: 0 0 14px rgba(100,225,255,.75); }
+#v75Drift { display: none; align-items: center; gap: 4px; margin-left: 3px; padding: 2px 8px; border-radius: 999px; font: 800 11px "Microsoft YaHei", Arial, sans-serif; letter-spacing: .5px; color: #9ff4ff; background: rgba(8,16,28,.78); border: 1px solid rgba(120,236,255,.62); text-shadow: 0 1px 2px #000; white-space: nowrap; }
+#v75Drift.on { display: inline-flex; }
+#v75Drift b { color: #fff; font-size: 12px; font-style: italic; }
+#v75Rpm { width: 146px; height: 7px; border-radius: 999px; background: rgba(6,10,20,.76); border: 1px solid rgba(130,190,255,.36); overflow: hidden; position: relative; box-shadow: 0 2px 6px rgba(0,0,0,.4); }
+#v75RpmFill { display: block; height: 100%; width: 18%; border-radius: 999px; background: linear-gradient(90deg, #45d2ff 0%, #74efb0 52%, #ffd65a 80%, #ff5b4d 100%); box-shadow: 0 0 8px rgba(110,220,255,.55); }
+#v75SpeedFx { position: absolute; inset: 0; pointer-events: none; opacity: 0; z-index: 0; background: radial-gradient(ellipse at center, rgba(0,0,0,0) 50%, rgba(3,10,22,.25) 78%, rgba(2,8,18,.56) 100%); transition: opacity .12s linear; }
 
 #msg { position: absolute; left: 50%; bottom: 92px; transform: translateX(-50%); padding: 9px 20px; border-radius: 999px; background: rgba(6,8,18,.68); border: 1px solid rgba(255,210,90,.45); color: #ffd65a; font-weight: 700; font-size: 15px; letter-spacing: .4px; white-space: nowrap; opacity: 0; transition: opacity .25s; text-shadow: 0 1px 2px #000; box-shadow: 0 6px 22px rgba(0,0,0,.45); }
 
@@ -281,6 +290,9 @@ body.touch .hpbar { width: 104px; }
 body.touch .weaponwrap { padding: 4px 10px; margin-top: 6px; }
 body.touch #wammo { font-size: 18px; }
 body.touch #speednum { font-size: 34px; }
+body.touch #v75Gear { font-size: 16px; min-width: 30px; padding: 2px 5px 1px; }
+body.touch #v75Rpm { width: 112px; height: 6px; }
+body.touch #v75Drift { font-size: 10px; padding: 1px 6px; }
 body.touch #scene { cursor: default; }
 
 /* 矮逻辑视口（横屏手机 / 竖屏强制横屏）：开始页压缩布局 */
@@ -348,6 +360,9 @@ body.vh-440 .weaponwrap { margin-top: 4px; padding: 3px 8px; }
 body.vh-440 #wammo { font-size: 15px; }
 body.vh-440 #wslots .wslot { font-size: 9px; padding: 2px 4px; }
 body.vh-440 #speednum { font-size: 26px; }
+body.vh-440 #speedo { margin-top: 5px; gap: 3px; }
+body.vh-440 #v75Gear { font-size: 14px; min-width: 27px; }
+body.vh-440 #v75Rpm { width: 92px; height: 5px; }
 
 /* ============ v36e：全景地图浮层 + 全屏按钮 + 小地图点击 ============ */
 #msg { max-width: min(90vw, 1060px); white-space: normal; text-align: center; line-height: 1.35; }
@@ -545,6 +560,7 @@ body.vh-440 #v74Feed { top: 54px; }
   <div id="scope"><div class="lenswrap"><div class="lens"></div><div class="glass"></div></div><div class="ret"><div class="sx"></div><div class="sy"></div><div class="mh"></div><div class="mv"></div><div class="ring"></div><div class="dot"></div></div><div class="lbl" id="scopeLbl">AWM · 5.5× 狙击镜</div></div>
 
   <div id="hud">
+    <div id="v75SpeedFx"></div>
     <div id="v74Low"></div>
     <div id="v74Shield"></div>
     <div class="brand"><span class="brand-main">MINI GTA</span><span class="brand-sub">3D · VICE SHORES</span></div>
@@ -563,7 +579,7 @@ body.vh-440 #v74Feed { top: 54px; }
       <div class="hpwrap"><span class="hplabel">HP</span><div class="hpbar"><div id="hpfill"></div></div><span id="hptext">100</span><span id="armortext">护甲 0</span><span id="crouchChip">蹲伏中</span></div>
       <div id="weaponHud" class="weaponwrap off"><span id="wname">手枪</span><span id="wammo">12</span><span id="wres">/ 48</span></div>
       <div id="wslots" class="off"><span class="wslot" data-w="0"><b>1</b>拳</span><span class="wslot" data-w="1"><b>2</b>蝴蝶刀</span><span class="wslot" data-w="2"><b>3</b>M9</span><span class="wslot" data-w="3"><b>4</b>爪刀</span><span class="wslot" data-w="4"><b>5</b>手枪</span><span class="wslot" data-w="5"><b>6</b>冲锋枪</span><span class="wslot" data-w="6"><b>7</b>步枪</span><span class="wslot" data-w="7"><b>8</b>机枪</span><span class="wslot" data-w="8"><b>9</b>狙击</span></div>
-      <div id="speedo"><span id="speednum">0</span><span class="speedunit">km/h</span></div>
+      <div id="speedo"><div class="v75-srow"><span id="speednum">0</span><span class="speedunit">km/h</span><span id="v75Gear">1</span><span id="v75Drift">漂移 <b>0°</b></span></div><div id="v75Rpm"><i id="v75RpmFill"></i></div></div>
     </div>
     <div id="v74Dmg"><div class="v74-dir"></div><div class="v74-dir"></div><div class="v74-dir"></div><div class="v74-dir"></div></div>
     <div id="crosshair"><span class="ch-t"></span><span class="ch-b"></span><span class="ch-l"></span><span class="ch-r"></span><i></i></div>
@@ -685,7 +701,7 @@ body.vh-440 #v74Feed { top: 54px; }
     <div class="start-card">
       <div class="title-row"><div class="title-big">MINI GTA</div><div class="title-tag">3D</div></div>
       <div class="subtitle">霓虹黄昏 · 开放都市沙盒 · 全 3D 建模</div>
-      <div class="feat-row"><span>21×15 开放大地图</span><span>四座跨海悬索桥</span><span>海峡对岸四座同款新城</span><span>八大群系地形</span><span>全城建筑可进入</span><span>高楼电梯逐层上 · 可登天台</span><span>赛博朋克霓虹天桥</span><span>天台可跳楼 · 坠落扣血 1~99</span><span>警用直升机空降特警</span><span>梯田山体 + 霓虹吊脚楼 + 空中云轨</span><span>昼夜循环 · 夜间万家灯火</span><span>晴 / 雨 / 雷暴 / 雾 天气系统</span><span>天台可停飞机 / 直升机</span><span>坡屋顶 · 女儿墙 · 腰线</span><span>CS 风 AK / MP5 / M249 / USP</span><span>AWM 狙击枪 · 右键循环 2×/5.5×/收镜</span><span>第一 / 第三人称</span><span>CapsLock 按住蹲伏（松开起身）· 手机点按蹲</span><span>CS 式枪感</span><span>蝴蝶刀 · M9 刺刀 · 爪刀（2/3/4 连号）</span><span>全武器花式检视</span><span>CS 式爪刀指尖回旋 / M9 翻刀亮刃</span><span>第三人称精细枪模 + 切枪动画</span><span>夜晚人流车流自然减少</span><span>警察下车枪战</span><span>直升机 / 战机 / 坦克 / 霓虹摩托 / 快艇</span><span>8 节云轨编组 · 3 存档槽 · 色弱模式</span><span>画质档（自动 / 流畅 / 均衡 / 高清）· 分辨率缩放 · FPS 显示</span><span>无限弹药</span><span>无限金币</span><span>AWM 右键循环 2× / 5.5× 双倍镜</span><span>304 个个性路人 · 57 辆车（手机 212 / 39）</span><span>对岸新城同款楼群</span><span>手机横屏游玩</span><span>起伏丘陵 · 西郊盘山公路</span><span>圆滑弧面塔楼 · 切角楼体</span><span>商铺全挂招牌</span><span>全景地图缩放 · P</span><span>一键全屏 · L</span></div>
+      <div class="feat-row"><span>21×15 开放大地图</span><span>四座跨海悬索桥</span><span>海峡对岸四座同款新城</span><span>八大群系地形</span><span>全城建筑可进入</span><span>高楼电梯逐层上 · 可登天台</span><span>赛博朋克霓虹天桥</span><span>天台可跳楼 · 坠落扣血 1~99</span><span>警用直升机空降特警</span><span>梯田山体 + 霓虹吊脚楼 + 空中云轨</span><span>昼夜循环 · 夜间万家灯火</span><span>晴 / 雨 / 雷暴 / 雾 天气系统</span><span>天台可停飞机 / 直升机</span><span>坡屋顶 · 女儿墙 · 腰线</span><span>CS 风 AK / MP5 / M249 / USP</span><span>AWM 狙击枪 · 右键循环 2×/5.5×/收镜</span><span>第一 / 第三人称</span><span>CapsLock 按住蹲伏（松开起身）· 手机点按蹲</span><span>CS 式枪感</span><span>蝴蝶刀 · M9 刺刀 · 爪刀（2/3/4 连号）</span><span>全武器花式检视</span><span>CS 式爪刀指尖回旋 / M9 翻刀亮刃</span><span>第三人称精细枪模 + 切枪动画</span><span>夜晚人流车流自然减少</span><span>警察下车枪战</span><span>直升机 / 战机 / 坦克 / 霓虹摩托 / 快艇</span><span>8 节云轨编组 · 3 存档槽 · 色弱模式</span><span>画质档（自动 / 流畅 / 均衡 / 高清）· 分辨率缩放 · FPS 显示</span><span>无限弹药</span><span>无限金币</span><span>AWM 右键循环 2× / 5.5× 双倍镜</span><span>304 个个性路人 · 57 辆车（手机 212 / 39）</span><span>对岸新城同款楼群</span><span>手机横屏游玩</span><span>起伏丘陵 · 西郊盘山公路</span><span>圆滑弧面塔楼 · 切角楼体</span><span>商铺全挂招牌</span><span>全景地图缩放 · P</span><span>一键全屏 · L</span><span>驾驶手感 2.0 · 自动换挡 / 手刹漂移 / 撞墙滑行</span></div>
       <div class="controls">
         <div class="ctrl-col">
           <h4>步行 / 枪战</h4>
@@ -699,7 +715,7 @@ body.vh-440 #v74Feed { top: 54px; }
         <div class="ctrl-col">
           <h4>召唤载具 / 城市玩法</h4>
           <p>随叫随到：<kbd>H</kbd> 直升机　<kbd>J</kbd> 战斗机　<kbd>T</kbd> 坦克（左键开炮）　<kbd>B</kbd> 超跑　<kbd>X</kbd> 霓虹摩托　<kbd>C</kbd> 快艇</p>
-          <p>汽车 <kbd>W</kbd> 油门 <kbd>S</kbd> 刹车 <kbd>A</kbd><kbd>D</kbd> 转向；飞行 <kbd>空格</kbd> 上升 <kbd>Shift</kbd> 下降（战机最高 280m / 直升机 200m，转向更跟手），降落到低空 <kbd>E</kbd> 下机</p>
+          <p><b>驾驶手感 2.0</b>：<kbd>W</kbd> 油门 <kbd>S</kbd> 刹车 / 倒挡 <kbd>A</kbd><kbd>D</kbd> 转向　<kbd>空格</kbd> <b>手刹漂移 / 甩尾</b>（手机按住右下「手刹」）· 自动换挡 + 转速表 · 高速更稳 / 雨地与广场更容易打滑 · 撞墙沿墙滑行不卡死 · 飞行 <kbd>空格</kbd> 上升 <kbd>Shift</kbd> 下降（战机最高 280m / 直升机 200m），降落到低空 <kbd>E</kbd> 下机</p>
           <p><kbd>Esc</kbd> 或 <kbd>O</kbd> 暂停游戏并打开存档 / 设置面板：3 个存档槽（<kbd>Tab</kbd> 切换，<kbd>1</kbd> 保存、<kbd>2</kbd> 读取）；画质档（自动 / 流畅 / 均衡 / 高清）、分辨率缩放、泛光 / 抗锯齿 / 阴影 / 远视距与 FPS 显示都能在面板里调，设置自动保存在本机</p>
           <p>警车追到近处警察会下车步行开枪，可以爆头击毙；枪店自由选购、想买哪把买哪把：冲锋枪 $250 / AK 步枪 $450 / 重机枪 $800 / AWM 狙击枪 $1200</p>
           <p>大地图八种地形：市中心 / 商区 / 住宅区 / 沙漠 / 雪原 / 农场 / 山林 / 海岸，每栋楼门口都有发光门可进（写字楼大堂、住宅、快餐店、电玩城、酒店、诊所…）</p>
@@ -7672,10 +7688,10 @@ function spawnCheatVehicle(kind) {
   var tips = {
     heli: '直升机已送达！走近按 E 登机 · W/S 前进后退 · A/D 转向 · 空格 上升 · Shift 下降（手机：按住右下「上升」爬升，按住「下降」降落，可飞 200m 高）· 飞到天台/街面低空按 E 停机 · 在天台上按 H 可把直升机直接停到天台',
     plane: '飞机已送达！走近按 E 登机 · 自动滑跑起飞 · W 加速 · A/D 转向 · 空格 拉升 · Shift 下降（手机：按住右下「拉升」爬升，按住「下降」俯冲，最高 280m）· 降到天台或街面低空按 E 停下 · 在天台上按 J 可把飞机直接停到天台',
-    tank: '坦克已送达！走近按 E 登车 · W/S 行驶 · A/D 转向 · 左键 开炮 · E 下车',
-    supercar: '超跑已送达！走近按 E 上车兜风',
-    motorcycle: '霓虹摩托已送达！走近按 E 骑上 · W 加速 · A/D 压弯转向 · S 刹车 · 极速约 119km/h，小巷也能钻',
-    boat: '快艇已下水！走近按 E 登艇 · W 油门 · A/D 转向 · S 减速/倒船 · 只能在海面行驶 · E 下船会就近送到岸边'
+    tank: '坦克已送达！走近按 E 登车 · W/S 行驶 · A/D 转向 · 空格 急停 · 左键 开炮 · E 下车',
+    supercar: '超跑已送达！走近按 E 上车 · 6 挡自动变速极速约 123km/h · 空格 手刹漂移（手机按住「手刹」）',
+    motorcycle: '霓虹摩托已送达！走近按 E 骑上 · W 加速 · A/D 压弯转向 · S 刹车 · 空格 手刹甩尾 · 极速约 120km/h，小巷也能钻',
+    boat: '快艇已下水！走近按 E 登艇 · W 油门 · A/D 转向 · S 减速/倒船 · 空格 急转甩尾 · 只能在海面行驶 · E 下船会就近送到岸边'
   };
   blip(520, 1040, 0.16, 'sine', 0.16);
   var tipMsg = tips[kind] || '载具已送达！走近按 E 上车';
@@ -8781,6 +8797,7 @@ function v51GetStats() {
 }
 var keys = {};
 var mouseDown = false, touchFire = false;
+var touchHandbrake = false;   /* v75：手机端「手刹」按钮按住状态 */
 var scopeHeld = false, scopeToggle = false;   /* 狙击枪开镜开关：桌面右键循环（2× → 5.5× → 收镜，CS SSG 08 式），触屏点「开镜 / 收镜」切换 */
 var scopeZoom2 = false;                       /* AWM 倍率档：false = 5.5× 高倍镜，true = 2× 二倍镜（桌面右键循环自动切档；手机「2×镜 / 5.5×」独立按钮互切） */
 var touchMove = { active: false, x: 0, y: 0 };
@@ -10384,203 +10401,12 @@ function updateAICar(car, dt, chase) {
 function updateDrivenCar(car, dt) {
   if (car.kind === 'heli') { updateDrivenHeli(car, dt); return; }
   if (car.kind === 'plane') { updateDrivenPlane(car, dt); return; }
-  if (car.kind === 'motorcycle') { updateDrivenMoto(car, dt); return; }
-  if (car.kind === 'boat') { updateDrivenBoat(car, dt); return; }
-  var isTank = car.kind === 'tank';
-  var accelF = isTank ? 9 : 16, brakeF = isTank ? 16 : 28, maxF = isTank ? 10 : 25, maxR = isTank ? -5 : -9, steerM = isTank ? 1.5 : 2.1;
-  var tst = touchMove.x > 0.22 ? 1 : (touchMove.x < -0.22 ? -1 : 0);
-  var acc = keys['KeyW'] || keys['ArrowUp'] || touchMove.y > 0.28;
-  var brk = keys['KeyS'] || keys['ArrowDown'] || touchMove.y < -0.28;
-  var left = keys['KeyA'] || keys['ArrowLeft'] || tst < 0;
-  var right = keys['KeyD'] || keys['ArrowRight'] || tst > 0;
-
-  car.v68PrevSpeed = car.speed;
-  car.v68Throttle = acc ? 1 : 0;
-  car.v68Brake = brk ? 1 : 0;
-  if (acc) car.speed += accelF * dt;
-  if (brk) {
-    if (car.speed > 0.6) car.speed -= brakeF * dt;
-    else car.speed -= (isTank ? 6 : 9) * dt;
-  }
-  car.brakeK = (brk && Math.abs(car.speed) > 0.2) ? 1 : 0;   /* v50：刹车灯 */
-  if (!acc && !brk) car.speed *= Math.pow(0.45, dt);
-  if (car.speed > maxF) car.speed = maxF;
-  if (car.speed < maxR) car.speed = maxR;
-  if (!acc && !brk && Math.abs(car.speed) < 0.05) car.speed = 0;
-
-  var steer = (right ? 1 : 0) - (left ? 1 : 0);
-  car.v68Steer = steer;
-  if (steer !== 0 && Math.abs(car.speed) > 0.4) {
-    var rate = steerM * clamp(Math.abs(car.speed) / 6.0, 0.25, 1.0) * (car.speed >= 0 ? 1 : -1);
-    car.angle += steer * rate * dt;
-  }
-
-  var f = Math.cos(car.angle), fz = Math.sin(car.angle);
-  var nx = car.x + f * car.speed * dt, nz = car.z + fz * car.speed * dt;
-  var c1x = nx + f * 1.2, c1z = nz + fz * 1.2;
-  var c2x = nx - f * 1.2, c2z = nz - fz * 1.2;
-  var cNextWater = waterLevelRaw(nx, nz) !== null;
-  if (cNextWater || hitsSolid(c1x, c1z, 1.05) || hitsSolid(c2x, c2z, 1.05)) {
-    var impactSpd = Math.abs(car.speed);
-    if (impactSpd > 4) {
-      var wdmg = Math.round(impactSpd * 1.4);
-      damageVehicle(car, wdmg);
-      if (impactSpd > 7 && state.hitCd <= 0) {
-        state.hitCd = 0.8;
-        hurtPlayer(4);
-        blip(120, 40, 0.2, 'sawtooth', 0.24);
-        if (state.hp <= 0) { die(); return; }
-      }
-      if (car.burnT <= 0 && car.hp > 0) flashMsg((cNextWater ? '前面是海，车开不过去！车辆耐久 -' : '撞墙了！车辆耐久 -') + wdmg + ' · 剩 ' + Math.max(0, Math.round(car.hp / car.maxHp * 100)) + '%');
-    }
-    car.speed *= -0.22;
-  } else {
-    car.x = nx;
-    car.z = nz;
-  }
-  car.wheelSpin += car.speed * dt / 0.37;
-
-  player.x = car.x;
-  player.z = car.z;
-  player.yaw = car.angle;
+  if (car.kind === 'boat') { v75UpdateBoat(car, dt); return; }
+  v75UpdateRoad(car, dt);
 }
-
-/* v71：霓虹摩托 —— 提速更快、转向更灵活、车身窄好钻巷，过弯自动压弯 */
-function updateDrivenMoto(car, dt) {
-  var tst = touchMove.x > 0.22 ? 1 : (touchMove.x < -0.22 ? -1 : 0);
-  var acc = keys['KeyW'] || keys['ArrowUp'] || touchMove.y > 0.28;
-  var brk = keys['KeyS'] || keys['ArrowDown'] || touchMove.y < -0.28;
-  var left = keys['KeyA'] || keys['ArrowLeft'] || tst < 0;
-  var right = keys['KeyD'] || keys['ArrowRight'] || tst > 0;
-  var accelF = 25, brakeF = 34, maxF = 33, maxR = -8, steerM = 2.75;
-  car.v68PrevSpeed = car.speed;
-  car.v68Throttle = acc ? 1 : 0;
-  car.v68Brake = brk ? 1 : 0;
-  if (acc) car.speed += accelF * dt * (1 - Math.max(0, car.speed) / maxF * 0.45);
-  if (brk) {
-    if (car.speed > 0.6) car.speed -= brakeF * dt;
-    else car.speed -= 9 * dt;
-  }
-  car.brakeK = (brk && Math.abs(car.speed) > 0.2) ? 1 : 0;
-  if (!acc && !brk) car.speed *= Math.pow(0.4, dt);
-  if (car.speed > maxF) car.speed = maxF;
-  if (car.speed < maxR) car.speed = maxR;
-  if (!acc && !brk && Math.abs(car.speed) < 0.05) car.speed = 0;
-  car.v68Accel = (car.speed - (car.v68PrevSpeed || 0)) / Math.max(dt, 0.0001);
-  var steer = (right ? 1 : 0) - (left ? 1 : 0);
-  car.v68Steer = steer;
-  if (steer !== 0 && Math.abs(car.speed) > 0.35) {
-    var rate = steerM * clamp(Math.abs(car.speed) / 8.0, 0.3, 1.0) * (car.speed >= 0 ? 1 : -1);
-    car.angle += steer * rate * dt;
-  }
-  var f = Math.cos(car.angle), fz = Math.sin(car.angle);
-  var nx = car.x + f * car.speed * dt, nz = car.z + fz * car.speed * dt;
-  var c1x = nx + f * 0.95, c1z = nz + fz * 0.95;
-  var c2x = nx - f * 0.95, c2z = nz - fz * 0.95;
-  var cNextWater = waterLevelRaw(nx, nz) !== null;
-  if (cNextWater || hitsSolid(c1x, c1z, 0.55) || hitsSolid(c2x, c2z, 0.55)) {
-    var impactSpd = Math.abs(car.speed);
-    if (impactSpd > 5) {
-      var wdmg = Math.round(impactSpd * 1.0);
-      damageVehicle(car, wdmg);
-      if (impactSpd > 9 && state.hitCd <= 0) {
-        state.hitCd = 0.8;
-        hurtPlayer(5);
-        blip(120, 40, 0.2, 'sawtooth', 0.24);
-        if (state.hp <= 0) { die(); return; }
-      }
-      if (car.burnT <= 0 && car.hp > 0) flashMsg((cNextWater ? '前面是海，摩托冲不过去！车辆耐久 -' : '撞墙了！车辆耐久 -') + wdmg + ' · 剩 ' + Math.max(0, Math.round(car.hp / car.maxHp * 100)) + '%');
-    }
-    car.speed *= -0.2;
-  } else {
-    car.x = nx;
-    car.z = nz;
-  }
-  car.wheelSpin += car.speed * dt / 0.34;
-  var leanT = steer * clamp(Math.abs(car.speed) / 24, 0, 1) * 0.46 * (car.speed >= 0 ? 1 : -1);
-  car.lean = (car.lean || 0) + (leanT - (car.lean || 0)) * Math.min(1, 8 * dt);
-  var pitchT = clamp(car.v68Accel * 0.004, -0.05, 0.06);
-  car.mPitch = (car.mPitch || 0) + (pitchT - (car.mPitch || 0)) * Math.min(1, 6 * dt);
-  player.x = car.x;
-  player.z = car.z;
-  player.yaw = car.angle;
-}
-
-/* v71：快艇 —— 只在海面（-0.55）行驶，船头/船尾任何一点触岸即反弹并掉耐久 */
-function updateDrivenBoat(car, dt) {
-  var tst = touchMove.x > 0.22 ? 1 : (touchMove.x < -0.22 ? -1 : 0);
-  var acc = keys['KeyW'] || keys['ArrowUp'] || touchMove.y > 0.28;
-  var brk = keys['KeyS'] || keys['ArrowDown'] || touchMove.y < -0.28;
-  var left = keys['KeyA'] || keys['ArrowLeft'] || tst < 0;
-  var right = keys['KeyD'] || keys['ArrowRight'] || tst > 0;
-  /* v71 修正：环岛海峡只有 26m 宽 —— 快艇极速 23m/s（约 83km/h），舵效 3.0rad/s（满速转弯半径约 7.7m），窄水道里也能一把掉头 */
-  var accelF = 16, brakeF = 24, maxF = 23, maxR = -7, steerM = 3.0;
-  car.v68PrevSpeed = car.speed;
-  car.v68Throttle = acc ? 1 : 0;
-  car.v68Brake = brk ? 1 : 0;
-  if (acc) car.speed += accelF * dt * (1 - Math.max(0, car.speed) / maxF * 0.35);
-  if (brk) {
-    if (car.speed > 0.6) car.speed -= brakeF * dt;
-    else car.speed -= 8 * dt;
-  }
-  car.brakeK = (brk && Math.abs(car.speed) > 0.2) ? 1 : 0;
-  if (!acc && !brk) car.speed *= Math.pow(0.62, dt);
-  if (car.speed > maxF) car.speed = maxF;
-  if (car.speed < maxR) car.speed = maxR;
-  if (!acc && !brk && Math.abs(car.speed) < 0.05) car.speed = 0;
-  car.v68Accel = (car.speed - (car.v68PrevSpeed || 0)) / Math.max(dt, 0.0001);
-  var steer = (right ? 1 : 0) - (left ? 1 : 0);
-  car.v68Steer = steer;
-  if (steer !== 0 && Math.abs(car.speed) > 0.5) {
-    var rate = steerM * clamp(Math.abs(car.speed) / 8.0, 0.35, 1.0) * (car.speed >= 0 ? 1 : -1);
-    car.angle += steer * rate * dt;
-  }
-  var f = Math.cos(car.angle), fz = Math.sin(car.angle);
-  var nx = car.x + f * car.speed * dt, nz = car.z + fz * car.speed * dt;
-  var cBow = v71BoatPointOk(nx + f * 3.2, nz + fz * 3.2);
-  var cMid = v71BoatPointOk(nx, nz);
-  var cStern = v71BoatPointOk(nx - f * 3.0, nz - fz * 3.0);
-  var cSide1 = v71BoatPointOk(nx - fz * 1.15, nz + f * 1.15);
-  var cSide2 = v71BoatPointOk(nx + fz * 1.15, nz - f * 1.15);
-  if (!cBow || !cMid || !cStern || !cSide1 || !cSide2) {
-    var impactSpd = Math.abs(car.speed);
-    if (impactSpd > 5) {
-      var wdmg = Math.round(impactSpd * 0.8);
-      damageVehicle(car, wdmg);
-      if (impactSpd > 12 && state.hitCd <= 0) {
-        state.hitCd = 0.8;
-        hurtPlayer(4);
-        blip(120, 40, 0.2, 'sawtooth', 0.24);
-        if (state.hp <= 0) { die(); return; }
-      }
-      if (car.burnT <= 0 && car.hp > 0) flashMsg('前面是岸 / 浅滩，快艇冲不上去！船体耐久 -' + wdmg + ' · 剩 ' + Math.max(0, Math.round(car.hp / car.maxHp * 100)) + '%');
-    }
-    car.speed *= -0.24;
-  } else {
-    car.x = nx;
-    car.z = nz;
-  }
-  car.baseY = v71BoatBaseY(car.x, car.z);
-  car.alt = Math.sin(state.time * 2.1 + (car.wavePh || 0)) * 0.045 + clamp(Math.abs(car.speed) * 0.0025, 0, 0.08);
-  var rollT = steer * clamp(Math.abs(car.speed) / 20, 0, 1) * 0.17 * (car.speed >= 0 ? 1 : -1);
-  car.boatRoll = (car.boatRoll || 0) + (rollT - (car.boatRoll || 0)) * Math.min(1, 4 * dt);
-  var pitchT = clamp(car.v68Accel * 0.005, -0.09, 0.1);
-  car.boatPitch = (car.boatPitch || 0) + (pitchT - (car.boatPitch || 0)) * Math.min(1, 5 * dt);
-  if (car.flame) {
-    car.flame.visible = car.mode === 'driven' && car.speed > 1.5;
-    var fs = clamp(car.speed / maxF, 0.45, 1.15);
-    car.flame.scale.set(0.65 + fs * 0.65, 1, 1);
-  }
-  if (car.wake) {
-    var spdN = clamp(Math.abs(car.speed) / maxF, 0, 1);
-    car.wake.visible = car.mode === 'driven' && spdN > 0.06;
-    car.wake.material.opacity = 0.08 + spdN * 0.3;
-    car.wake.scale.set(0.7 + spdN * 0.55, 1, 0.62 + spdN * 0.7);
-  }
-  player.x = car.x;
-  player.z = car.z;
-  player.yaw = car.angle;
-}
+/* v75：旧摩托 / 快艇入口保留函数名，转到驾驶手感 2.0 物理 */
+function updateDrivenMoto(car, dt) { v75UpdateRoad(car, dt); }
+function updateDrivenBoat(car, dt) { v75UpdateBoat(car, dt); }
 
 var _trafficDensCd = 0;
 function relocateGridCar(c) {
@@ -16048,7 +15874,7 @@ function renderShop() {
 function openGunShop() {
   if (shopOpen) { renderShop(); return; }
   shopOpen = true;
-  keys = {}; mouseDown = false; touchFire = false; resetJoystick();
+  keys = {}; mouseDown = false; touchFire = false; touchHandbrake = false; resetJoystick();
   releasePointerLock();
   var m = document.getElementById('shopModal');
   if (m) { m.classList.add('on'); m.setAttribute('aria-hidden', 'false'); }
@@ -16394,6 +16220,7 @@ function toggleCar() {
       if (best.cheat) best.altT = best.absAlt + (best.kind === 'heli' ? 6 : 7);
     }
     state.roof = null;
+    v75Bind(best);
     player.car = best;
     player.onFoot = false;
     if (best.kind === 'plane' && fromRoofDeck) best.speed = 6;
@@ -16412,13 +16239,13 @@ function toggleCar() {
     if (best.cheat) {
       if (best.kind === 'heli') { if (!fromRoofDeck) best.altT = best.absAlt + 12; flashMsg('登上直升机！W/S 前进后退 · A/D 转向 · 空格 上升 · Shift 下降 · 手机：按住「上升 / 下降」· 飞到天台或街面低空按 E 停机下机'); }
       else if (best.kind === 'plane') { if (!fromRoofDeck) { best.altT = best.absAlt + 10; best.speed = 12; } flashMsg('登上飞机！滑跑起飞 · W 加速 · A/D 转向 · 空格 拉升 · Shift 下降 · 手机：按住「拉升 / 下降」· 最高 280m，降到天台或街面低空按 E 停下'); }
-      else if (best.kind === 'tank') flashMsg('登上坦克！W/S 行驶 · A/D 转向 · 左键 开炮 · E 下车');
-      else if (best.kind === 'motorcycle') flashMsg('骑上霓虹摩托！W 加速 · A/D 压弯转向 · S 刹车 · 极速约 119km/h · E 下车');
-      else if (best.kind === 'boat') flashMsg('登上快艇！W 油门 · A/D 转向 · S 减速/倒船 · 只能在海面开 · E 下船会就近送上岸 / 下水游泳');
-      else flashMsg('坐上超跑！W 油门 · A/D 转向 · E 下车');
+      else if (best.kind === 'tank') flashMsg('登上坦克！W/S 行驶 · A/D 转向 · 空格 急停 · 左键 开炮 · E 下车');
+      else if (best.kind === 'motorcycle') flashMsg('骑上霓虹摩托！W 加速 · A/D 压弯转向 · S 刹车 · 空格 手刹甩尾 · 极速约 120km/h · E 下车');
+      else if (best.kind === 'boat') flashMsg('登上快艇！W 油门 · A/D 转向 · S 减速/倒船 · 空格 急转甩尾 · 只能在海面开 · E 下船会就近送上岸 / 下水游泳');
+      else flashMsg('坐上超跑！6 挡自动变速 · W 油门 · S 刹车/倒挡 · A/D 转向 · 空格 手刹漂移 · E 下车');
     } else {
       addWanted(1);
-      flashMsg(best.isPolice ? '抢了一辆警车！通缉 +1' : '抢车成功！W 油门 · A/D 转向 · E 下车 · 下车恢复' + (state.firstPerson ? '第一' : '第三') + '人称');
+      flashMsg((best.isPolice ? '抢了一辆警车！通缉 +1' : '抢车成功！W 油门 · S 刹车/倒挡 · A/D 转向 · 空格 手刹漂移 · E 下车 · 下车恢复') + (state.firstPerson ? '第一' : '第三') + '人称');
     }
     return;
   }
@@ -16463,6 +16290,7 @@ function toggleCar() {
       if (!hitsSolid(tx, tz, 0.5)) { px2 = tx; pz2 = tz; break; }
     }
   }
+  v75Release(car);
   car.mode = 'parked';
   car.speed = 0;
   if (car.kind === 'boat') {
@@ -16978,7 +16806,7 @@ function syncCars(dt) {
       c.grp.rotation.set(0, -(c.wreckYaw !== undefined ? c.wreckYaw : c.angle), c.wreckTilt || 0.07);
     } else {
       c.grp.position.set(c.x, cy, c.z);
-      if (c.kind === 'car' && c.yAbs === undefined && !c.cheat && c.mode !== 'parked' && c.mode !== 'night') {
+      if ((c.kind === 'car' && c.yAbs === undefined && !c.cheat && c.mode !== 'parked' && c.mode !== 'night') || (c.kind === 'supercar' && c.yAbs === undefined)) {
         if (c.pitch === undefined) { c.pitch = 0; c.roll2 = 0; c.grp.rotation.order = 'YXZ'; }
         if (c.mode === 'driven' || ((state.frame + i) % slopeEvery) === 0) {
           v50SlopeSample(c, _v50Slope);
@@ -16988,10 +16816,11 @@ function syncCars(dt) {
         }
         /* v68：驱动中的车 — 加速抬头 / 刹车点头 + 转弯侧倾（叠加在坡度俯仰上） */
         if (c.mode === 'driven') {
-          var tpB = clamp((c.v68Accel || 0) * 0.0034, -0.055, 0.042) * (c.kind === 'tank' ? 0.5 : 1);
-          var trB = clamp(-(c.v68Steer || 0) * Math.min(1, Math.abs(c.speed || 0) / 14) * 0.055, -0.055, 0.055) * (c.kind === 'tank' ? 0.4 : 1);
-          c.v68Pitch = (c.v68Pitch || 0) + (tpB - (c.v68Pitch || 0)) * Math.min(1, 6 * dt);
-          c.v68Roll = (c.v68Roll || 0) + (trB - (c.v68Roll || 0)) * Math.min(1, 5 * dt);
+          var v75cS = c.v75, v75pk = (v75cS && v75cS.prof) ? (v75cS.prof.pitchK || 1) : 1, v75rk = (v75cS && v75cS.prof) ? (v75cS.prof.rollK || 1) : 1;
+          var tpB = clamp((c.v68Accel || 0) * 0.0032, -0.068, 0.048) * v75pk + clamp((v75cS ? v75cS.shiftKick : 0) * 0.02, -0.012, 0.022);
+          var trB = clamp(-(v75cS ? v75cS.steer : (c.v68Steer || 0)) * Math.min(1, Math.abs(c.speed || 0) / 15) * 0.05 + (v75cS ? v75cS.slip : 0) * 0.065 * Math.min(1, Math.abs(c.speed || 0) / 12 + 0.2), -0.092, 0.092) * v75rk;
+          c.v68Pitch = (c.v68Pitch || 0) + (tpB - (c.v68Pitch || 0)) * Math.min(1, 6.5 * dt);
+          c.v68Roll = (c.v68Roll || 0) + (trB - (c.v68Roll || 0)) * Math.min(1, 5.5 * dt);
         } else {
           c.v68Pitch = (c.v68Pitch || 0) * Math.exp(-5 * dt);
           c.v68Roll = (c.v68Roll || 0) * Math.exp(-5 * dt);
@@ -17016,7 +16845,13 @@ function syncCars(dt) {
     }
     if (c.rider) c.rider.visible = !c.wreck && c.mode === 'driven';
     if (c.wreck) { if (c.flame && c.kind === 'boat') c.flame.visible = false; if (c.wake) c.wake.visible = false; }
-    for (var w = 0; w < c.wheels.length; w++) c.wheels[w].rotation.z = -c.wheelSpin;
+    for (var w = 0; w < c.wheels.length; w++) {
+      var wg75 = c.wheels[w];
+      wg75.rotation.z = -c.wheelSpin;
+      if (c.mode === 'driven' && c.v75 && (c.kind === 'car' || c.kind === 'supercar') && w < 2) wg75.rotation.y = -(c.v75.steerVis || 0) * 0.5;
+      else if (c.mode === 'driven' && c.v75 && c.kind === 'motorcycle' && w === 0) wg75.rotation.y = -(c.v75.steerVis || 0) * 0.42;
+      else if (wg75.rotation.y) wg75.rotation.y = 0;
+    }
     if (c.rotor) {
       c.rotor.rotation.y = state.time * (c.mode === 'driven' ? 42 : 10);
       if (c.tailRotor) c.tailRotor.rotation.z = state.time * (c.mode === 'driven' ? 60 : 12);
@@ -17263,6 +17098,7 @@ function updateCamera(dt) {
   var v65WantBank = (!player.onFoot && player.car && player.car.kind === 'plane') ? clamp(player.car.roll || 0, -1, 1) * 0.16 : 0;
   v51Cam.airBank = (v51Cam.airBank || 0) + (v65WantBank - (v51Cam.airBank || 0)) * (1 - Math.exp(-6 * dt));
   if (Math.abs(v51Cam.airBank) < 0.0002) v51Cam.airBank = 0;
+  V75.camBankWant = 0; V75.camDistWant = 0;
 
   var baseDist, pitch, lookAhead = 0;
   if (state.ridingRail) {
@@ -17291,11 +17127,20 @@ function updateCamera(dt) {
     var isAir = (ck === 'heli' || ck === 'plane');
     /* v51：追尾朝向指数阻尼；v65：飞机/直升机转向更灵敏后镜头跟得更紧（4.6→7.5 / 5.6），悬停原地转向也跟镜头（旧版速度 <1.2 时不跟）
        v71：摩托 / 快艇转向更灵活，追尾镜头也跟紧一点 */
-    var followK = isAir ? (ck === 'plane' ? 7.5 : 5.6) : (ck === 'motorcycle' ? 4.3 : (ck === 'boat' ? 3.5 : 2.6));
-    if (isAir || Math.abs(c.speed) > 1.2) cam.yaw += angDiff(cam.yaw, c.angle) * (1 - Math.exp(-followK * dt));
-    lookAhead = clamp(c.speed * 0.14, -1.2, ck === 'plane' ? 5.5 : 2.6);
-    camTarget.x = lerp(camTarget.x, c.x + Math.cos(c.angle) * lookAhead, 1 - Math.exp(-(isAir ? 20 : 14) * dt));
-    camTarget.z = lerp(camTarget.z, c.z + Math.sin(c.angle) * lookAhead, 1 - Math.exp(-(isAir ? 20 : 14) * dt));
+    var v75cCam = (!isAir && c.v75 && c.v75.prof) ? c.v75 : null;
+    var followK = isAir ? (ck === 'plane' ? 7.5 : 5.6) : (ck === 'motorcycle' ? 5.4 : (ck === 'boat' ? 4.4 : (ck === 'supercar' ? 4.6 : (ck === 'tank' ? 2.5 : 4.3))));
+    var targetYaw = c.angle;
+    if (v75cCam) targetYaw += clamp(v75cCam.slip || 0, -0.7, 0.7) * (0.16 + 0.40 * (v75cCam.drift || 0));
+    if (isAir || Math.abs(c.speed) > 0.7 || (v75cCam && Math.abs(v75cCam.lat || 0) > 0.7)) cam.yaw += angDiff(cam.yaw, targetYaw) * (1 - Math.exp(-followK * dt));
+    lookAhead = clamp((c.speed || 0) * 0.14, -1.2, ck === 'plane' ? 5.5 : 2.9) + (v75cCam ? Math.abs(c.speed || 0) * 0.035 * clamp(Math.abs(v75cCam.lat || 0) / 8, 0, 1) : 0);
+    var lookYaw = targetYaw;
+    camTarget.x = lerp(camTarget.x, c.x + Math.cos(lookYaw) * lookAhead, 1 - Math.exp(-(isAir ? 20 : 16) * dt));
+    camTarget.z = lerp(camTarget.z, c.z + Math.sin(lookYaw) * lookAhead, 1 - Math.exp(-(isAir ? 20 : 16) * dt));
+    if (v75cCam) {
+      var spCC = clamp(Math.abs(c.speed || 0) / Math.max(8, (v75cCam.prof.maxF || 25)), 0, 1);
+      V75.camDistWant = spCC * (ck === 'supercar' ? 1.75 : (ck === 'motorcycle' ? 1.05 : (ck === 'boat' ? 1.35 : 1.2)));
+      V75.camBankWant = clamp(-(v75cCam.steer || 0) * spCC * (ck === 'motorcycle' ? 0.038 : 0.024) - (v75cCam.slip || 0) * (ck === 'motorcycle' ? 0.10 : 0.075) * (0.35 + 0.65 * (v75cCam.drift || 0)), -0.075, 0.075);
+    }
     if (isAir) {
       /* v38：飞行相机高度直接跟平滑后的绝对高度走，不再叠加随下方地面/屋顶切换而跳变的 c.alt */
       camTarget.y = lerp(camTarget.y, vehicleAbsY(c) + baseH, 1 - Math.exp(-18 * dt));
@@ -17304,6 +17149,10 @@ function updateCamera(dt) {
       camTarget.y = lerp(camTarget.y, cGnd + baseH + (c.alt || 0), 1 - Math.exp(-10 * dt));
     }
   }
+  V75.camBank += (V75.camBankWant - V75.camBank) * (1 - Math.exp(-5.5 * dt));
+  if (Math.abs(V75.camBank) < 0.0002) V75.camBank = 0;
+  V75.camDistAdd += (V75.camDistWant - V75.camDistAdd) * (1 - Math.exp(-3.4 * dt));
+  if (Math.abs(V75.camDistAdd) < 0.004) V75.camDistAdd = 0;
   if (state.dead) cam.yaw += dt * 0.35;
   updateStationOccluders();
 
@@ -17311,7 +17160,7 @@ function updateCamera(dt) {
   if (!v51Cam.zoomInit) { v51Cam.zoomS = cam.zoom; v51Cam.zoomInit = true; }
   v51Cam.zoomS += (cam.zoom - v51Cam.zoomS) * (1 - Math.exp(-11 * dt));
   if (Math.abs(cam.zoom - v51Cam.zoomS) < 0.003) v51Cam.zoomS = cam.zoom;
-  var dist = baseDist + v51Cam.zoomS;
+  var dist = baseDist + v51Cam.zoomS + (typeof V75 !== 'undefined' ? V75.camDistAdd : 0);
   if (state.dead) dist += 4;
   var cp = Math.cos(pitch), sp = Math.sin(pitch);
   var cx = camTarget.x - Math.cos(cam.yaw) * cp * dist;
@@ -17372,7 +17221,7 @@ function updateCamera(dt) {
     } else v51Cam.hidePl = false;
   } else { v51Cam.hidePl = false; if (v51Cam.colT < 0) v51Cam.colT = 1; }
   _v51Finish(cx, cy, cz, camTarget.x, camTarget.y + 0.35, camTarget.z);
-  if (v51Cam.roll || v51Cam.airBank) camera.rotateZ(v51Cam.roll - (v51Cam.airBank || 0));   /* v65：叠加飞机坡度镜头侧倾 */
+  if (v51Cam.roll || v51Cam.airBank || V75.camBank) camera.rotateZ(v51Cam.roll - (v51Cam.airBank || 0) + V75.camBank);   /* v65 飞机坡度 + v75 驾驶侧倾 */
   if (v51Cam.hidePl && player.grp) player.grp.visible = false;
   updateStationOccluders();
 
@@ -17382,20 +17231,31 @@ function updateCamera(dt) {
   else if (!player.onFoot) {
     var pCarF = player.car;
     var spF = Math.max(0, pCarF.speed || 0);
+    var pKindF = pCarF.kind || 'car';
     fovT = 62 + spF * 0.42;
-    /* v68：油门/急加速时 FOV 向前冲一下，松油/急刹时略微收拢（速度感更强，不改变操控） */
+    /* v68：油门/急加速时 FOV 向前冲一下，松油/急刹时略微收拢；v75 按车型/漂移加宽 */
     var accF = pCarF.v68Accel || 0;
-    if (pCarF.kind === 'car' || pCarF.kind === 'motorcycle' || pCarF.kind === 'boat') {
-      fovT += clamp(accF * 0.22, -2.4, 4.4) * (spF > 0.6 ? 1 : 0.45);
-      fovRate += Math.min(4, Math.abs(accF) * 0.16);
-    } else if (pCarF.kind === 'plane' || pCarF.kind === 'heli') {
+    var v75f = (typeof V75 !== 'undefined' && V75.forCar === pCarF && pCarF.v75) ? pCarF.v75 : null;
+    if (pKindF === 'heli' || pKindF === 'plane') {
       fovT += clamp(accF * 0.08, -1.8, 2.8);
       fovRate += Math.min(3, Math.abs(accF) * 0.06);
+    } else if (v75f && v75f.prof) {
+      var vclsF = v75f.prof.cls, spNF = clamp(spF / Math.max(8, v75f.prof.maxF), 0, 1);
+      fovT = 62 + spNF * (vclsF === 'supercar' ? 19.5 : (vclsF === 'motorcycle' ? 17.5 : (vclsF === 'boat' ? 12.5 : (vclsF === 'tank' ? 8 : 14.0)))) + spNF * 2.2;
+      if (vclsF !== 'tank') fovT += clamp(accF * 0.20, -2.6, 4.2) * (spF > 0.6 ? 1 : 0.4);
+      fovT += (v75f.drift || 0) * (vclsF === 'boat' ? 2.2 : 3.4);
+      fovT += clamp(V75.fovKick || 0, -3, 2);
+      fovT = Math.min(92, fovT);
+      fovRate += Math.min(5, Math.abs(accF) * 0.16) + (v75f.drift || 0) * 1.2;
+    } else if (pKindF === 'car' || pKindF === 'motorcycle' || pKindF === 'boat') {
+      fovT += clamp(accF * 0.22, -2.4, 4.4) * (spF > 0.6 ? 1 : 0.45);
+      fovRate += Math.min(4, Math.abs(accF) * 0.16);
     }
   }
   cam.fov = lerp(cam.fov, fovT, 1 - Math.exp(-fovRate * dt));
   camera.fov = cam.fov;
   camera.updateProjectionMatrix();
+  if (typeof v75ApplyCameraFx === 'function') v75ApplyCameraFx(dt);
   v68ApplyCameraShake(dt);
 }
 
@@ -18487,6 +18347,10 @@ var elBtnAct = document.getElementById('btnAct');
 var elBtnCarHud = document.getElementById('btnCar');
 var elSpeedo = document.getElementById('speedo');
 var elSpeedNum = document.getElementById('speednum');
+var elBtnCrouchHud = document.getElementById('btnCrouch');
+var elV75Gear = document.getElementById('v75Gear');
+var elV75Drift = document.getElementById('v75Drift');
+var elV75RpmFill = document.getElementById('v75RpmFill');
 var elMsg = document.getElementById('msg');
 var elWasted = document.getElementById('wasted');
 var elHint = document.getElementById('modehint');
@@ -18506,7 +18370,7 @@ var elBtnScope = document.getElementById('btnScope');
 var elZone = document.getElementById('zone');
 var wslotEls = elWSlots ? elWSlots.querySelectorAll('.wslot') : [];
 var starEls = elStars.querySelectorAll('span');
-var lastHud = { hurtVis: false, zone: '', money: -1, wanted: -1, hp: -1, maxHp: -1, hpPct: -1, armor: -1, crouchOn: null, btnJumpTxt: '', btnActTxt: '', btnCarTxt: '', kmh: -1, mode: '', msg: '', msgVis: false, wasted: false, wkey: '', slots: '', hint: '', cross: null, crossGap: -1, hitOp: -1, hitHead: null, hitKill: null, scope: null };
+var lastHud = { hurtVis: false, zone: '', money: -1, wanted: -1, hp: -1, maxHp: -1, hpPct: -1, armor: -1, crouchOn: null, btnJumpTxt: '', btnActTxt: '', btnCarTxt: '', kmh: -1, mode: '', msg: '', msgVis: false, wasted: false, wkey: '', slots: '', hint: '', cross: null, crossGap: -1, hitOp: -1, hitHead: null, hitKill: null, scope: null, v75g: '', v75r: -1, v75s: null, v75d: '', v75dOn: null, btnCrTxt: '', btnCrOn: null };
 
 function updateHUD(dt) {
   if (state.msgT > 0) state.msgT -= dt;
@@ -18555,6 +18419,14 @@ function updateHUD(dt) {
     var actTxt = (flyKind === 'heli' || flyKind === 'plane') ? '下降' : '互动<small>G</small>';
     if (lastHud.btnJumpTxt !== jumpTxt) { lastHud.btnJumpTxt = jumpTxt; elBtnJump.textContent = jumpTxt; }
     if (lastHud.btnActTxt !== actTxt) { lastHud.btnActTxt = actTxt; elBtnAct.innerHTML = actTxt; }
+    /* v75：手机端地面载具里「蹲」变「手刹」（按住漂移），下车恢复「蹲」 */
+    if (elBtnCrouchHud) {
+      var handKind = player.car && typeof v75IsHandbrakeKind === 'function' && v75IsHandbrakeKind(player.car.kind);
+      var crTxt = handKind ? '手刹<small>漂移</small>' : '蹲<small>潜行</small>';
+      if (lastHud.btnCrTxt !== crTxt) { lastHud.btnCrTxt = crTxt; elBtnCrouchHud.innerHTML = crTxt; }
+      var crOn = handKind ? !!(touchHandbrake || (player.car.v75 && (player.car.v75.hb || player.car.v75.drift > 0.24))) : !!player.crouch;
+      if (lastHud.btnCrOn !== crOn) { lastHud.btnCrOn = crOn; elBtnCrouchHud.classList.toggle('on', crOn); }
+    }
   }
   /* v41：手机「上下车」按钮在云轨站显示「登云轨」、乘坐中显示「下车」 */
   if (IS_TOUCH && elBtnCarHud && state.started) {
@@ -18578,6 +18450,28 @@ function updateHUD(dt) {
     if (lastHud.mode !== 'car') {
       lastHud.mode = 'car';
       elSpeedo.classList.add('on');
+    }
+    /* v75：档位 / 转速条 / 漂移角度（纯反馈，不加任务） */
+    if (elV75Gear) {
+      var vcH = player.car, vvH = (typeof V75 !== 'undefined' && vcH.v75 && V75.forCar === vcH) ? vcH.v75 : null;
+      var gearTxt = 'N', rpmPct = 18, shiftOn = false, driftOn = false, driftDeg = 0;
+      if (vvH) {
+        gearTxt = vvH.gear < 1 ? 'R' : String(vvH.gear);
+        rpmPct = Math.round(clamp(vvH.rpm || 0.18, 0.05, 1) * 100);
+        shiftOn = (vvH.shiftJust || 0) > 0;
+        driftOn = (vvH.drift || 0) > 0.22 || (vvH.hb && Math.abs(vcH.speed || 0) > 4 && vvH.prof && vvH.prof.canDrift);
+        driftDeg = Math.round(Math.abs(vvH.slip || 0) * 57.2958);
+      } else if (vcH.kind === 'heli' || vcH.kind === 'plane') {
+        rpmPct = Math.round(18 + 64 * Math.min(1, Math.abs(vcH.speed || 0) / 34));
+      }
+      if (lastHud.v75g !== gearTxt) { lastHud.v75g = gearTxt; elV75Gear.textContent = gearTxt; }
+      if (lastHud.v75s !== shiftOn) { lastHud.v75s = shiftOn; elV75Gear.classList.toggle('shift', shiftOn); }
+      if (lastHud.v75r !== rpmPct) { lastHud.v75r = rpmPct; if (elV75RpmFill) elV75RpmFill.style.width = rpmPct + '%'; }
+      if (lastHud.v75dOn !== driftOn) { lastHud.v75dOn = driftOn; if (elV75Drift) elV75Drift.classList.toggle('on', driftOn); }
+      if (driftOn) {
+        var dTxt = driftDeg + '°';
+        if (lastHud.v75d !== dTxt) { lastHud.v75d = dTxt; if (elV75Drift) elV75Drift.innerHTML = '漂移 <b>' + dTxt + '</b>'; }
+      }
     }
   } else if (lastHud.mode !== 'foot') {
     lastHud.mode = 'foot';
@@ -18690,10 +18584,10 @@ function updateHUD(dt) {
       var ck2 = player.car.kind || 'car';
       if (ck2 === 'heli') hintText = IS_TOUCH ? '直升机 · 摇杆 前进/转向 · 长按右下「上升」爬升 / 长按「下降」降落（最高 200m）· 低空「上下车」下机' : '直升机 · W/S 前进后退 · A/D 转向 · 空格 上升 · Shift 下降 · 最高 200m · 低空 E 下机';
       else if (ck2 === 'plane') hintText = IS_TOUCH ? '战斗机 · 摇杆 加速/转向 · 长按右下「拉升」爬升 / 长按「下降」俯冲（最高 280m）· 低空「上下车」下机' : '战斗机 · W 加力 · A/D 转向 · 空格 拉升 · Shift 下降 · 最高 280m · 低空 E 下机';
-      else if (ck2 === 'tank') hintText = IS_TOUCH ? '坦克 · 摇杆 行驶/转向 · 「开火」开炮 · 「上下车」下车' : '坦克 · W/S 行驶 · A/D 转向 · 左键 开炮 · E 下车';
-      else if (ck2 === 'motorcycle') hintText = IS_TOUCH ? '霓虹摩托 · 摇杆 油门/压弯转向 · 极速约 119km/h · 点「上下车」下车' : '霓虹摩托 · W 加速 · A/D 压弯转向 · S 刹车 · 极速约 119km/h · E 下车';
-      else if (ck2 === 'boat') hintText = IS_TOUCH ? '快艇 · 摇杆 油门/转向 · 只能在海面行驶 · 点「上下车」靠岸下船' : '快艇 · W 油门 · A/D 转向 · S 减速/倒船 · 只能在海面行驶 · E 就近上岸（太远则下水游泳）';
-      else hintText = IS_TOUCH ? '驾驶 · 摇杆 油门/转向 · 点「上下车」下车' : '驾驶 · A/D 转向 · E 下车 · V 切换视角（下车生效）';
+      else if (ck2 === 'tank') hintText = IS_TOUCH ? '坦克 · 摇杆 行驶/转向 · 「手刹」急停 · 「开火」开炮 · 「上下车」下车' : '坦克 · W/S 行驶 · A/D 转向 · 空格 急停 · 左键 开炮 · E 下车';
+      else if (ck2 === 'motorcycle') hintText = IS_TOUCH ? '霓虹摩托 · 摇杆 油门/压弯 · 点「手刹」甩尾 · 极速约 120km/h · 「上下车」下车' : '霓虹摩托 · W 加速 · A/D 压弯 · S 刹车 · 空格 手刹甩尾 · 极速约 120km/h · E 下车';
+      else if (ck2 === 'boat') hintText = IS_TOUCH ? '快艇 · 摇杆 油门/转向 · 点「手刹」急转甩尾 · 只能在海面行驶 · 「上下车」靠岸下船' : '快艇 · W 油门 · A/D 转向 · S 减速/倒船 · 空格 急转甩尾 · 只能在海面行驶 · E 就近上岸（太远则下水游泳）';
+      else hintText = IS_TOUCH ? '驾驶 · 摇杆 油门/转向 · 按住「手刹」漂移 · 点「上下车」下车' : '驾驶 · W 油门 · S 刹车/倒挡 · A/D 转向 · 空格 手刹漂移 · E 下车 · V 下车切视角';
     } else {
       var rqFoot = (state.loc === 'city' && !player.car) ? nearestRailStation(player.x, player.z) : null;
       if (rqFoot && rqFoot.dist < 5.2 && Math.abs(player.y - rqFoot.st.gy) < 3.2) hintText = IS_TOUCH ? ('云轨 ' + rqFoot.st.name + ' 登车口 · 点「登云轨」上车绕全城') : ('云轨 ' + rqFoot.st.name + ' 登车口 · 按 E 登上云轨，绕全城转一圈看赛博夜景');
@@ -18815,6 +18709,8 @@ function initAudio() {
         var wd = loopNoise('highpass', 1400, 0.5); audio.windFilter = wd.flt; audio.windGain = wd.g;
         var rn = loopNoise('bandpass', 3000, 0.45); audio.rainFilter = rn.flt; audio.rainGain = rn.g;
         var ct = loopNoise('lowpass', 260, 0.4); audio.cityFilter = ct.flt; audio.cityGain = ct.g;
+        /* v75：漂移 / 烧胎胎叫层 */
+        var sk = loopNoise('bandpass', 1250, 1.15); audio.skidFilter = sk.flt; audio.skidGain = sk.g;
       }
     } catch (eNoise) {}
     /* 警笛：三角波 + 方位声像（左/右声道按屏幕方位） */
@@ -18976,33 +18872,51 @@ function updateAudio() {
       thr = (keys['KeyW'] || keys['ArrowUp'] || touchMove.y > 0.28) ? 1 : 0;
       brk = (keys['KeyS'] || keys['ArrowDown'] || touchMove.y < -0.28) ? 1 : 0;
     }
-    /* 分层引擎：主锯齿 + 二次谐波方波 + 低八度正弦；油门时音高/滤波一起抬升 */
+    /* v75：换挡转速引擎（rpm 随挡位起伏，升挡掉转、降挡补油）；飞机/直升机沿用旧公式 */
+    var v75a = (c && c.v75 && V75.forCar === c && v75IsHandbrakeKind(kind)) ? c.v75 : null;
     var baseF = kind === 'plane' ? 64 : (kind === 'heli' ? 52 : 36);
     var scaleF = kind === 'plane' ? 3.0 : (kind === 'heli' ? 2.0 : 4.8);
     var eGain = c ? (0.040 + 0.045 * Math.min(1, sp / 25) + thr * 0.015) : 0;
-    audio.engineGain.gain.setTargetAtTime(audio.muted ? 0 : eGain, t, 0.07);
     var ef = baseF + sp * scaleF + thr * (kind === 'car' ? 6 : 3);
-    audio.engineOsc.frequency.setTargetAtTime(ef, t, 0.055);
-    audio.engineOsc2.frequency.setTargetAtTime(ef * 2.01, t, 0.055);
-    if (audio.subOsc) audio.subOsc.frequency.setTargetAtTime(ef * 0.5, t, 0.075);
-    audio.engineFilter.frequency.setTargetAtTime((kind === 'car' ? 210 : 320) + sp * 24 + thr * 85, t, 0.07);
-    /* 胎噪 / 风噪（速度与雨天湿地加权） */
-    var roadT = 0, windT = 0;
+    var filtF = (kind === 'car' ? 210 : 320) + sp * 24 + thr * 85;
+    if (v75a && v75a.prof) {
+      var vcls = v75a.prof.cls, rpmA = clamp(v75a.rpm || 0.18, 0, 1), spA = Math.min(1, sp / Math.max(8, v75a.prof.maxF));
+      var baseA = vcls === 'boat' ? 31 : (vcls === 'tank' ? 27 : (vcls === 'motorcycle' ? 41 : (vcls === 'supercar' ? 39 : 35)));
+      var spanA = vcls === 'boat' ? 76 : (vcls === 'tank' ? 66 : (vcls === 'motorcycle' ? 120 : (vcls === 'supercar' ? 124 : 96)));
+      ef = baseA + rpmA * spanA + (v75a.shiftT > 0 ? -11 : 0);
+      eGain = (vcls === 'boat' ? 0.038 : 0.052) + 0.032 * rpmA + 0.022 * spA + thr * 0.012;
+      if (vcls === 'tank') eGain *= 1.15;
+      filtF = 230 + rpmA * 520 + thr * 170 + (vcls === 'supercar' || vcls === 'motorcycle' ? 130 : 0);
+    }
+    audio.engineGain.gain.setTargetAtTime(audio.muted ? 0 : eGain, t, 0.065);
+    audio.engineOsc.frequency.setTargetAtTime(ef, t, 0.05);
+    audio.engineOsc2.frequency.setTargetAtTime(ef * 2.01, t, 0.05);
+    if (audio.subOsc) audio.subOsc.frequency.setTargetAtTime(ef * 0.5, t, 0.07);
+    audio.engineFilter.frequency.setTargetAtTime(filtF, t, 0.065);
+    /* 胎噪 / 风噪 / 雨夜湿地 / 广场草地路噪 / 漂移胎叫（v75） */
+    var roadT = 0, windT = 0, skidT = 0;
     if (c && !audio.muted) {
-      if (kind === 'car') {
-        roadT = Math.min(1, sp / 25) * (0.032 + rainK * 0.022) + (c.brakeK ? 0.008 : 0);
-        windT = Math.min(1, sp / 32); windT = windT * windT * 0.034;
+      if (kind === 'heli' || kind === 'plane') {
+        windT = Math.min(1, sp / 38) * 0.048 + 0.012;
+      } else if (v75a && v75a.prof) {
+        var vclsR = v75a.prof.cls, spR = Math.min(1, sp / Math.max(8, v75a.prof.maxF));
+        roadT = spR * (0.030 + rainK * 0.022) + (c.brakeK ? 0.007 : 0) + (v75a.offroad ? spR * 0.060 : 0) + (v75a.drift || 0) * 0.030;
+        windT = spR * spR * (vclsR === 'supercar' ? 0.050 : (vclsR === 'motorcycle' ? 0.044 : 0.030));
+        skidT = clamp((v75a.drift || 0) + (v75a.hb && sp > 4 ? 0.55 : 0) + (v75a.burnout || 0) * 0.8, 0, 1) * Math.min(1, sp / 9 + (v75a.burnout > 0.3 ? 0.42 : 0));
+        skidT *= (vclsR === 'boat' ? 0.065 : 0.092);
+        if (rainK > 0.2) skidT *= 0.8;
       } else {
         windT = Math.min(1, sp / 38) * 0.048 + 0.012;
       }
     }
     if (audio.roadGain) audio.roadGain.gain.setTargetAtTime(roadT, t, 0.09);
     if (audio.windGain) audio.windGain.gain.setTargetAtTime(windT, t, 0.12);
+    if (audio.skidGain) audio.skidGain.gain.setTargetAtTime(audio.muted ? 0 : skidT, t, 0.06);
     /* 雨夜城市底噪（室内自动压低） */
     if (audio.rainGain) audio.rainGain.gain.setTargetAtTime(audio.muted ? 0 : (state.started ? rainK * (indoors ? 0.010 : 0.052) : rainK * 0.02), t, 0.25);
     if (audio.cityGain) audio.cityGain.gain.setTargetAtTime(audio.muted ? 0 : (state.started ? (indoors ? 0.006 : 0.012 + 0.010 * nightK) : 0.008), t, 0.3);
     /* 松油门回火 */
-    if (c && kind === 'car') {
+    if (c && (kind === 'car' || kind === 'supercar' || kind === 'motorcycle')) {
       if (thr || brk) audio.v68ThrLatch = true;
       if (audio.v68ThrLatch && !thr && !brk && sp > 9 && t > audio.v68PopNextT) {
         audio.v68ThrLatch = false;
@@ -19821,7 +19735,7 @@ window.addEventListener('keyup', function (e) {
   keys[e.code] = false;
   if (e.code === 'CapsLock') { e.preventDefault(); holdCrouch(false); }
 });
-window.addEventListener('blur', function () { keys = {}; mouseDown = false; touchFire = false; touchClimb = false; touchDive = false; resetJoystick(); releaseCrouch(); });
+window.addEventListener('blur', function () { keys = {}; mouseDown = false; touchFire = false; touchClimb = false; touchDive = false; touchHandbrake = false; resetJoystick(); releaseCrouch(); });
 
 /* 桌面端鼠标视角：点击画面进入指针锁定（CS 式，鼠标直接转视角），锁定不可用时退化为“鼠标直控” */
 var pointerLockFailed = false, lockErrCount = 0, lockErrT = -1e9;
@@ -20125,7 +20039,12 @@ bindHoldButton(document.getElementById('btnJump'), function () {
   if (pcJ && (pcJ.kind === 'heli' || pcJ.kind === 'plane')) touchClimb = true;
   tryJump();
 }, function () { touchClimb = false; });
-bindHoldButton(document.getElementById('btnCrouch'), function () { toggleCrouchTouch(); }, null);
+/* v75：在地面载具里「蹲」按钮变成「手刹」按住漂移；步行时保持点按切换蹲伏 */
+bindHoldButton(document.getElementById('btnCrouch'), function () {
+  var pcH = player.car;
+  if (pcH && typeof v75IsHandbrakeKind === 'function' && v75IsHandbrakeKind(pcH.kind)) { touchHandbrake = true; return; }
+  toggleCrouchTouch();
+}, function () { touchHandbrake = false; });
 updateCrouchBtn();
 /* v65：开飞机/直升机时，手机「互动」按钮 = 按住持续下降/俯冲；在地面/室内仍是互动（进楼、电梯） */
 bindHoldButton(document.getElementById('btnAct'), function () {
@@ -22659,7 +22578,7 @@ function v69GetStats() {
     }
   }
   return {
-    v: 74, seen: !!V69.seen, searching: !!V69.searching, lostT: +(V69.lostT || 0).toFixed(2),
+    v: 75, seen: !!V69.seen, searching: !!V69.searching, lostT: +(V69.lostT || 0).toFixed(2),
     lastSeen: [+(V69.lastSeenX || 0).toFixed(1), +(V69.lastSeenZ || 0).toFixed(1)],
     search: [+(V69.searchX || 0).toFixed(1), +(V69.searchZ || 0).toFixed(1)],
     roadblock: V69.roadblock ? { x: +V69.roadblock.x.toFixed(1), z: +V69.roadblock.z.toFixed(1), total: V69.roadblock.cars.length, alive: rbAlive, horizontal: !!V69.roadblock.horizontal } : null,
@@ -23113,6 +23032,7 @@ function frame(now) {
   updateEnvironment(dt);
   try { v73Update(dt); } catch (eV73f) {}
   try { v74Update(dt); } catch (eV74f) {}
+  try { v75Update(dt); } catch (eV75f) {}
   updateSun();
   v65AircraftFog();
   drawRadar(state.time);
@@ -23188,6 +23108,893 @@ function v52GetStats() {
     cameraFar: camera.far
   };
 }
+/* ===== v75：驾驶手感 2.0 核心（自动换挡 / 转速 / 漂移 / 胎痕烟雾 / 镜头音频） ===== */
+/* ============================================================
+ *  v75：驾驶手感 2.0（重写在地驾驶物理 + 换挡转速 + 手刹漂移 + 车身/镜头/音频/粒子反馈）
+ *  覆盖：普通车 / 超跑 / 警车 / 坦克 / 摩托 / 快艇；直升机与战机保持 v65 手感
+ * ============================================================ */
+var V75 = {
+  ver: 75,
+  forCar: null,
+  camActive: false,
+  fxReady: false,
+  smoke: [], smokeNext: 0,
+  marks: null,
+  el: null,
+  camBank: 0, camBankWant: 0, camDistAdd: 0, camDistWant: 0,
+  camPulse: 0, fovKick: 0, rumble: 0,
+  thresh: {},
+  stats: { shifts: 0, upshifts: 0, downshifts: 0, drifts: 0, driftPeak: 0, handbrakes: 0, tireChirps: 0, smokes: 0, sprays: 0, marks: 0, pops: 0, scrapes: 0, crashes: 0, shiftSfx: 0, lastShift: null }
+};
+function v75ResetStats() {
+  V75.stats = { shifts: 0, upshifts: 0, downshifts: 0, drifts: 0, driftPeak: 0, handbrakes: 0, tireChirps: 0, smokes: 0, sprays: 0, marks: 0, pops: 0, scrapes: 0, crashes: 0, shiftSfx: 0, lastShift: null };
+}
+function v75IsHandbrakeKind(kind) {
+  return kind === 'car' || kind === 'supercar' || kind === 'motorcycle' || kind === 'boat' || kind === 'tank';
+}
+function v75Approach(cur, target, maxStep) {
+  if (cur < target) return Math.min(target, cur + maxStep);
+  return Math.max(target, cur - maxStep);
+}
+function v75GearThresh(n) {
+  if (V75.thresh[n]) return V75.thresh[n];
+  var a;
+  if (n >= 6) a = [0, 0.15, 0.31, 0.48, 0.65, 0.82, 1.0];
+  else if (n === 5) a = [0, 0.18, 0.37, 0.57, 0.79, 1.0];
+  else if (n === 4) a = [0, 0.22, 0.48, 0.74, 1.0];
+  else if (n === 3) a = [0, 0.30, 0.61, 1.0];
+  else a = [0, 1.0];
+  V75.thresh[n] = a;
+  return a;
+}
+
+function v75Profile(car) {
+  var kind = car ? (car.kind || 'car') : 'car';
+  if (kind === 'supercar') {
+    return { cls: 'supercar', label: '超跑', accel: 19.6, maxF: 34.2, revAccel: 13.0, maxR: -10.5, brake: 36, ebrakeHB: 5.4, ebOff: 2.2, dragK: 0.0014,
+      gears: 6, shiftT: 0.17, steerRate: 2.25, steerHigh: 0.45, steerIn: 8.0, steerOut: 10.5, grip: 9.2, gripHB: 3.05, rollK: 1.25, pitchK: 1.25,
+      len: 2.45, rad: 1.06, wheelR: 0.35, canDrift: true, pivot: false, lowBase: 2.8 };
+  }
+  if (kind === 'tank') {
+    return { cls: 'tank', label: '坦克', accel: 7.7, maxF: 11.6, revAccel: 5.0, maxR: -5.0, brake: 18, ebrakeHB: 24, ebOff: 2.8, dragK: 0.0006,
+      gears: 3, shiftT: 0.24, steerRate: 1.42, steerHigh: 0.36, steerIn: 3.5, steerOut: 4.3, grip: 14, gripHB: 18, rollK: 0.4, pitchK: 0.5,
+      len: 2.45, rad: 1.52, wheelR: 0.42, canDrift: false, pivot: true, lowBase: 1.2 };
+  }
+  if (kind === 'motorcycle') {
+    return { cls: 'motorcycle', label: '摩托', accel: 22.5, maxF: 33.4, revAccel: 10.5, maxR: -8.0, brake: 36, ebrakeHB: 6.4, ebOff: 2.6, dragK: 0.0009,
+      gears: 6, shiftT: 0.15, steerRate: 2.62, steerHigh: 0.47, steerIn: 9.0, steerOut: 11.5, grip: 10.2, gripHB: 3.0, rollK: 2.2, pitchK: 1.1,
+      len: 0.95, rad: 0.56, wheelR: 0.34, canDrift: true, pivot: false, lowBase: 2.5 };
+  }
+  if (kind === 'boat') {
+    return { cls: 'boat', label: '快艇', accel: 17.0, maxF: 23.8, revAccel: 8.0, maxR: -7.0, brake: 21, ebrakeHB: 3.6, ebOff: 1.3, dragK: 0.0021,
+      gears: 3, shiftT: 0.15, steerRate: 2.55, steerHigh: 0.36, steerIn: 5.6, steerOut: 6.6, grip: 2.9, gripHB: 1.2, rollK: 1.0, pitchK: 1.0,
+      len: 3.2, rad: 1.15, wheelR: 0.4, canDrift: true, pivot: false, lowBase: 4.2 };
+  }
+  /* 普通车：按 style 区分两厢 / SUV / 轿跑 / 皮卡，警车略强 */
+  var st = (car && car.style) ? car.style : 0;
+  var prof = { cls: 'car', label: '轿车', accel: 15.4, maxF: 25.2, revAccel: 9.6, maxR: -8.6, brake: 30, ebrakeHB: 5.2, ebOff: 2.05, dragK: 0.0012,
+    gears: 5, shiftT: 0.19, steerRate: 2.12, steerHigh: 0.42, steerIn: 7.4, steerOut: 10.0, grip: 8.8, gripHB: 3.15, rollK: 1.0, pitchK: 1.0,
+    len: 2.30, rad: 1.02, wheelR: 0.37, canDrift: true, pivot: false, lowBase: 3.0 };
+  if (st === 1) { prof.label = '两厢'; prof.accel = 15.9; prof.maxF = 24.3; prof.steerRate = 2.30; prof.len = 2.15; prof.rollK = 0.95; }
+  else if (st === 2) { prof.label = 'SUV'; prof.accel = 13.7; prof.maxF = 23.4; prof.steerRate = 1.86; prof.grip = 8.15; prof.rollK = 1.30; prof.len = 2.38; prof.rad = 1.08; prof.brake = 29; }
+  else if (st === 3) { prof.label = '轿跑'; prof.accel = 16.9; prof.maxF = 26.8; prof.steerRate = 2.22; prof.grip = 9.05; prof.len = 2.36; prof.brake = 32; prof.rollK = 1.08; }
+  else if (st === 4) { prof.label = '皮卡'; prof.accel = 14.2; prof.maxF = 23.1; prof.steerRate = 1.92; prof.grip = 8.05; prof.rollK = 1.24; prof.len = 2.45; prof.rad = 1.07; }
+  if (car && car.isPolice) { prof.label = '警车'; prof.accel = 16.4; prof.maxF = 27.4; prof.steerRate = 2.20; prof.brake = 32; prof.gears = 5; }
+  return prof;
+}
+
+/* 0 普通沥青；0.7~0.9 人行道 / 广场 / 沙滩 / 丘陵（打滑、提速略慢、扬尘） */
+function v75SurfaceAt(x, z, prof, isBoat) {
+  var wetK = (typeof ENV !== 'undefined' && ENV && ENV.rainK > 0.18) ? 1 : 0;
+  if (isBoat || (prof && prof.cls === 'boat')) return { kind: 'water', grip: 1, accel: 1, brake: 1, offroad: false, wet: wetK, dust: 0 };
+  var gx = x, gz = z;
+  var br = null;
+  try { br = (typeof bridgeAt === 'function') ? bridgeAt(gx, gz) : null; } catch (eB) {}
+  if (br) return { kind: 'bridge', grip: 1, accel: 1, brake: 1, offroad: false, wet: wetK, dust: 0 };
+  var g = 0;
+  try { g = cityGround(gx, gz); } catch (eG) { g = 0; }
+  if (!isFinite(g)) g = 0;
+  var main = false;
+  try { main = (typeof inMainland === 'function' && inMainland(gx, gz)); } catch (eM) {}
+  if (main) {
+    var town = null;
+    try { town = (typeof mainlandTownAt === 'function') ? mainlandTownAt(gx, gz) : null; } catch (eT) {}
+    if (!town && g > 0.16) return { kind: 'dirt', grip: 0.77, accel: 0.80, brake: 0.86, offroad: true, wet: wetK, dust: 0xb7a184 };
+  } else if (g > 0.10) {
+    return { kind: 'pave', grip: 0.81, accel: 0.85, brake: 0.89, offroad: true, wet: wetK, dust: 0xa9a59c };
+  } else if (g < -0.02) {
+    return { kind: 'sand', grip: 0.85, accel: 0.88, brake: 0.90, offroad: true, wet: wetK, dust: 0xd2bf9a };
+  }
+  return { kind: 'road', grip: 1, accel: 1, brake: 1, offroad: false, wet: wetK, dust: 0 };
+}
+
+function v75NewState(car) {
+  var prof = v75Profile(car);
+  return { ver: 75, prof: prof, steer: 0, steerVis: 0, lat: 0, slip: 0, drift: 0, driftPeak: 0, driftOn: false,
+    gear: 1, rpm: 0.18, shiftT: 0, shiftKick: 0, shiftJust: 0, shiftUp: true, gearCount: prof.gears,
+    offroad: false, surface: null, hb: false, hbLatch: false, burnout: 0, launchLatch: false, launchCd: 0,
+    chirp: 0, impactCd: 0, scrapeT: 0, scrapeSfxCd: 0, smokeAcc: 0, markAcc: 0, dustAcc: 0, sprayAcc: 0,
+    prevMark: null, skidOn: false, topV: 0, wheelSpin: 0, brakeK: 0, offroadT: 0 };
+}
+function v75Ensure(car) {
+  if (!car) return null;
+  if (!car.v75 || car.v75.ver !== 75 || !car.v75.prof || car.v75.prof.cls !== v75Profile(car).cls) {
+    car.v75 = v75NewState(car);
+  }
+  return car.v75;
+}
+function v75Bind(car) {
+  if (!car) return;
+  var old = car.v75;
+  var spin = car.wheelSpin || 0;
+  car.v75 = v75NewState(car);
+  car.wheelSpin = spin;
+  car.v68Pitch = 0; car.v68Roll = 0; car.v68Steer = 0;
+  V75.forCar = v75IsHandbrakeKind(car.kind) ? car : null;
+  V75.camActive = v75IsHandbrakeKind(car.kind);
+  V75.camDistWant = 0; V75.camDistAdd = 0;
+  if (typeof touchHandbrake !== 'undefined') touchHandbrake = false;
+  if (old) { old.hb = false; old.drift = 0; old.lat = 0; }
+}
+function v75Release(car) {
+  if (car && car.v75) {
+    car.v75.hb = false; car.v75.lat = 0; car.v75.slip = 0; car.v75.drift = 0; car.v75.driftOn = false;
+    car.v75.steer = 0; car.v75.steerVis = 0; car.v75.burnout = 0; car.v75.prevMark = null; car.v75.skidOn = false;
+  }
+  if (!car || V75.forCar === car) V75.forCar = null;
+  V75.camActive = false; V75.camDistWant = 0; V75.camBankWant = 0;
+  if (typeof touchHandbrake !== 'undefined') touchHandbrake = false;
+  if (V75.el && V75.el.speedFx) V75.el.speedFx.style.opacity = '0';
+}
+
+/* ---------------- 路面碰撞：撞墙沿墙滑行 / 正面撞击回弹 ---------------- */
+function v75PointBlocked(x, z, f, fz, prof) {
+  if (waterLevelRaw(x, z) !== null) return { water: true };
+  var l = prof.len, r = prof.rad;
+  var c1x = x + f * l, c1z = z + fz * l, c2x = x - f * l, c2z = z - fz * l;
+  if (waterLevelRaw(c1x, c1z) !== null || waterLevelRaw(c2x, c2z) !== null) return { water: true };
+  if (hitsSolid(c1x, c1z, r) || hitsSolid(c2x, c2z, r) || hitsSolid(x, z, r * 0.82)) return { water: false };
+  return null;
+}
+function v75ScrapeFx(car, prof, f, fz, sp, nx, nz) {
+  var rx = -fz, rz = f;
+  var side = (v75ScrapeFx._s = v75ScrapeFx._s || 1) ? -1 : 1;
+  v75ScrapeFx._s = !v75ScrapeFx._s;
+  var sx = nx + f * (prof.cls === 'motorcycle' ? 0.3 : prof.len * 0.55) + rx * side * prof.rad * 0.85;
+  var sz = nz + fz * (prof.cls === 'motorcycle' ? 0.3 : prof.len * 0.55) + rz * side * prof.rad * 0.85;
+  var sy = cityGround(sx, sz) + 0.55;
+  if (typeof spawnSpark === 'function') {
+    for (var i = 0; i < 3; i++) spawnSpark(sx + (Math.random() - 0.5) * 0.25, sy + Math.random() * 0.2, sz + (Math.random() - 0.5) * 0.25, i ? 0xffd27a : 0xfff2c8, 0.36 + Math.random() * 0.24);
+  }
+  V75.camPulse = Math.min(0.16, V75.camPulse + clamp(sp * 0.0024, 0.015, 0.05));
+  V75.fovKick = clamp(V75.fovKick + 0.5, -3, 2);
+  if (audio && audio.ctx && !audio.muted && sp > 4) { try { sfxNoise(Math.min(0.11, 0.045 + sp * 0.0018), 0.14, 2700, 1100, 'bandpass'); blip(150, 85, 0.06, 'square', 0.035); } catch (e) {} }
+}
+function v75ImpactFx(car, prof, f, fz, impact) {
+  var rx = -fz, rz = f;
+  var sx = car.x + f * prof.len * 0.95, sz = car.z + fz * prof.len * 0.95;
+  var sy = cityGround(car.x, car.z) + 0.55;
+  if (typeof spawnSpark === 'function') {
+    var n = IS_TOUCH ? 4 : 7;
+    for (var i = 0; i < n; i++) spawnSpark(sx + (Math.random() - 0.5) * 0.6 + rx * (Math.random() - 0.5) * 0.8, sy + Math.random() * 0.35, sz + (Math.random() - 0.5) * 0.6 + rz * (Math.random() - 0.5) * 0.8, i % 2 ? 0xffc04d : 0xfff0c0, 0.45 + Math.random() * 0.4);
+  }
+  if (audio && audio.ctx && !audio.muted) {
+    try { sfxNoise(Math.min(0.18, 0.07 + impact * 0.005), 0.2, 620, 130, 'lowpass'); blip(105, 42, 0.16, 'sawtooth', Math.min(0.2, 0.08 + impact * 0.004)); } catch (e) {}
+  }
+}
+
+function v75RoadMove(car, v, prof, surf, dt, vf2, vl2) {
+  var f = Math.cos(car.angle), fz = Math.sin(car.angle);
+  var rx = -fz, rz = f;
+  var mvx = f * vf2 + rx * vl2, mvz = fz * vf2 + rz * vl2;
+  var nx = car.x + mvx * dt, nz = car.z + mvz * dt;
+  var blk = v75PointBlocked(nx, nz, f, fz, prof);
+  if (!blk) {
+    car.x = nx; car.z = nz;
+    if (v.scrapeT > 0 && v.scrapeSfxCd <= 0 && Math.hypot(vf2, vl2) > 3) { v.scrapeSfxCd = 0.22; v75ScrapeFx(car, prof, f, fz, Math.hypot(vf2, vl2), nx, nz); V75.stats.scrapes++; }
+    car.speed = vf2; v.lat = vl2;
+    return 0;
+  }
+  /* 贴墙滑行：分别尝试仅 X / 仅 Z 位移，取可行者；正面顶死才回弹
+     注意：另一条轴上的位移必须占到主位移的 ≥13%（约 7.5°）才算“擦墙滑行”，否则车头直顶墙时 nz≈z 会让 z 轴分支误判可行、永远卡在墙前 */
+  var blkx = v75PointBlocked(nx, car.z, f, fz, prof);
+  var blkz = v75PointBlocked(car.x, nz, f, fz, prof);
+  var dxm = nx - car.x, dzm = nz - car.z;
+  var okx = !blkx, okz = !blkz;
+  if (okx && Math.abs(dxm) < Math.abs(dzm) * 0.13) okx = false;
+  if (okz && Math.abs(dzm) < Math.abs(dxm) * 0.13) okz = false;
+  var moved = 0;
+  if (okx && okz) moved = Math.abs(dxm) >= Math.abs(dzm) ? 1 : 2;
+  else if (okx) moved = 1;
+  else if (okz) moved = 2;
+  if (moved === 1) { car.x = nx; } else if (moved === 2) { car.z = nz; }
+  if (moved) {
+    v.scrapeT = 0.16;
+    vf2 *= Math.exp(-2.35 * dt);
+    vl2 *= 0.86;
+    car.speed = vf2; v.lat = vl2;
+    var sp = Math.hypot(vf2, vl2);
+    if (sp > 3.2 && v.impactCd <= 0) {
+      v.impactCd = 0.3;
+      v75ScrapeFx(car, prof, f, fz, sp, nx, nz);
+      V75.stats.scrapes++;
+      V75.camPulse = Math.min(0.16, V75.camPulse + clamp(sp * 0.0022, 0.016, 0.055));
+      if (sp > 10) {
+        var sd = Math.max(1, Math.round(sp * 0.11));
+        damageVehicle(car, sd);
+        if (state.hitCd <= 0) {
+          state.hitCd = 0.75; hurtPlayer(1); blip(130, 55, 0.16, 'sawtooth', 0.18);
+          if (state.hp <= 0) { die(); return 2; }
+        }
+      }
+    }
+    return 1;
+  }
+  /* 正面撞死：回弹 + 耐久/受伤（数值口径沿用旧版并按车型细分） */
+  var impact = Math.abs(vf2) + Math.abs(vl2) * 0.35;
+  if (impact > 2.2 && v.impactCd <= 0) {
+    v.impactCd = 0.45;
+    var water = !!blk.water, wdmg = 0;
+    if (prof.cls === 'motorcycle') {
+      if (impact > 5) {
+        wdmg = Math.round(impact * 1.0); damageVehicle(car, wdmg);
+        if (impact > 9 && state.hitCd <= 0) { state.hitCd = 0.8; hurtPlayer(5); blip(120, 40, 0.2, 'sawtooth', 0.24); if (state.hp <= 0) { die(); return 2; } }
+        if (car.burnT <= 0 && car.hp > 0) flashMsg((water ? '前面是海，摩托冲不过去！车辆耐久 -' : '撞墙了！车辆耐久 -') + wdmg + ' · 剩 ' + Math.max(0, Math.round(car.hp / car.maxHp * 100)) + '%');
+      }
+    } else if (prof.cls === 'tank') {
+      if (impact > 4) {
+        wdmg = Math.round(impact * 0.45); damageVehicle(car, wdmg);
+        if (impact > 8 && state.hitCd <= 0) { state.hitCd = 0.8; hurtPlayer(2); blip(110, 40, 0.22, 'sawtooth', 0.26); if (state.hp <= 0) { die(); return 2; } }
+        if (car.burnT <= 0 && car.hp > 0) flashMsg((water ? '前面是海，坦克开不过去！装甲耐久 -' : '坦克撞墙！装甲耐久 -') + wdmg + ' · 剩 ' + Math.max(0, Math.round(car.hp / car.maxHp * 100)) + '%');
+      }
+    } else {
+      if (impact > 4) {
+        wdmg = Math.round(impact * 1.35); damageVehicle(car, wdmg);
+        if (impact > 7 && state.hitCd <= 0) { state.hitCd = 0.8; hurtPlayer(4); blip(120, 40, 0.2, 'sawtooth', 0.24); if (state.hp <= 0) { die(); return 2; } }
+        if (car.burnT <= 0 && car.hp > 0) flashMsg((water ? '前面是海，车开不过去！车辆耐久 -' : '撞墙了！车辆耐久 -') + wdmg + ' · 剩 ' + Math.max(0, Math.round(car.hp / car.maxHp * 100)) + '%');
+      }
+    }
+    if (impact > 2.2) {
+      v75ImpactFx(car, prof, f, fz, impact);
+      V75.camPulse = Math.min(0.22, V75.camPulse + clamp(impact * 0.008, 0.03, 0.13));
+      V68.shake = Math.max(V68.shake || 0, clamp(impact * 0.006, 0, 0.11));
+      if (impact > 11) V68.hitStop = Math.max(V68.hitStop || 0, 0.032);
+      V75.stats.crashes++;
+    }
+  }
+  vf2 = -vf2 * 0.2; vl2 = -vl2 * 0.16;
+  car.speed = vf2; v.lat = vl2; v.slip = 0; v.drift = Math.max(0, v.drift * 0.5);
+  v.scrapeT = 0.12;
+  return 2;
+}
+
+function v75DoShift(car, v, ng, up) {
+  var from = v.gear;
+  v.gear = ng; v.shiftUp = up; v.shiftT = v.prof.shiftT || 0.18; v.shiftKick = 1; v.shiftJust = 0.5;
+  V75.stats.shifts++;
+  if (up) V75.stats.upshifts++; else V75.stats.downshifts++;
+  V75.stats.lastShift = { from: from, to: ng, up: up, t: +(state.time || 0).toFixed(2) };
+  v75ShiftSfx(up, v.prof.cls);
+  V75.camPulse = Math.min(0.16, V75.camPulse + (up ? 0.05 : 0.028));
+  V75.fovKick = clamp(V75.fovKick + (up ? -1.7 : 1.1), -3, 2);
+  if (up && (v.prof.cls === 'supercar' || v.prof.cls === 'motorcycle' || (v.prof.cls === 'car' && car.style === 3))) v75ExhaustPop(car, v);
+}
+function v75AutoGear(car, v, vf, acc, hb, dt) {
+  var prof = v.prof, sp = clamp(Math.abs(vf) / prof.maxF, 0, 1), th = v75GearThresh(prof.gears);
+  var g = v.gear || 1;
+  if (vf < -0.45) g = 0;
+  else {
+    if (g < 1) g = 1;
+    if (g > prof.gears) g = prof.gears;
+    if (v.shiftT <= 0 && prof.gears > 1) {
+      if (g < prof.gears && sp > th[g] + 0.022) { v75DoShift(car, v, g + 1, true); g = g + 1; }
+      else if (g > 1 && sp < th[g - 1] - 0.046) { v75DoShift(car, v, g - 1, false); g = g - 1; }
+    }
+  }
+  v.gear = g;
+  var rpmT = 0.18;
+  if (g === 0) rpmT = 0.22 + 0.55 * clamp(Math.abs(vf) / Math.max(1, Math.abs(prof.maxR)), 0, 1);
+  else if (prof.gears > 1) {
+    var lo = th[Math.max(0, g - 1)], hi = th[Math.min(prof.gears, g)];
+    var frac = clamp((sp - lo) / Math.max(0.04, hi - lo), 0, 1);
+    rpmT = 0.21 + 0.74 * frac + (acc ? 0.045 : 0);
+    if (v.shiftT > 0) rpmT = v.shiftUp ? (0.33 + 0.10 * (1 - v.shiftT / Math.max(0.08, prof.shiftT))) : (0.64 + 0.14 * (1 - v.shiftT / Math.max(0.08, prof.shiftT)));
+    if (v.burnout > 0.3 && acc) rpmT = 0.79 + 0.09 * Math.sin((state.time || 0) * 31);
+    if (Math.abs(v.slip) > 0.16 && acc) rpmT += 0.04;
+  } else rpmT = 0.2 + 0.74 * sp + (acc ? 0.04 : 0);
+  if (Math.abs(vf) < 0.35 && !acc) rpmT = 0.18;
+  rpmT = clamp(rpmT, 0.12, 1.0);
+  var rk = 1 - Math.exp(-(v.shiftT > 0 ? 15 : 9.5) * dt);
+  v.rpm += (rpmT - v.rpm) * rk;
+  if (v.shiftKick > 0) v.rpm = Math.min(1, v.rpm + 0.018 * v.shiftKick);
+  v.rpm = clamp(v.rpm, 0.1, 1);
+}
+
+/* ---------------- 汽车 / 超跑 / 坦克 / 摩托 统一物理 ---------------- */
+function v75UpdateRoad(car, dt) {
+  if (!car) return;
+  var v = v75Ensure(car), prof = v.prof;
+  if (V75.forCar !== car) { V75.forCar = car; V75.camActive = true; }
+  var isMoto = prof.cls === 'motorcycle';
+  var tst = touchMove.x > 0.22 ? 1 : (touchMove.x < -0.22 ? -1 : 0);
+  var acc = !!(keys['KeyW'] || keys['ArrowUp'] || touchMove.y > 0.28);
+  var brk = !!(keys['KeyS'] || keys['ArrowDown'] || touchMove.y < -0.28);
+  var left = !!(keys['KeyA'] || keys['ArrowLeft'] || tst < 0);
+  var right = !!(keys['KeyD'] || keys['ArrowRight'] || tst > 0);
+  if (acc && brk) acc = false;
+  var hb = !!(keys['Space'] || touchHandbrake) && (prof.canDrift || prof.cls === 'tank');
+  var surf = v75SurfaceAt(car.x, car.z, prof, false);
+  v.surface = surf; v.offroad = !!surf.offroad; v.hb = hb;
+
+  if (v.shiftT > 0) v.shiftT = Math.max(0, v.shiftT - dt);
+  if (v.shiftKick > 0) v.shiftKick = Math.max(0, v.shiftKick - dt * 6.5);
+  if (v.shiftJust > 0) v.shiftJust = Math.max(0, v.shiftJust - dt);
+  if (v.impactCd > 0) v.impactCd -= dt;
+  if (v.scrapeT > 0) v.scrapeT -= dt;
+  if (v.scrapeSfxCd > 0) v.scrapeSfxCd -= dt;
+  if (v.launchCd > 0) v.launchCd -= dt;
+  if (v.chirp > 0) v.chirp = Math.max(0, v.chirp - dt * 2.2);
+  if (v.burnout > 0) v.burnout = Math.max(0, v.burnout - dt * 2.85);
+
+  var vf = car.speed || 0, vl = v.lat || 0;
+  var brakeMul = surf.brake * (surf.wet ? 0.90 : 1);
+  var prevVf = vf;
+  car.v68PrevSpeed = vf;
+  car.v68Throttle = acc ? 1 : 0;
+  car.v68Brake = (brk || hb) ? 1 : 0;
+  car.v68Steer = v.steer;
+  car.brakeK = ((brk || hb) && Math.abs(vf) > 0.2) ? 1 : 0;
+
+  /* 转向输入平滑：轻打方向不抽搐，反打方向更快；松开后回正 */
+  var sTarget = (right ? 1 : 0) - (left ? 1 : 0);
+  var sRate = sTarget !== 0 ? prof.steerIn : prof.steerOut;
+  if (sTarget !== 0 && v.steer * sTarget < -0.35) sRate *= 1.55;
+  v.steer = v75Approach(v.steer, sTarget, sRate * dt);
+
+  /* 手刹状态统计 */
+  if (hb && !v.hbLatch && Math.abs(vf) > 3) { V75.stats.handbrakes++; }
+  v.hbLatch = hb;
+
+  /* 起步响胎 / 烧胎：拉手刹踩油门原地烧胎；松手刹或全油门起步短暂打滑 */
+  var tireKind = (prof.cls === 'car' || prof.cls === 'supercar' || prof.cls === 'motorcycle');
+  if (tireKind) {
+    if (hb && acc && Math.abs(vf) < 3.4) v.burnout = Math.max(v.burnout, 0.92);
+    if (acc && !hb) {
+      if (!v.launchLatch) {
+        v.launchLatch = true;
+        if (Math.abs(vf) < 2.4 && v.launchCd <= 0) {
+          v.launchCd = 1.05;
+          v.burnout = Math.max(v.burnout, prof.cls === 'supercar' ? 0.9 : 0.58);
+          v.chirp = 1;
+          V75.stats.tireChirps++;
+          v75TireChirpSfx(prof.cls);
+        }
+      }
+    } else if (!acc) v.launchLatch = false;
+  } else v.launchLatch = false;
+
+  /* 纵向：非线性加速（起步有劲、尾速收束）+ 真实刹车/倒挡 + 发动机制动/风阻 */
+  if (acc) {
+    if (vf < -0.45) vf = Math.min(0, vf + prof.brake * brakeMul * dt);
+    else {
+      var vn = clamp(vf / prof.maxF, 0, 1);
+      var power = prof.accel * surf.accel * (1 - 0.60 * Math.pow(vn, 1.45));
+      if (v.shiftT > 0) power *= 0.22;
+      if (hb) power *= (prof.cls === 'tank' ? 0.20 : 0.42);
+      if (v.burnout > 0.3 && vf < 5) power *= 0.68;
+      vf += power * dt;
+      if (vf < 0) vf = 0;
+    }
+  }
+  if (brk) {
+    if (vf > 0.4) vf = Math.max(0, vf - prof.brake * brakeMul * dt);
+    else {
+      vf -= prof.revAccel * surf.accel * dt;
+      if (vf < prof.maxR) vf = prof.maxR;
+    }
+  }
+  if (hb) vf = v75Approach(vf, 0, prof.ebrakeHB * brakeMul * dt);
+  if (!acc && !brk) {
+    var offDec = prof.ebOff + prof.dragK * vf * vf + (v.offroad ? 1.15 : 0);
+    vf = v75Approach(vf, 0, offDec * dt);
+  }
+  if (vf > prof.maxF) vf = prof.maxF;
+  if (vf < prof.maxR) vf = prof.maxR;
+  if (!acc && !brk && Math.abs(vf) < 0.06) vf = 0;
+
+  /* 转向 → 车身朝向旋转；把旋转前世界速度投影到新车头方向，自然产生侧滑 */
+  var a0 = car.angle, f0x = Math.cos(a0), f0z = Math.sin(a0), r0x = -f0z, r0z = f0x;
+  var wvx = f0x * vf + r0x * vl, wvz = f0z * vf + r0z * vl;
+  var spN = clamp(Math.abs(vf) / prof.maxF, 0, 1);
+  var lowCap;
+  if (prof.pivot) lowCap = clamp(Math.abs(vf) / 1.2, 0.62, 1);
+  else lowCap = clamp(Math.abs(vf) / prof.lowBase, 0.24, 1) * clamp((Math.abs(vf) - 0.15) / 0.45, 0, 1);
+  var highStab = 1 - prof.steerHigh * Math.pow(spN, 0.85);
+  var dir = vf >= 0 ? 1 : -1;
+  var yawRate = v.steer * prof.steerRate * lowCap * highStab * dir;
+  if (hb && prof.canDrift && Math.abs(vf) > 3.5) yawRate *= (prof.cls === 'tank' ? 0.8 : 1.08);
+  if (v.offroad) yawRate *= 0.9;
+  if (v.scrapeT > 0) yawRate *= 0.84;
+  car.angle += yawRate * dt;
+  var nf = Math.cos(car.angle), nfz = Math.sin(car.angle), nrx = -nfz, nrz = nf;
+  var vf2 = wvx * nf + wvz * nfz;
+  var vl2 = wvx * nrx + wvz * nrz;
+
+  /* 横向抓地：普通状态快速把侧滑拉回车头方向；手刹时后轮抓地骤降 → 可控漂移 */
+  var gBase = (hb && prof.canDrift) ? prof.gripHB : prof.grip;
+  var grip = gBase * surf.grip * (surf.wet ? 0.88 : 1);
+  if (v.offroad) grip *= 0.9;
+  if (Math.abs(vf2) < 2.3) grip *= 2.6;
+  if (!hb && sTarget === 0) grip *= 1.16;
+  if (isMoto && sTarget !== 0) grip *= 0.96;
+  vl2 *= Math.exp(-grip * dt);
+  if (Math.abs(vl2) < 0.025) vl2 = 0;
+  if (Math.abs(vl2) > Math.abs(vf2) * 1.3 + 4.5) vl2 *= 0.9;
+  vf2 -= (vf2 >= 0 ? 1 : -1) * Math.min(Math.abs(vf2), Math.abs(vl2) * 0.14 * dt);
+
+  v.lat = vl2;
+  v75RoadMove(car, v, prof, surf, dt, vf2, vl2);
+  if (state.dead || state.hp <= 0) return;
+  var vfNow = car.speed || 0;
+  v.lat = v.lat || 0;
+  v.slip = Math.atan2(v.lat, Math.max(1.5, Math.abs(vfNow)));
+  v.topV = Math.max(v.topV || 0, Math.abs(vfNow));
+
+  /* 漂移强度 & 峰值角度统计（纯反馈，不加任务/差事） */
+  var absLat = Math.abs(v.lat), slipAbs = Math.abs(v.slip);
+  var driftT = 0;
+  if (prof.canDrift && Math.abs(vfNow) > 5.2 && absLat > 1.6) {
+    driftT = clamp((slipAbs - 0.085) / 0.38, 0, 1) * clamp(Math.abs(vfNow) / 11, 0, 1);
+  }
+  if (hb && prof.canDrift && Math.abs(vfNow) > 4 && Math.abs(v.steer) > 0.12) driftT = Math.max(driftT, 0.36);
+  if (prof.cls === 'tank') driftT = 0;
+  v.drift += (driftT - v.drift) * (1 - Math.exp(-(driftT > v.drift ? 9.0 : 4.5) * dt));
+  if (v.drift < 0.02) v.drift = 0;
+  var driftDeg = Math.round(slipAbs * 57.2958);
+  if (v.drift > 0.25) {
+    if (!v.driftOn) { v.driftOn = true; V75.stats.drifts++; }
+    if (driftDeg > (v.driftPeak || 0)) v.driftPeak = driftDeg;
+    if (driftDeg > V75.stats.driftPeak) V75.stats.driftPeak = driftDeg;
+  } else if (v.drift < 0.12 && v.driftOn) v.driftOn = false;
+
+  /* 车轮滚动 & 前轮转向视觉 */
+  car.wheelSpin = (car.wheelSpin || 0) + vfNow * dt / prof.wheelR;
+  if (v.burnout > 0.25 && (acc || hb) && !isMoto) car.wheelSpin += 14 * dt * v.burnout;
+  if (v.burnout > 0.25 && isMoto && acc && Math.abs(vfNow) < 4) car.wheelSpin += 12 * dt * v.burnout;
+  v.steerVis = v.steer * clamp(1 - (isMoto ? 0.34 : 0.42) * spN, 0.5, 1);
+
+  /* 摩托压弯 / 前倾后仰 */
+  if (isMoto) {
+    var leanT = clamp((v.steer * 0.74 - v.slip * 0.5) * clamp(Math.abs(vfNow) / 22, 0, 1) * 0.5 * (vfNow >= 0 ? 1 : -1), -0.6, 0.6);
+    if (v.offroad) leanT *= 0.86;
+    car.lean = (car.lean || 0) + (leanT - (car.lean || 0)) * (1 - Math.exp(-8 * dt));
+    var accRaw = clamp((vfNow - prevVf) / Math.max(0.0001, dt), -50, 50);
+    var mpT = clamp(accRaw * 0.0038, -0.055, 0.068) - (hb ? 0.018 : 0);
+    car.mPitch = (car.mPitch || 0) + (mpT - (car.mPitch || 0)) * (1 - Math.exp(-6 * dt));
+  }
+
+  v75AutoGear(car, v, vfNow, acc, hb, dt);
+  v75RoadFx(car, v, prof, surf, dt, acc, hb);
+  player.x = car.x; player.z = car.z; player.yaw = car.angle;
+}
+
+/* ---------------- 快艇：滑行抬头、侧滑甩尾、尾浪水雾 ---------------- */
+function v75BoatPointBlocked(x, z, f, fz) {
+  if (!v71BoatPointOk(x + f * 3.2, z + fz * 3.2)) return true;
+  if (!v71BoatPointOk(x, z)) return true;
+  if (!v71BoatPointOk(x - f * 3.0, z - fz * 3.0)) return true;
+  if (!v71BoatPointOk(x - fz * 1.15, z + f * 1.15)) return true;
+  if (!v71BoatPointOk(x + fz * 1.15, z - f * 1.15)) return true;
+  return false;
+}
+function v75UpdateBoat(car, dt) {
+  if (!car) return;
+  var v = v75Ensure(car), prof = v.prof;
+  if (V75.forCar !== car) { V75.forCar = car; V75.camActive = true; }
+  var tst = touchMove.x > 0.22 ? 1 : (touchMove.x < -0.22 ? -1 : 0);
+  var acc = !!(keys['KeyW'] || keys['ArrowUp'] || touchMove.y > 0.28);
+  var brk = !!(keys['KeyS'] || keys['ArrowDown'] || touchMove.y < -0.28);
+  var left = !!(keys['KeyA'] || keys['ArrowLeft'] || tst < 0);
+  var right = !!(keys['KeyD'] || keys['ArrowRight'] || tst > 0);
+  if (acc && brk) acc = false;
+  var hb = !!(keys['Space'] || touchHandbrake);
+  var surf = v75SurfaceAt(car.x, car.z, prof, true);
+  v.surface = surf; v.offroad = false; v.hb = hb;
+
+  if (v.shiftT > 0) v.shiftT = Math.max(0, v.shiftT - dt);
+  if (v.shiftKick > 0) v.shiftKick = Math.max(0, v.shiftKick - dt * 6.5);
+  if (v.shiftJust > 0) v.shiftJust = Math.max(0, v.shiftJust - dt);
+  if (v.impactCd > 0) v.impactCd -= dt;
+
+  var vf = car.speed || 0, vl = v.lat || 0, prevVf = vf;
+  car.v68PrevSpeed = vf;
+  car.v68Throttle = acc ? 1 : 0;
+  car.v68Brake = (brk || hb) ? 1 : 0;
+  car.v68Steer = v.steer;
+  car.brakeK = (brk && Math.abs(vf) > 0.2) ? 1 : 0;
+
+  var sTarget = (right ? 1 : 0) - (left ? 1 : 0);
+  v.steer = v75Approach(v.steer, sTarget, (sTarget !== 0 ? prof.steerIn : prof.steerOut) * dt);
+  if (hb && !v.hbLatch && Math.abs(vf) > 3) V75.stats.handbrakes++;
+  v.hbLatch = hb;
+
+  if (acc) {
+    if (vf < -0.45) vf = Math.min(0, vf + prof.brake * dt);
+    else {
+      var vn = clamp(vf / prof.maxF, 0, 1);
+      var power = prof.accel * (1 - 0.52 * Math.pow(vn, 1.35));
+      if (v.shiftT > 0) power *= 0.3;
+      if (hb) power *= 0.62;
+      vf += power * dt;
+      if (vf < 0) vf = 0;
+    }
+  }
+  if (brk) {
+    if (vf > 0.45) vf = Math.max(0, vf - prof.brake * dt);
+    else { vf -= prof.revAccel * dt; if (vf < prof.maxR) vf = prof.maxR; }
+  }
+  if (hb) vf = v75Approach(vf, 0, prof.ebrakeHB * dt);
+  if (!acc && !brk) vf = v75Approach(vf, 0, (prof.ebOff + prof.dragK * vf * vf) * dt);
+  if (vf > prof.maxF) vf = prof.maxF;
+  if (vf < prof.maxR) vf = prof.maxR;
+  if (!acc && !brk && Math.abs(vf) < 0.05) vf = 0;
+
+  var a0 = car.angle, f0x = Math.cos(a0), f0z = Math.sin(a0), r0x = -f0z, r0z = f0x;
+  var wvx = f0x * vf + r0x * vl, wvz = f0z * vf + r0z * vl;
+  var spN = clamp(Math.abs(vf) / prof.maxF, 0, 1);
+  var lowCap = clamp(Math.abs(vf) / prof.lowBase, 0.32, 1);
+  var dir = vf >= 0 ? 1 : -1;
+  var yawRate = v.steer * prof.steerRate * lowCap * (1 - prof.steerHigh * Math.pow(spN, 0.85)) * dir;
+  if (hb && Math.abs(vf) > 3) yawRate *= 1.14;
+  car.angle += yawRate * dt;
+  var nf = Math.cos(car.angle), nfz = Math.sin(car.angle), nrx = -nfz, nrz = nf;
+  var vf2 = wvx * nf + wvz * nfz;
+  var vl2 = wvx * nrx + wvz * nrz;
+  var gBase = hb ? prof.gripHB : prof.grip;
+  var grip = gBase * (Math.abs(vf2) < 2.0 ? 2.2 : 1);
+  if (!hb && sTarget === 0) grip *= 1.2;
+  vl2 *= Math.exp(-grip * dt);
+  if (Math.abs(vl2) < 0.02) vl2 = 0;
+  if (Math.abs(vl2) > Math.abs(vf2) * 1.1 + 4.0) vl2 *= 0.9;
+  vf2 -= (vf2 >= 0 ? 1 : -1) * Math.min(Math.abs(vf2), Math.abs(vl2) * 0.16 * dt);
+
+  /* 船体 5 点触岸检测：先尝试贴岸滑行，正面顶死回弹 */
+  var nx = car.x + (nf * vf2 + nrx * vl2) * dt, nz = car.z + (nfz * vf2 + nrz * vl2) * dt;
+  var hitBoat = false;
+  if (!v75BoatPointBlocked(nx, nz, nf, nfz)) { car.x = nx; car.z = nz; }
+  else {
+    var bdx = nx - car.x, bdz = nz - car.z;
+    var okX = !v75BoatPointBlocked(nx, car.z, nf, nfz);
+    var okZ = !v75BoatPointBlocked(car.x, nz, nf, nfz);
+    if (okX && Math.abs(bdx) < Math.abs(bdz) * 0.13) okX = false;
+    if (okZ && Math.abs(bdz) < Math.abs(bdx) * 0.13) okZ = false;
+    var mv = 0;
+    if (okX && okZ) mv = Math.abs(bdx) >= Math.abs(bdz) ? 1 : 2;
+    else if (okX) mv = 1; else if (okZ) mv = 2;
+    if (mv === 1) { car.x = nx; vf2 *= Math.exp(-1.9 * dt); vl2 *= 0.86; }
+    else if (mv === 2) { car.z = nz; vf2 *= Math.exp(-1.9 * dt); vl2 *= 0.86; }
+    else {
+      hitBoat = true;
+      var impact = Math.abs(vf2) + Math.abs(vl2) * 0.3;
+      if (impact > 5 && v.impactCd <= 0) {
+        v.impactCd = 0.45;
+        var wdmg = Math.round(impact * 0.8);
+        damageVehicle(car, wdmg);
+        if (impact > 12 && state.hitCd <= 0) { state.hitCd = 0.8; hurtPlayer(4); blip(120, 40, 0.2, 'sawtooth', 0.24); if (state.hp <= 0) { die(); return; } }
+        if (car.burnT <= 0 && car.hp > 0) flashMsg('前面是岸 / 浅滩，快艇冲不上去！船体耐久 -' + wdmg + ' · 剩 ' + Math.max(0, Math.round(car.hp / car.maxHp * 100)) + '%');
+        V75.stats.crashes++;
+        V75.camPulse = Math.min(0.2, V75.camPulse + clamp(impact * 0.006, 0.025, 0.1));
+        V68.shake = Math.max(V68.shake || 0, clamp(impact * 0.005, 0, 0.09));
+      }
+      vf2 *= -0.24; vl2 *= -0.22;
+    }
+    if (!hitBoat && v.impactCd <= 0 && Math.hypot(vf2, vl2) > 4) {
+      v.impactCd = 0.35;
+      V75.stats.scrapes++;
+      V75.camPulse = Math.min(0.15, V75.camPulse + 0.022);
+    }
+  }
+  car.speed = vf2; v.lat = vl2;
+  v.slip = Math.atan2(vl2, Math.max(1.5, Math.abs(vf2)));
+  v.topV = Math.max(v.topV || 0, Math.abs(vf2));
+
+  var slipAbs = Math.abs(v.slip), driftT = 0;
+  if (Math.abs(vf2) > 5 && Math.abs(vl2) > 1.5) driftT = clamp((slipAbs - 0.085) / 0.36, 0, 1) * clamp(Math.abs(vf2) / 11, 0, 1);
+  if (hb && Math.abs(vf2) > 4 && Math.abs(v.steer) > 0.12) driftT = Math.max(driftT, 0.36);
+  v.drift += (driftT - v.drift) * (1 - Math.exp(-(driftT > v.drift ? 9 : 4.3) * dt));
+  if (v.drift < 0.02) v.drift = 0;
+  var driftDeg = Math.round(slipAbs * 57.2958);
+  if (v.drift > 0.25) {
+    if (!v.driftOn) { v.driftOn = true; V75.stats.drifts++; }
+    if (driftDeg > V75.stats.driftPeak) V75.stats.driftPeak = driftDeg;
+  } else if (v.drift < 0.12 && v.driftOn) v.driftOn = false;
+
+  v.steerVis = v.steer;
+  v75AutoGear(car, v, vf2, acc, hb, dt);
+
+  /* 船体姿态：加速抬头 + 滑行抬头 + 刹车/急转点头；转向侧倾 + 侧滑外倾 */
+  car.baseY = v71BoatBaseY(car.x, car.z);
+  car.alt = Math.sin((state.time || 0) * 2.1 + (car.wavePh || 0)) * 0.045 + clamp(Math.abs(vf2) * 0.0025, 0, 0.08);
+  var accRaw = clamp((vf2 - prevVf) / Math.max(0.0001, dt), -40, 40);
+  var rollT = clamp(v.steer * clamp(Math.abs(vf2) / 20, 0, 1) * 0.17 * (vf2 >= 0 ? 1 : -1) + v.slip * 0.075 * Math.min(1, spN * 1.4) + (hb && Math.abs(vf2) > 3 ? v.steer * 0.07 : 0), -0.3, 0.3);
+  car.boatRoll = (car.boatRoll || 0) + (rollT - (car.boatRoll || 0)) * (1 - Math.exp(-4.5 * dt));
+  var pitchT = clamp(accRaw * 0.005, -0.085, 0.10) + 0.058 * spN * (acc ? 1 : 0.62) - (brk ? 0.032 : 0) + (hb ? -0.02 : 0);
+  pitchT = clamp(pitchT, -0.11, 0.13);
+  car.boatPitch = (car.boatPitch || 0) + (pitchT - (car.boatPitch || 0)) * (1 - Math.exp(-5 * dt));
+
+  if (car.flame) {
+    car.flame.visible = car.mode === 'driven' && car.speed > 1.5;
+    var fs = clamp(car.speed / prof.maxF, 0.45, 1.15);
+    car.flame.scale.set(0.65 + fs * 0.65, 1, 1);
+  }
+  if (car.wake) {
+    var wsp = clamp(Math.abs(vf2) / prof.maxF, 0, 1);
+    car.wake.visible = car.mode === 'driven' && wsp > 0.05;
+    car.wake.material.opacity = 0.08 + wsp * 0.3 + v.drift * 0.12;
+    car.wake.scale.set(0.7 + wsp * 0.55 + v.drift * 0.25, 1, 0.62 + wsp * 0.7);
+  }
+  v75BoatFx(car, v, prof, dt, acc, hb);
+  player.x = car.x; player.z = car.z; player.yaw = car.angle;
+}
+
+/* ---------------- 粒子 / 胎痕 / 船尾水雾 ---------------- */
+function v75InitFx() {
+  if (V75.fxReady || typeof scene === 'undefined' || !THREE) return;
+  try {
+    var cv = document.createElement('canvas'); cv.width = 64; cv.height = 64;
+    var c2 = cv.getContext('2d');
+    var gr = c2.createRadialGradient(32, 32, 2, 32, 32, 31);
+    gr.addColorStop(0, 'rgba(255,255,255,0.95)'); gr.addColorStop(0.55, 'rgba(255,255,255,0.55)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
+    c2.fillStyle = gr; c2.fillRect(0, 0, 64, 64);
+    var tex = new THREE.CanvasTexture(cv);
+    var nS = IS_TOUCH ? 14 : 26;
+    for (var i = 0; i < nS; i++) {
+      var mat = new THREE.SpriteMaterial({ map: tex, color: 0xdfe3e8, transparent: true, opacity: 0, depthWrite: false });
+      var sp = new THREE.Sprite(mat);
+      sp.visible = false; sp.renderOrder = 3; scene.add(sp);
+      V75.smoke.push({ sp: sp, mat: mat, active: false, life: 0, max: 1, size0: 0.3, size1: 1.6, vx: 0, vy: 0, vz: 0, op: 0.45 });
+    }
+    var markGeo = new THREE.PlaneGeometry(1, 1); markGeo.rotateX(-Math.PI / 2);
+    var markMat = new THREE.MeshBasicMaterial({ color: 0x0b0c10, transparent: true, opacity: 0.36, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
+    var cap = IS_TOUCH ? 110 : 220;
+    var im = new THREE.InstancedMesh(markGeo, markMat, cap);
+    im.count = 0; im.frustumCulled = false; im.renderOrder = 1; im.visible = false; scene.add(im);
+    V75.marks = { mesh: im, next: 0, count: 0, cap: cap, dummy: new THREE.Object3D(), mat: markMat };
+    V75.fxReady = true;
+  } catch (eV75fx) { V75.fxReady = false; }
+}
+function v75ClearSmoke() {
+  for (var i = 0; i < V75.smoke.length; i++) { V75.smoke[i].active = false; V75.smoke[i].sp.visible = false; V75.smoke[i].mat.opacity = 0; }
+}
+function v75ClearMarks() {
+  if (V75.marks) { V75.marks.count = 0; V75.marks.next = 0; V75.marks.mesh.count = 0; V75.marks.mesh.visible = false; }
+  if (V75.forCar && V75.forCar.v75) V75.forCar.v75.prevMark = null;
+}
+function v75EmitSmoke(x, y, z, colorHex, size0, size1, op, vx, vy, vz) {
+  if (!V75.fxReady || !V75.smoke.length) return false;
+  var p = V75.smoke[V75.smokeNext % V75.smoke.length]; V75.smokeNext++;
+  p.active = true; p.life = p.max = 0.5 + Math.random() * 0.35;
+  p.size0 = size0; p.size1 = size1; p.op = op;
+  p.vx = vx + (Math.random() - 0.5) * 0.9; p.vy = vy + 0.35 + Math.random() * 0.4; p.vz = vz + (Math.random() - 0.5) * 0.9;
+  p.sp.position.set(x, y, z); p.sp.scale.set(size0, size0, 1); p.sp.visible = true;
+  p.mat.color.setHex(colorHex); p.mat.opacity = 0;
+  V75.stats.smokes++;
+  return true;
+}
+function v75WriteMark(x0, z0, y0, x1, z1, y1, width) {
+  if (!V75.marks) return;
+  var dx = x1 - x0, dz = z1 - z0, len = Math.hypot(dx, dz);
+  if (len < 0.045 || len > 3.2) return;
+  var M = V75.marks, d = M.dummy;
+  d.position.set((x0 + x1) * 0.5, (y0 + y1) * 0.5 + 0.045, (z0 + z1) * 0.5);
+  d.rotation.set(0, -Math.atan2(dz, dx), 0);
+  d.scale.set(width, 1, len + 0.05);
+  d.updateMatrix();
+  M.mesh.setMatrixAt(M.next, d.matrix);
+  M.next = (M.next + 1) % M.cap;
+  if (M.count < M.cap) M.count++;
+  M.mesh.count = M.count; M.mesh.visible = true; M.mesh.instanceMatrix.needsUpdate = true;
+  V75.stats.marks++;
+}
+function v75WheelPos(car, lx, lz, out) {
+  var f = Math.cos(car.angle), fz = Math.sin(car.angle);
+  out.x = car.x + f * lx - fz * lz;
+  out.z = car.z + fz * lx + f * lz;
+  out.y = cityGround(out.x, out.z);
+  return out;
+}
+var _v75WP = { x: 0, y: 0, z: 0 };
+function v75RoadFx(car, v, prof, surf, dt, acc, hb) {
+  var sp = Math.abs(car.speed || 0), vf = car.speed || 0;
+  var isMoto = prof.cls === 'motorcycle';
+  var skid = (v.drift > 0.22 || (hb && sp > 4.5) || (v.burnout > 0.35 && Math.abs(vf) < 6));
+  /* 胎痕：后轮沿行驶轨迹压出两条（摩托一条），手刹/漂移/烧胎时出现 */
+  if (skid && prof.cls !== 'tank' && Math.abs(vf) > 0.6) {
+    v.markAcc += dt;
+    if (v.markAcc >= 0.048) {
+      v.markAcc = 0;
+      var lx = -(prof.len * 0.62), lz = isMoto ? 0 : (prof.cls === 'supercar' ? 0.96 : 0.9);
+      var L = v75WheelPos(car, lx, lz, { x: 0, y: 0, z: 0 });
+      var R = isMoto ? null : v75WheelPos(car, lx, -lz, { x: 0, y: 0, z: 0 });
+      if (v.prevMark && v.skidOn) {
+        var mw = isMoto ? 0.11 : 0.17;
+        v75WriteMark(v.prevMark.lx, v.prevMark.lz, v.prevMark.ly, L.x, L.z, L.y, mw);
+        if (R && !isMoto) v75WriteMark(v.prevMark.rx, v.prevMark.rz, v.prevMark.ry, R.x, R.z, R.y, mw);
+      }
+      v.prevMark = { lx: L.x, ly: L.y, lz: L.z, rx: R ? R.x : 0, ry: R ? R.y : 0, rz: R ? R.z : 0 };
+      v.skidOn = true;
+    }
+  } else { v.skidOn = false; v.prevMark = null; v.markAcc = 0; }
+
+  /* 轮胎烟 / 烧胎烟 */
+  if (skid) {
+    v.smokeAcc += dt;
+    var sInt = IS_TOUCH ? 0.085 : 0.055;
+    while (v.smokeAcc >= sInt) {
+      v.smokeAcc -= sInt;
+      var side = Math.random() < 0.5 ? 1 : -1;
+      var lx2 = -(prof.len * 0.66), lz2 = isMoto ? 0 : (prof.cls === 'supercar' ? 0.97 : 0.9) * side;
+      var P = v75WheelPos(car, lx2, lz2, _v75WP);
+      var col = surf.wet ? 0xc9d7e4 : 0xdfe3e8;
+      var big = prof.cls === 'supercar' ? 1.1 : 1.0;
+      var mul = surf.wet ? 0.68 : 1.0;
+      v75EmitSmoke(P.x, P.y + 0.3, P.z, col, (isMoto ? 0.22 : 0.34) * big, (isMoto ? 1.15 : 1.75) * big, 0.44 * mul, -Math.cos(car.angle) * sp * 0.08 + v.lat * 0.1, 0.55, -Math.sin(car.angle) * sp * 0.08);
+    }
+  } else if (v.offroad && sp > 7 && acc) {
+    v.dustAcc += dt;
+    if (v.dustAcc >= 0.075) {
+      v.dustAcc = 0;
+      var sideD = Math.random() < 0.5 ? 1 : -1;
+      var lxD = -(prof.len * 0.68), lzD = isMoto ? 0 : 0.9 * sideD;
+      var PD = v75WheelPos(car, lxD, lzD, _v75WP);
+      v75EmitSmoke(PD.x, PD.y + 0.28, PD.z, surf.dust || 0xb7a184, 0.42, 2.1, 0.30 * (surf.wet ? 0.55 : 1), -Math.cos(car.angle) * sp * 0.05, 0.6, -Math.sin(car.angle) * sp * 0.05);
+    }
+  } else { v.smokeAcc = 0; v.dustAcc = 0; }
+  v.offroadT += ((v.offroad && sp > 3 ? 1 : 0) - (v.offroadT || 0)) * Math.min(1, 6 * dt);
+}
+function v75BoatFx(car, v, prof, dt, acc, hb) {
+  var sp = Math.abs(car.speed || 0), spN = clamp(sp / prof.maxF, 0, 1);
+  var need = (v.drift > 0.22 || (hb && sp > 4) || (spN > 0.45 && Math.abs(v.steer) > 0.35));
+  if (!need) { v.sprayAcc = 0; return; }
+  v.sprayAcc += dt;
+  var interval = IS_TOUCH ? 0.11 : 0.07;
+  while (v.sprayAcc >= interval) {
+    v.sprayAcc -= interval;
+    var side = Math.random() < 0.5 ? 1 : -1;
+    var P = v75WheelPos(car, -2.85, side * 1.15, _v75WP);
+    var wy = (car.baseY !== undefined ? car.baseY : v71BoatBaseY(car.x, car.z)) + 0.22;
+    if (v75EmitSmoke(P.x, wy, P.z, 0xd9f0ff, 0.36, 1.9, 0.42, -Math.cos(car.angle) * sp * 0.1, 0.9, -Math.sin(car.angle) * sp * 0.1)) {
+      V75.stats.sprays++;
+    }
+  }
+}
+
+/* ---------------- 镜头 / 音频 / 提示反馈 ---------------- */
+function v75ApplyCameraFx(dt) {
+  var r = V75.rumble || 0, p = V75.camPulse || 0;
+  if (r < 0.0004 && p < 0.0004) return;
+  var t = state.time || 0;
+  if (r > 0.0004) {
+    camera.position.x += Math.sin(t * 39.0) * r * 0.36;
+    camera.position.y += Math.sin(t * 47.0 + 1.3) * r * 0.55;
+    camera.position.z += Math.cos(t * 43.0) * r * 0.36;
+    camera.rotateZ(Math.sin(t * 33.0) * r * 0.5);
+  }
+  if (p > 0.0004) {
+    camera.position.x += Math.sin(t * 73.0 + 0.4) * p * 0.28;
+    camera.position.y += Math.sin(t * 91.0) * p * 0.4;
+    camera.rotateZ(Math.sin(t * 67.0) * p * 0.35);
+  }
+  camera.updateMatrixWorld();
+}
+function v75ShiftSfx(up, cls) {
+  V75.stats.shiftSfx++;
+  if (!audio || !audio.ctx || audio.muted) return;
+  try {
+    var heavy = cls === 'supercar' || cls === 'motorcycle';
+    var soft = cls === 'boat' || cls === 'tank';
+    if (soft) {
+      if (up) sfxNoise(0.035, 0.09, 360, 160, 'lowpass');
+    } else {
+      sfxNoise(heavy ? 0.075 : 0.052, up ? 0.055 : 0.045, up ? 1700 : 1250, up ? 520 : 480, 'bandpass');
+      blip(up ? 108 : 140, up ? 68 : 92, 0.055, 'square', heavy ? 0.055 : 0.038);
+    }
+  } catch (eS) {}
+}
+function v75TireChirpSfx(cls) {
+  if (!audio || !audio.ctx || audio.muted) return;
+  try {
+    sfxNoise(cls === 'supercar' ? 0.095 : 0.07, 0.2, 1950, 880, 'bandpass');
+    setTimeout(function () { if (audio && audio.ctx && !audio.muted) { try { sfxNoise(0.05, 0.13, 1750, 950, 'bandpass'); } catch (e2) {} } }, 105);
+  } catch (eC) {}
+}
+function v75ExhaustPop(car, v) {
+  V75.stats.pops++;
+  var f = Math.cos(car.angle), fz = Math.sin(car.angle), rx = -fz, rz = f;
+  var px = car.x - f * ((v.prof.len || 2.2) + 0.35) + rx * 0.42;
+  var pz = car.z - fz * ((v.prof.len || 2.2) + 0.35) + rz * 0.42;
+  var py = cityGround(car.x, car.z) + 0.34;
+  v75EmitSmoke(px, py, pz, 0xff9b3d, 0.16, 0.62, 0.82, -f * 1.5, 0.5, -fz * 1.5);
+  if (audio && audio.ctx && !audio.muted) { try { sfxNoise(0.07, 0.07, 620, 160, 'lowpass'); } catch (eP) {} }
+}
+
+function v75GetStats() {
+  var c = null;
+  if (V75.forCar && player.car === V75.forCar) c = V75.forCar;
+  else if (player.car && player.car.v75) c = player.car;
+  var v = c && c.v75 ? c.v75 : null;
+  var smokeActive = 0;
+  for (var i = 0; i < V75.smoke.length; i++) if (V75.smoke[i].active) smokeActive++;
+  return {
+    ver: 75, fxReady: !!V75.fxReady, bound: !!(c && v && V75.forCar === c),
+    kind: c ? (c.kind || 'car') : null, cls: v && v.prof ? v.prof.cls : null, label: v && v.prof ? v.prof.label : '',
+    stats: JSON.parse(JSON.stringify(V75.stats)),
+    shifts: V75.stats.shifts, upshifts: V75.stats.upshifts, downshifts: V75.stats.downshifts, driftPeak: V75.stats.driftPeak,
+    speed: c ? +(c.speed || 0).toFixed(2) : 0, kmh: c ? Math.round(Math.abs(c.speed || 0) * 3.6) : 0,
+    lat: v ? +(v.lat || 0).toFixed(2) : 0, slip: v ? +(v.slip || 0).toFixed(3) : 0, drift: v ? +(v.drift || 0).toFixed(2) : 0,
+    gear: v ? v.gear : null, gears: v && v.prof ? v.prof.gears : 0, rpm: v ? +(v.rpm || 0).toFixed(2) : 0,
+    steer: v ? +(v.steer || 0).toFixed(2) : 0, handbrake: !!(v && v.hb), offroad: !!(v && v.offroad),
+    shiftT: v ? +(v.shiftT || 0).toFixed(2) : 0, topSpeed: v ? +(v.topV || 0).toFixed(2) : 0,
+    maxF: v && v.prof ? v.prof.maxF : 0, maxR: v && v.prof ? v.prof.maxR : 0,
+    smokeActive: smokeActive, marks: V75.marks ? V75.marks.count : 0, markCap: V75.marks ? V75.marks.cap : 0,
+    camDist: +(V75.camDistAdd || 0).toFixed(2), camBank: +(V75.camBank || 0).toFixed(3), camPulse: +(V75.camPulse || 0).toFixed(3),
+    fov: +(camera.fov || 0).toFixed(1), speedFx: V75.el && V75.el.speedFx ? +(parseFloat(V75.el.speedFx.style.opacity) || 0).toFixed(2) : 0
+  };
+}
+
+function v75Update(dt) {
+  /* 绑定同步：只让玩家当前坐骑的 v75 状态驱动 HUD / 音频 */
+  if (state.started && !state.dead && player.car) {
+    if (player.car.v75 && v75IsHandbrakeKind(player.car.kind)) V75.forCar = player.car;
+    else if (V75.forCar && V75.forCar !== player.car) V75.forCar = null;
+  } else if (V75.forCar && (!state.started || state.dead || !player.car)) {
+    V75.forCar = null;
+  }
+  /* 烟尘 / 水雾精灵 */
+  if (V75.fxReady) {
+    for (var i = 0; i < V75.smoke.length; i++) {
+      var p = V75.smoke[i];
+      if (!p.active) continue;
+      p.life -= dt;
+      if (p.life <= 0) { p.active = false; p.sp.visible = false; p.mat.opacity = 0; continue; }
+      p.sp.position.x += p.vx * dt; p.sp.position.y += p.vy * dt; p.sp.position.z += p.vz * dt;
+      p.vx *= Math.exp(-1.6 * dt); p.vz *= Math.exp(-1.6 * dt); p.vy *= Math.exp(-0.8 * dt);
+      var k = 1 - p.life / p.max;
+      var sc = p.size0 + (p.size1 - p.size0) * k;
+      p.sp.scale.set(sc, sc, 1);
+      p.mat.opacity = p.op * Math.min(1, (p.max - p.life) / 0.07) * Math.min(1, p.life / 0.2);
+    }
+  }
+  V75.camPulse *= Math.exp(-7.0 * dt); if (V75.camPulse < 0.0005) V75.camPulse = 0;
+  V75.fovKick *= Math.exp(-6.5 * dt); if (Math.abs(V75.fovKick) < 0.02) V75.fovKick = 0;
+  var c = (state.started && !state.dead && !player.onFoot && player.car) ? player.car : null;
+  var v = (c && c.v75 && V75.forCar === c) ? c.v75 : null;
+  var rTarget = (v && v.offroad && Math.abs(c.speed || 0) > 4) ? (0.006 + 0.011 * clamp(Math.abs(c.speed || 0) / 20, 0, 1)) : 0;
+  V75.rumble += (rTarget - V75.rumble) * (1 - Math.exp(-7 * dt));
+  if (V75.rumble < 0.0003) V75.rumble = 0;
+  /* 高速 / 漂移边缘速度暗角（纯 CSS 叠加，不吃 GPU 后处理） */
+  if (V75.el && V75.el.speedFx) {
+    var op = 0;
+    if (v && v.prof && v.prof.cls !== 'tank' && v.prof.cls !== 'boat') {
+      var spN = clamp(Math.abs(c.speed || 0) / v.prof.maxF, 0, 1);
+      op = clamp((spN - 0.45) / 0.55, 0, 1) * 0.72 + (v.drift || 0) * 0.22;
+    } else if (v && v.prof && v.prof.cls === 'boat') {
+      var spB = clamp(Math.abs(c.speed || 0) / v.prof.maxF, 0, 1);
+      op = clamp((spB - 0.5) / 0.5, 0, 1) * 0.5 + (v.drift || 0) * 0.15;
+    }
+    var opS = op.toFixed(2);
+    if (V75._lastFxOp !== opS) { V75._lastFxOp = opS; V75.el.speedFx.style.opacity = opS; }
+  }
+}
+
+V75.el = {
+  speedFx: document.getElementById('v75SpeedFx'),
+  gear: document.getElementById('v75Gear'),
+  drift: document.getElementById('v75Drift'),
+  rpmFill: document.getElementById('v75RpmFill')
+};
+v75InitFx();
+
 window.__gta = {
   state: state, player: player, cars: cars, peds: peds, pickups: pickups, cops: cops,
   cam: cam, camera: camera, scene: scene, renderer: renderer, spawn: spawn,
@@ -23254,6 +24061,13 @@ window.__gta = {
       settings: { volume: V71_SETTINGS.volume, sensitivity: V71_SETTINGS.sensitivity, colorblind: V71_SETTINGS.colorblind, slot: V71_SETTINGS.slot },
       quality: { mode: V72_SETTINGS.mode, resScale: V72_SETTINGS.resScale, bloom: V72_SETTINGS.bloom, fxaa: V72_SETTINGS.fxaa, shadows: V72_SETTINGS.shadows, farView: V72_SETTINGS.farView, showFps: V72_SETTINGS.showFps }
     };
+  },
+  /* v75：驾驶手感 2.0 调试接口（换挡转速 / 漂移 / 胎痕烟尘 / 镜头音频） */
+  v75: {
+    stats: v75GetStats, resetStats: v75ResetStats, bind: v75Bind, release: v75Release,
+    clearMarks: v75ClearMarks, clearSmoke: v75ClearSmoke,
+    surfaceAt: function (x, z, kind) { return v75SurfaceAt(x, z, v75Profile({ kind: kind || 'car' }), kind === 'boat'); },
+    profile: function (car) { return v75Profile(car); }
   },
   /* v74：战斗反馈补全调试接口（命中飘字 / 击杀播报 / 受击方向 / 护盾 / 低血量心跳 / 击杀准星） */
   v74: {
