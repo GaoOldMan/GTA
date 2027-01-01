@@ -7248,8 +7248,8 @@ function makeCheatVehicle(kind) {
     var mDark = new THREE.MeshStandardMaterial({ color: 0x12141c, roughness: 0.42, metalness: 0.62 });
     var mChrome = new THREE.MeshStandardMaterial({ color: 0xcfd6e2, roughness: 0.2, metalness: 0.9 });
     var mTire = new THREE.MeshStandardMaterial({ color: 0x08090c, roughness: 0.92, metalness: 0.04 });
-    var mLed = new THREE.MeshStandardMaterial({ color: 0xe8f8ff, emissive: 0xcfefff, emissiveIntensity: 2.8, roughness: 0.3 });
-    var mTail = new THREE.MeshStandardMaterial({ color: 0xff2a4a, emissive: 0xff1436, emissiveIntensity: 2.4, roughness: 0.35 });
+    var mLed = new THREE.MeshStandardMaterial({ color: 0xf4fcff, emissive: 0xcdeeff, emissiveIntensity: 3.8, roughness: 0.22, metalness: 0.1 });
+    var mTail = new THREE.MeshStandardMaterial({ color: 0xff1236, emissive: 0xff0618, emissiveIntensity: 2.1, roughness: 0.28 });
     var mNeon = new THREE.MeshBasicMaterial({ color: 0x39e8ff, toneMapped: false });
     function v71MotoWheel(wx) {
       var wg = new THREE.Group();
@@ -7281,9 +7281,34 @@ function makeCheatVehicle(kind) {
     cyl(0.04, 0.04, 0.64, 8, mChrome, -0.54, 0.42, -0.17, 0, 0, Math.PI / 2);
     cyl(0.07, 0.095, 0.86, 10, mChrome, -0.46, 0.4, 0.25, 0, 0, Math.PI / 2 + 0.14);
     cyl(0.12, 0.14, 0.5, 10, mDark, -0.94, 0.45, 0.28, 0, 0, Math.PI / 2 + 0.14);
-    /* 头灯 / 尾灯 / 底部霓虹 */
-    sph(0.15, mLed, 0.9, 0.93, 0, 1.0, 0.85, 0.9);
-    box(0.06, 0.09, 0.18, mTail, -1.0, 0.86, 0);
+    /* v76：嵌入式灯组 —— 车头顶部前缘灯腔内嵌双圆透镜 + 冰白日行灯眉（略向下倾），尾灯改为尾罩斜面贯穿式细红灯带 + 两侧竖爪，替换旧版外凸发光球与方块尾灯 */
+    var mBezel = new THREE.MeshStandardMaterial({ color: 0x05070d, roughness: 0.18, metalness: 0.72 });
+    var headG = new THREE.Group();
+    headG.position.set(0.958, 0.942, 0); headG.rotation.z = -0.10; g.add(headG);
+    var hBezel = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.14, 0.384), mBezel);
+    hBezel.position.set(0.012, 0, 0); headG.add(hBezel);
+    /* 细长冰白日行灯眉 + 左右双圆透镜（外圈镀铬灯碗） */
+    var hDrl = new THREE.Mesh(new THREE.BoxGeometry(0.022, 0.015, 0.30), mLed);
+    hDrl.position.set(0.038, 0.049, 0); headG.add(hDrl);
+    for (var hz = -1; hz <= 1; hz += 2) {
+      var hLens = new THREE.Mesh(new THREE.CylinderGeometry(0.042, 0.042, 0.03, 16), mLed);
+      hLens.rotation.z = -Math.PI / 2; hLens.position.set(0.038, -0.024, hz * 0.094); headG.add(hLens);
+      var hRing = new THREE.Mesh(new THREE.TorusGeometry(0.051, 0.0105, 6, 20), mChrome);
+      hRing.rotation.y = Math.PI / 2; hRing.position.set(0.034, -0.024, hz * 0.094); headG.add(hRing);
+    }
+    var hGlow = new THREE.Sprite(new THREE.SpriteMaterial({ map: v52GlowTex(), color: 0xcdeeff, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false }));
+    hGlow.scale.set(0.62, 0.62, 1); hGlow.position.set(0.078, -0.012, 0); headG.add(hGlow);
+    /* 贯穿式细红灯带 + 两侧竖爪刹车灯 */
+    var tailG = new THREE.Group();
+    tailG.position.set(-0.996, 0.848, 0); tailG.rotation.z = 0.26; g.add(tailG);
+    var tBezel = new THREE.Mesh(new THREE.BoxGeometry(0.035, 0.092, 0.32), mBezel);
+    tBezel.position.set(-0.012, 0, 0); tailG.add(tBezel);
+    var tBar = new THREE.Mesh(new THREE.BoxGeometry(0.02, 0.036, 0.265), mTail);
+    tBar.position.set(-0.035, 0.012, 0); tailG.add(tBar);
+    var tFangL = new THREE.Mesh(new THREE.BoxGeometry(0.02, 0.046, 0.034), mTail);
+    tFangL.position.set(-0.034, -0.022, -0.136); tFangL.rotation.x = -0.24; tailG.add(tFangL);
+    var tFangR = new THREE.Mesh(new THREE.BoxGeometry(0.02, 0.046, 0.034), mTail);
+    tFangR.position.set(-0.034, -0.022, 0.136); tFangR.rotation.x = 0.24; tailG.add(tFangR);
     box(0.04, 0.04, 0.36, mNeon, -0.3, 0.3, 0.2);
     box(0.04, 0.04, 0.36, mNeon, -0.3, 0.3, -0.2);
     /* 骑手（仅驾驶时显示） */
@@ -7302,7 +7327,9 @@ function makeCheatVehicle(kind) {
     P = g;
     rider.visible = false;
     g.traverse(function (o) { if (o.isMesh) o.castShadow = true; });
-    return { grp: g, wheels: wheels, rider: rider };
+    headG.traverse(function (o) { if (o.isMesh) o.castShadow = false; });
+    tailG.traverse(function (o) { if (o.isMesh) o.castShadow = false; });
+    return { grp: g, wheels: wheels, rider: rider, tailMat: mTail, headMat: mLed, headGlow: hGlow };
   }
   /* v71：快艇 —— 收尖船艏的尖头滑行艇 + 粉白涂装 + 挡风玻璃 / 驾驶台 / 双舷外机 / 尾焰 / 尾流 + 驾驶员 */
   if (kind === 'boat') {
@@ -7678,6 +7705,7 @@ function spawnCheatVehicle(kind) {
   scene.add(g);
   var car = {
     grp: g, wheels: built.wheels, mats: null, x: px, z: pz, angle: a, speed: 0, mode: 'parked', isPolice: false,
+    tailMat: built.tailMat || null, headMat: built.headMat || null, headGlow: built.headGlow || null, brakeK: 0,
     colorIdx: 0, ai: null, baseSpeed: 0, wheelSpin: 0, kind: kind, alt: 0, altT: 0, roll: 0, cheat: true,
     rotor: built.rotor || null, tailRotor: built.tailRotor || null, flame: built.flame || null, turret: built.turret || null,
     rider: built.rider || null, wake: built.wake || null, lean: 0, mPitch: 0, boatRoll: 0, boatPitch: 0, wavePh: Math.random() * 6.283, cheatKind: kind,
@@ -16858,6 +16886,9 @@ function syncCars(dt) {
     }
     /* v50：尾灯随昼夜 / 雨雾调亮，踩刹车时明显增亮 */
     if (c.tailMat && !c.wreck) c.tailMat.emissiveIntensity = 0.80 + nightK * 1.55 + rainK * 0.20 + (c.brakeK || 0) * 2.4;
+    /* v76：摩托前灯光晕锚在双透镜灯腔中心，随昼夜 / 雨雾显隐 */
+    if (c.headGlow) { c.headGlow.material.opacity = c.wreck ? 0 : (0.05 + nightK * 0.42 + rainK * 0.10); c.headGlow.visible = !c.wreck; }
+    if (c.headMat) c.headMat.emissiveIntensity = c.wreck ? 0.15 : (1.5 + nightK * 2.3);
     /* v52：警灯改成经典“红双闪 → 蓝双闪”频闪（3.2Hz 一组），并同步点亮车顶加法光晕，夜里鸣笛追捕更醒目 */
     if (c.isPolice && c.mats) {
       if (c.wreck) {
@@ -19523,6 +19554,7 @@ function applySaveData(s) {
         var hpMax = baseVehicleHp(kindC, false);
         var veh = {
           grp: g2, wheels: built2.wheels, mats: null, x: cx2, z: cz2, angle: ca2, speed: +(s.car.speed || 0), mode: 'driven', isPolice: false,
+          tailMat: built2.tailMat || null, headMat: built2.headMat || null, headGlow: built2.headGlow || null, brakeK: 0,
           colorIdx: s.car.colorIdx | 0, ai: null, baseSpeed: 0, wheelSpin: 0, kind: kindC, alt: +(s.car.alt || 0), altT: +(s.car.altT || 0), roll: +(s.car.roll || 0), pitch: +(s.car.pitch || 0), cheat: true,
           rotor: built2.rotor || null, tailRotor: built2.tailRotor || null, flame: built2.flame || null, turret: built2.turret || null,
           rider: built2.rider || null, wake: built2.wake || null, lean: 0, mPitch: 0, boatRoll: 0, boatPitch: 0, wavePh: Math.random() * 6.283, cheatKind: kindC,
@@ -22578,7 +22610,7 @@ function v69GetStats() {
     }
   }
   return {
-    v: 75, seen: !!V69.seen, searching: !!V69.searching, lostT: +(V69.lostT || 0).toFixed(2),
+    v: 76, seen: !!V69.seen, searching: !!V69.searching, lostT: +(V69.lostT || 0).toFixed(2),
     lastSeen: [+(V69.lastSeenX || 0).toFixed(1), +(V69.lastSeenZ || 0).toFixed(1)],
     search: [+(V69.searchX || 0).toFixed(1), +(V69.searchZ || 0).toFixed(1)],
     roadblock: V69.roadblock ? { x: +V69.roadblock.x.toFixed(1), z: +V69.roadblock.z.toFixed(1), total: V69.roadblock.cars.length, alive: rbAlive, horizontal: !!V69.roadblock.horizontal } : null,
