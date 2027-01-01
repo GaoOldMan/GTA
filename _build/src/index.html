@@ -433,16 +433,43 @@ body.touch.vh-440 .wm-head { top: 5px; left: 6px; right: 6px; gap: 4px; }
 .pause-note { margin-top: 11px; font-size: 11.5px; line-height: 1.5; color: #9fb9c9; }
 .pause-note.ok { color: #8dffbf; }
 .pause-note.bad { color: #ff9aa8; }
-body.touch .pause-card { width: min(580px, calc(100% - 18px)); padding: 12px 14px 10px; }
+/* v71：三存档槽 + 设置（灵敏度 / 音量 / 色弱模式） */
+.pause-slots { display: flex; gap: 7px; margin-top: 9px; }
+.pz-slot { flex: 1 1 0; min-width: 0; padding: 7px 8px; border-radius: 10px; border: 1px solid rgba(125,242,255,.25); background: rgba(255,255,255,.05); color: #dff5ff; cursor: pointer; text-align: left; font-family: inherit; -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+.pz-slot b { display: block; font-size: 12px; font-weight: 900; letter-spacing: .5px; }
+.pz-slot small { display: block; margin-top: 2px; font-size: 10px; color: #8fb4c6; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pz-slot.on { border-color: #7df2ff; background: rgba(57,164,210,.3); box-shadow: 0 0 0 1px rgba(125,242,255,.4), 0 0 14px rgba(57,200,255,.2); }
+.pz-slot.on small { color: #d8fbff; }
+.pause-settings { margin-top: 12px; padding-top: 9px; border-top: 1px solid rgba(125,242,255,.18); }
+.ps-title { font-size: 12px; font-weight: 900; letter-spacing: 1px; color: #c8f6ff; }
+.ps-title span { font-size: 9px; letter-spacing: 2px; color: #7ad6ee; margin-left: 6px; }
+.ps-row { display: flex; align-items: center; gap: 10px; margin-top: 7px; font-size: 11.5px; color: #cfe6f2; }
+.ps-lab { flex: 0 0 auto; min-width: 118px; white-space: nowrap; }
+.ps-lab b { color: #ffe08a; font-weight: 800; margin-left: 4px; }
+.ps-row input[type=range] { flex: 1 1 auto; min-width: 80px; accent-color: #5fe0ff; height: 18px; }
+.ps-opts { display: flex; gap: 5px; flex-wrap: wrap; }
+.ps-opts button { padding: 5px 9px; border-radius: 8px; border: 1px solid rgba(255,255,255,.22); background: rgba(255,255,255,.06); color: #e6f7ff; font: 700 11px "Microsoft YaHei", Arial, sans-serif; cursor: pointer; -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+.ps-opts button.on { background: linear-gradient(180deg, rgba(46,196,228,.92), rgba(18,120,166,.95)); border-color: #aef4ff; color: #fff; }
+.ps-tip { margin-top: 6px; font-size: 10px; line-height: 1.45; color: #82a6b8; }
+body.touch .pause-card { width: min(580px, calc(100% - 18px)); padding: 12px 14px 10px; -webkit-overflow-scrolling: touch; }
 body.touch .pz-btn small { display: none; }
 body.touch .pause-note { font-size: 10px; margin-top: 7px; }
+body.touch .ps-row { margin-top: 5px; }
+body.touch .ps-lab { min-width: 104px; }
 body.vh-560 .pause-card { padding: 10px 13px 9px; width: min(540px, calc(100% - 16px)); }
 body.vh-560 .pause-title { font-size: 16px; }
 body.vh-560 .pause-sub { font-size: 11px; margin-top: 4px; }
 body.vh-560 .pause-saved { font-size: 10.5px; margin-top: 3px; }
+body.vh-560 .pause-slots { margin-top: 6px; gap: 5px; }
+body.vh-560 .pz-slot { padding: 4px 6px; }
+body.vh-560 .pz-slot b { font-size: 11px; }
+body.vh-560 .pz-slot small { font-size: 9px; }
 body.vh-560 .pause-btns { margin-top: 8px; gap: 7px; }
 body.vh-560 .pz-btn { padding: 8px 6px; font-size: 12px; border-radius: 9px; }
 body.vh-560 .pause-note { font-size: 9.5px; margin-top: 5px; }
+body.vh-560 .pause-settings { margin-top: 7px; padding-top: 6px; }
+body.vh-560 .ps-row { margin-top: 4px; font-size: 10.5px; }
+body.vh-560 .ps-tip { display: none; }
 #btnPause { background: rgba(72, 82, 148, .86); }
 </style>
 </head>
@@ -546,18 +573,30 @@ body.vh-560 .pause-note { font-size: 9.5px; margin-top: 5px; }
     </div>
   </div>
 
-  <!-- v65：暂停 & 存档浮层 -->
+  <!-- v65：暂停 & 存档浮层；v71：三存档槽 + 设置 + 色弱模式 -->
   <div id="pauseModal" aria-hidden="true">
     <div class="pause-card">
       <div class="pause-title">游戏已暂停<span>PAUSED</span></div>
       <div class="pause-sub" id="pauseSnapshot">当前状态</div>
-      <div class="pause-saved" id="pauseSaved">本机存档：暂无</div>
+      <div class="pause-slots" id="pauseSlots">
+        <button class="pz-slot on" type="button" data-slot="1"><b>存档槽 1</b><small>空</small></button>
+        <button class="pz-slot" type="button" data-slot="2"><b>存档槽 2</b><small>空</small></button>
+        <button class="pz-slot" type="button" data-slot="3"><b>存档槽 3</b><small>空</small></button>
+      </div>
+      <div class="pause-saved" id="pauseSaved">存档槽 1：暂无</div>
       <div class="pause-btns">
         <button class="pz-btn pz-main" id="pauseResume" type="button">继续游戏<small>Esc / O</small></button>
         <button class="pz-btn pz-save" id="pauseSave" type="button">保存进度<small>1</small></button>
         <button class="pz-btn pz-load" id="pauseLoad" type="button">读取进度<small>2</small></button>
       </div>
-      <div class="pause-note" id="pauseNote">游戏已暂停，所有动作 / 通缉 / 计时全部冻结 · 存档保存在本机浏览器里（换浏览器或清缓存会丢）· 电脑：Esc / O 继续 · 1 保存 · 2 读取</div>
+      <div class="pause-settings">
+        <div class="ps-title">设置<span>SETTINGS</span></div>
+        <div class="ps-row"><span class="ps-lab">视角灵敏度 <b id="setSensVal">1.00×</b></span><input id="setSens" type="range" min="0.4" max="2.2" step="0.05" value="1" aria-label="视角灵敏度"></div>
+        <div class="ps-row"><span class="ps-lab">主音量 <b id="setVolVal">100%</b></span><input id="setVol" type="range" min="0" max="1.5" step="0.05" value="1" aria-label="主音量"></div>
+        <div class="ps-row"><span class="ps-lab">色弱模式</span><div class="ps-opts" id="setCB"><button type="button" data-cb="off" class="on">关闭</button><button type="button" data-cb="rg">红绿色弱</button><button type="button" data-cb="by">蓝黄色弱</button></div></div>
+        <div class="ps-tip">红绿色弱：红色→暖橙、绿色→青蓝，红绿对比更明显；蓝黄色弱：蓝→洋红、黄→青绿。设置自动保存在本机，三种存档槽互不影响</div>
+      </div>
+      <div class="pause-note" id="pauseNote">游戏已暂停，所有动作 / 通缉 / 计时全部冻结 · 存档保存在本机浏览器里（换浏览器或清缓存会丢）· 电脑：Esc / O 继续 · 1 保存 · 2 读取 · Tab 切换存档槽</div>
     </div>
   </div>
 
@@ -570,7 +609,7 @@ body.vh-560 .pause-note { font-size: 9.5px; margin-top: 5px; }
     <div class="start-card">
       <div class="title-row"><div class="title-big">MINI GTA</div><div class="title-tag">3D</div></div>
       <div class="subtitle">霓虹黄昏 · 开放都市沙盒 · 全 3D 建模</div>
-      <div class="feat-row"><span>21×15 开放大地图</span><span>四座跨海悬索桥</span><span>海峡对岸四座同款新城</span><span>八大群系地形</span><span>全城建筑可进入</span><span>高楼电梯逐层上 · 可登天台</span><span>赛博朋克霓虹天桥</span><span>天台可跳楼 · 坠落扣血 1~99</span><span>警用直升机空降特警</span><span>梯田山体 + 霓虹吊脚楼 + 空中云轨</span><span>昼夜循环 · 夜间万家灯火</span><span>晴 / 雨 / 雷暴 / 雾 天气系统</span><span>天台可停飞机 / 直升机</span><span>坡屋顶 · 女儿墙 · 腰线</span><span>CS 风 AK / MP5 / M249 / USP</span><span>AWM 狙击枪 · 右键循环 2×/5.5×/收镜</span><span>第一 / 第三人称</span><span>CapsLock 按住蹲伏（松开起身）· 手机点按蹲</span><span>CS 式枪感</span><span>蝴蝶刀 · M9 刺刀 · 爪刀（2/3/4 连号）</span><span>全武器花式检视</span><span>CS 式爪刀指尖回旋 / M9 翻刀亮刃</span><span>第三人称精细枪模 + 切枪动画</span><span>夜晚人流车流自然减少</span><span>警察下车枪战</span><span>直升机 / 战机 / 坦克</span><span>无限弹药</span><span>无限金币</span><span>AWM 右键循环 2× / 5.5× 双倍镜</span><span>304 个个性路人 · 57 辆车（手机 212 / 39）</span><span>对岸新城同款楼群</span><span>手机横屏游玩</span><span>起伏丘陵 · 西郊盘山公路</span><span>圆滑弧面塔楼 · 切角楼体</span><span>商铺全挂招牌</span><span>全景地图缩放 · P</span><span>一键全屏 · L</span></div>
+      <div class="feat-row"><span>21×15 开放大地图</span><span>四座跨海悬索桥</span><span>海峡对岸四座同款新城</span><span>八大群系地形</span><span>全城建筑可进入</span><span>高楼电梯逐层上 · 可登天台</span><span>赛博朋克霓虹天桥</span><span>天台可跳楼 · 坠落扣血 1~99</span><span>警用直升机空降特警</span><span>梯田山体 + 霓虹吊脚楼 + 空中云轨</span><span>昼夜循环 · 夜间万家灯火</span><span>晴 / 雨 / 雷暴 / 雾 天气系统</span><span>天台可停飞机 / 直升机</span><span>坡屋顶 · 女儿墙 · 腰线</span><span>CS 风 AK / MP5 / M249 / USP</span><span>AWM 狙击枪 · 右键循环 2×/5.5×/收镜</span><span>第一 / 第三人称</span><span>CapsLock 按住蹲伏（松开起身）· 手机点按蹲</span><span>CS 式枪感</span><span>蝴蝶刀 · M9 刺刀 · 爪刀（2/3/4 连号）</span><span>全武器花式检视</span><span>CS 式爪刀指尖回旋 / M9 翻刀亮刃</span><span>第三人称精细枪模 + 切枪动画</span><span>夜晚人流车流自然减少</span><span>警察下车枪战</span><span>直升机 / 战机 / 坦克 / 霓虹摩托 / 快艇</span><span>8 节云轨编组 · 3 存档槽 · 色弱模式</span><span>无限弹药</span><span>无限金币</span><span>AWM 右键循环 2× / 5.5× 双倍镜</span><span>304 个个性路人 · 57 辆车（手机 212 / 39）</span><span>对岸新城同款楼群</span><span>手机横屏游玩</span><span>起伏丘陵 · 西郊盘山公路</span><span>圆滑弧面塔楼 · 切角楼体</span><span>商铺全挂招牌</span><span>全景地图缩放 · P</span><span>一键全屏 · L</span></div>
       <div class="controls">
         <div class="ctrl-col">
           <h4>步行 / 枪战</h4>
@@ -867,7 +906,7 @@ var SCENIC_ROAD_POINTS = [];
 var V38_RIBBON = true;
 var V38_RIM = { x0: -20, x1: WORLD_W + 20, z0: -20, z1: WORLD_H + 20, innerW: SP - RW, innerE: WORLD_W - (SP - RW), innerN: SP - RW, innerS: WORLD_H - (SP - RW) };
 var camExtraBlockers = [];   /* v42：额外镜头遮挡体（云轨站台/雨棚/站名牌等），由 buildRailStation 填充 */
-var V38_MONORAIL = { curve: null, len: 0, samples: [], cars: [], trainU: 0, y: 36.6, riding: false, speed: 18.5, cruise: 18.5, dwell: 0, nextStation: 0, dwellStation: -1, stations: [], capsules: [], ringMeshes: [], pulseMeshes: [], halos: [], pulseT: 0, ridePos: { x: 0, y: 0, z: 0, yaw: 0 } };
+var V38_MONORAIL = { curve: null, len: 0, samples: [], cars: [], carCount: 8, trainU: 0, y: 36.6, riding: false, speed: 18.5, cruise: 18.5, dwell: 0, nextStation: 0, dwellStation: -1, stations: [], capsules: [], ringMeshes: [], pulseMeshes: [], halos: [], pulseT: 0, ridePos: { x: 0, y: 0, z: 0, yaw: 0 } };
 /* v41 四座云端云轨站登车口：西岭 / 东岚 / 北岸 / 南湾（都在外圈大道靠山一侧，避开引道） */
 /* v67：登车口跟随加宽后的路缘（路内缘 +0.7m），经纬向坐标全部由 SP / RW 推出 */
 var V38_RAIL_GATES = [
@@ -4864,7 +4903,7 @@ function buildV38World() {
   var lpMesh = buildInstanced(unit, rimLampPoleMat, lampP, true, false); if (lpMesh) scene.add(lpMesh);
   var lbMesh = buildInstanced(new THREE.SphereGeometry(0.5, 8, 6), new THREE.MeshBasicMaterial({ color: 0xffffff, toneMapped: false }), lampB, false, false); if (lbMesh) scene.add(lbMesh);
 
-/* ---------- 5) 空中云轨 v41：环绕整座山城的霓虹流光云轨（6 节编组 · 4 座云端车站 · 可乘坐环城） ---------- */
+/* ---------- 5) 空中云轨 v41：环绕整座山城的霓虹流光云轨（6 节→v71 8 节编组 · 4 座云端车站 · 可乘坐环城） ---------- */
   var M = V38_MONORAIL;
   M.riding = false; M.speed = M.cruise; M.dwell = 0; M.nextStation = 0; M.dwellStation = -1;
   M.cars = []; M.stations = []; M.capsules = []; M.pulseT = 0; M.ridePos = { x: 0, y: 0, z: 0, yaw: 0 };
@@ -5148,8 +5187,9 @@ function buildV38World() {
     makeRingSet(listM, 0xff4fc8, 0.80);
   })();
 
-  /* 云轨列车 v42：6 节编组「流光号」——车身全幅霓虹彩绘 + 分段全景窗 + 全景玻璃天幕 + 分层流线子弹头 + 双环推进尾舱 */
-  var carCount = 6;
+  /* 云轨列车 v42：多节编组「流光号」——车身全幅霓虹彩绘 + 分段全景窗 + 全景玻璃天幕 + 分层流线子弹头 + 双环推进尾舱
+     v71：6 节扩编为 8 节（中间新增两节全景观光车厢），尾车编号随编组自动生成 */
+  var carCount = 8;
   var tBody = new THREE.MeshStandardMaterial({ color: 0x101d38, roughness: 0.24, metalness: 0.82 });
   var tBody2 = new THREE.MeshStandardMaterial({ color: 0xeaf3ff, roughness: 0.22, metalness: 0.65 });
   var tDark = new THREE.MeshStandardMaterial({ color: 0x091221, roughness: 0.28, metalness: 0.82 });
@@ -5371,7 +5411,7 @@ function buildV38World() {
         tb(0.12, 0.72, 1.36, tDark, 0, 3.12, -3.72);
         tb(0.06, 0.66, 0.12, tGold, 0, 3.14, -4.34);
         /* 尾舱顶部车号牌 */
-        var tailPlate = new THREE.Mesh(new THREE.PlaneGeometry(1.9, 0.46), new THREE.MeshBasicMaterial({ map: makeSignTexture('流光号 · 06', '云端观光尾舱', '#12061c', '#ffd34d'), toneMapped: false, side: THREE.DoubleSide }));
+        var tailPlate = new THREE.Mesh(new THREE.PlaneGeometry(1.9, 0.46), new THREE.MeshBasicMaterial({ map: makeSignTexture('流光号 · ' + ('0' + carCount), '云端观光尾舱', '#12061c', '#ffd34d'), toneMapped: false, side: THREE.DoubleSide }));
         tailPlate.position.set(0, 2.34, -4.455); tailPlate.rotation.y = Math.PI; g.add(tailPlate);
       }
     })(grp, i);
@@ -5496,7 +5536,7 @@ function updateV38Monorail(dt) {
   } else {
     M.trainU = (M.trainU + dt * (M.cruise || 18.5) / M.len) % 1;
   }
-  /* --- 6 节编组沿轨道摆位（头车 0 → 尾车 5），记录尾车观光舱位置供相机/玩家跟随 --- */
+  /* --- 多节编组沿轨道摆位（v71：8 节，头车 0 → 尾车 7），记录尾车观光舱位置供相机/玩家跟随 --- */
   var carGap = 10.9 / M.len;
   var tailX = M.ridePos.x, tailY = M.ridePos.y, tailZ = M.ridePos.z, tailYaw = M.ridePos.yaw;
   for (i = 0; i < M.cars.length; i++) {
@@ -7102,6 +7142,184 @@ function makeCheatVehicle(kind) {
     return m;
   }
 
+  /* v71：霓虹摩托 —— 跑车同款前进 +X 朝向，双轮 / 车架 / 排气 / 霓虹底灯 + 随车骑手 */
+  if (kind === 'motorcycle') {
+    var mBody = new THREE.MeshStandardMaterial({ color: 0xff2a6d, roughness: 0.26, metalness: 0.55 });
+    var mDark = new THREE.MeshStandardMaterial({ color: 0x12141c, roughness: 0.42, metalness: 0.62 });
+    var mChrome = new THREE.MeshStandardMaterial({ color: 0xcfd6e2, roughness: 0.2, metalness: 0.9 });
+    var mTire = new THREE.MeshStandardMaterial({ color: 0x08090c, roughness: 0.92, metalness: 0.04 });
+    var mLed = new THREE.MeshStandardMaterial({ color: 0xe8f8ff, emissive: 0xcfefff, emissiveIntensity: 2.8, roughness: 0.3 });
+    var mTail = new THREE.MeshStandardMaterial({ color: 0xff2a4a, emissive: 0xff1436, emissiveIntensity: 2.4, roughness: 0.35 });
+    var mNeon = new THREE.MeshBasicMaterial({ color: 0x39e8ff, toneMapped: false });
+    function v71MotoWheel(wx) {
+      var wg = new THREE.Group();
+      var tire = new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.34, 0.14, 16), mTire);
+      tire.rotation.x = Math.PI / 2; tire.castShadow = true; wg.add(tire);
+      var rim = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.2, 0.16, 12), mChrome);
+      rim.rotation.x = Math.PI / 2; wg.add(rim);
+      var hub = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 0.19, 10), mBody);
+      hub.rotation.x = Math.PI / 2; wg.add(hub);
+      wg.position.set(wx, 0.34, 0);
+      g.add(wg); wheels.push(wg); return wg;
+    }
+    v71MotoWheel(0.96); v71MotoWheel(-0.86);
+    /* 发动机 / 油箱 / 前整流罩 / 坐垫 / 尾罩 */
+    box(0.78, 0.4, 0.34, mDark, -0.04, 0.56, 0);
+    box(0.52, 0.3, 0.42, mChrome, -0.04, 0.52, 0);
+    sph(0.42, mBody, 0.16, 0.88, 0, 1.2, 0.62, 0.56);
+    box(0.56, 0.36, 0.5, mBody, 0.64, 0.94, 0, 0, 0, -0.46);
+    box(0.5, 0.08, 0.2, mBody, 0.96, 0.71, 0, 0, 0, -0.12);
+    box(0.72, 0.12, 0.32, mDark, -0.44, 0.94, 0);
+    box(0.4, 0.22, 0.34, mBody, -0.8, 0.9, 0, 0, 0, 0.26);
+    /* 前叉 / 车把 / 后视镜 / 排气 / 后摇臂 */
+    cyl(0.035, 0.035, 0.95, 8, mChrome, 0.84, 0.7, 0.14, 0, 0, 0.35);
+    cyl(0.035, 0.035, 0.95, 8, mChrome, 0.84, 0.7, -0.14, 0, 0, 0.35);
+    cyl(0.03, 0.03, 0.74, 8, mChrome, 0.58, 1.08, 0, Math.PI / 2, 0, 0);
+    box(0.1, 0.05, 0.16, mDark, 0.56, 1.1, 0.35);
+    box(0.1, 0.05, 0.16, mDark, 0.56, 1.1, -0.35);
+    cyl(0.04, 0.04, 0.64, 8, mChrome, -0.54, 0.42, 0.17, 0, 0, Math.PI / 2);
+    cyl(0.04, 0.04, 0.64, 8, mChrome, -0.54, 0.42, -0.17, 0, 0, Math.PI / 2);
+    cyl(0.07, 0.095, 0.86, 10, mChrome, -0.46, 0.4, 0.25, 0, 0, Math.PI / 2 + 0.14);
+    cyl(0.12, 0.14, 0.5, 10, mDark, -0.94, 0.45, 0.28, 0, 0, Math.PI / 2 + 0.14);
+    /* 头灯 / 尾灯 / 底部霓虹 */
+    sph(0.15, mLed, 0.9, 0.93, 0, 1.0, 0.85, 0.9);
+    box(0.06, 0.09, 0.18, mTail, -1.0, 0.86, 0);
+    box(0.04, 0.04, 0.36, mNeon, -0.3, 0.3, 0.2);
+    box(0.04, 0.04, 0.36, mNeon, -0.3, 0.3, -0.2);
+    /* 骑手（仅驾驶时显示） */
+    var rider = new THREE.Group();
+    g.add(rider);
+    P = rider;
+    sph(0.2, mDark, 0.24, 1.69, 0, 1.0, 1.04, 0.94);
+    sph(0.15, glassM, 0.37, 1.69, 0, 0.45, 0.55, 0.86);
+    box(0.34, 0.58, 0.4, mBody, -0.02, 1.29, 0, 0, 0, -0.44);
+    box(0.17, 0.52, 0.17, mDark, -0.3, 0.99, 0.19, 0, 0, 0.58);
+    box(0.17, 0.52, 0.17, mDark, -0.3, 0.99, -0.19, 0, 0, 0.58);
+    box(0.16, 0.44, 0.15, mDark, -0.16, 0.63, 0.21, 0, 0, -0.2);
+    box(0.16, 0.44, 0.15, mDark, -0.16, 0.63, -0.21, 0, 0, -0.2);
+    cyl(0.075, 0.065, 0.72, 8, mBody, 0.29, 1.3, 0.28, 0, 0, 0.86);
+    cyl(0.075, 0.065, 0.72, 8, mBody, 0.29, 1.3, -0.28, 0, 0, 0.86);
+    P = g;
+    rider.visible = false;
+    g.traverse(function (o) { if (o.isMesh) o.castShadow = true; });
+    return { grp: g, wheels: wheels, rider: rider };
+  }
+  /* v71：快艇 —— 收尖船艏的尖头滑行艇 + 粉白涂装 + 挡风玻璃 / 驾驶台 / 双舷外机 / 尾焰 / 尾流 + 驾驶员 */
+  if (kind === 'boat') {
+    var bWhite = new THREE.MeshStandardMaterial({ color: 0xf2f7ff, roughness: 0.22, metalness: 0.38 });
+    var bBody = new THREE.MeshStandardMaterial({ color: 0xff2672, roughness: 0.26, metalness: 0.5 });
+    var bDark = new THREE.MeshStandardMaterial({ color: 0x121826, roughness: 0.5, metalness: 0.45 });
+    var bGlass = new THREE.MeshStandardMaterial({ color: 0x0b2238, roughness: 0.08, metalness: 0.75, transparent: true, opacity: 0.72, emissive: 0x1b6f9e, emissiveIntensity: 0.6 });
+    var bChrome = new THREE.MeshStandardMaterial({ color: 0xd8e0ec, roughness: 0.16, metalness: 0.92 });
+    var bLed = new THREE.MeshStandardMaterial({ color: 0xe8f8ff, emissive: 0xcfefff, emissiveIntensity: 2.6, roughness: 0.3 });
+    var bTail = new THREE.MeshStandardMaterial({ color: 0xff2a4a, emissive: 0xff1436, emissiveIntensity: 2.2, roughness: 0.35 });
+    var bNeon = new THREE.MeshBasicMaterial({ color: 0x39e8ff, toneMapped: false });
+    var bNeonP = new THREE.MeshBasicMaterial({ color: 0xff4fa3, toneMapped: false });
+    /* 侧面轮廓：低矮深 V 船底 + 上扬尖船艏 */
+    var hp = [[-3.0, 0.42], [-2.74, 0.15], [-1.5, 0.055], [0.4, 0.055], [1.8, 0.15], [2.62, 0.4], [3.32, 0.74], [2.6, 0.9], [1.55, 0.74], [-1.9, 0.7], [-3.0, 0.62]];
+    var hullShape = new THREE.Shape();
+    hullShape.moveTo(hp[0][0], hp[0][1]);
+    for (var hi = 1; hi < hp.length; hi++) hullShape.lineTo(hp[hi][0], hp[hi][1]);
+    hullShape.closePath();
+    var hullGeo = new THREE.ExtrudeGeometry(hullShape, { depth: 1.56, bevelEnabled: true, bevelThickness: 0.08, bevelSize: 0.055, bevelSegments: 2 });
+    hullGeo.translate(0, 0, -0.78 - 0.08);
+    /* 沿船长收窄宽度：船艏收到 8%，船尾收 84%，形成真正尖头快艇的俯视轮廓 */
+    (function () {
+      var xs = [-3.08, -2.3, -1.2, 0.5, 1.5, 2.2, 2.8, 3.32, 3.4], fs = [0.83, 0.96, 1.0, 1.0, 0.92, 0.72, 0.46, 0.09, 0.05];
+      function wf(x) {
+        if (x <= xs[0]) return fs[0];
+        for (var i = 0; i < xs.length - 1; i++) if (x <= xs[i + 1]) return fs[i] + (fs[i + 1] - fs[i]) * ((x - xs[i]) / (xs[i + 1] - xs[i]));
+        return fs[fs.length - 1];
+      }
+      var pa = hullGeo.attributes.position;
+      for (var vi = 0; vi < pa.count; vi++) pa.setZ(vi, pa.getZ(vi) * wf(pa.getX(vi)));
+      pa.needsUpdate = true; hullGeo.computeVertexNormals();
+    })();
+    var hullMesh = new THREE.Mesh(hullGeo, bWhite);
+    hullMesh.castShadow = true; g.add(hullMesh);
+    /* 船艏 / 甲板：粉色前甲板分层收尖、深色驾驶舱地板、白色尾甲板 */
+    box(1.55, 0.1, 1.24, bBody, 1.46, 0.78, 0);
+    box(0.9, 0.09, 0.86, bBody, 2.24, 0.84, 0);
+    box(0.58, 0.085, 0.44, bBody, 2.82, 0.875, 0);
+    box(0.055, 0.035, 0.5, bNeon, 2.62, 0.905, 0);
+    box(3.02, 0.07, 1.38, bDark, -0.5, 0.74, 0);
+    box(1.0, 0.09, 1.14, bWhite, -2.25, 0.69, 0);
+    /* 两舷粉色腰线 + 霓虹灯带 */
+    box(2.85, 0.09, 0.1, bBody, -0.5, 0.74, 0.84);
+    box(2.85, 0.09, 0.1, bBody, -0.5, 0.74, -0.84);
+    box(2.55, 0.05, 0.045, bNeon, -0.92, 0.55, 0.876);
+    box(2.55, 0.05, 0.045, bNeonP, -0.92, 0.55, -0.876);
+    /* 挡风玻璃 + 镀铬窗框 / 中柱 */
+    box(0.07, 0.64, 1.38, bGlass, 1.04, 1.11, 0, 0, 0, -0.56);
+    box(0.075, 0.075, 1.5, bChrome, 1.215, 1.385, 0);
+    box(0.075, 0.67, 0.075, bChrome, 1.04, 1.11, 0.73, 0, 0, -0.56);
+    box(0.075, 0.67, 0.075, bChrome, 1.04, 1.11, -0.73, 0, 0, -0.56);
+    box(0.055, 0.065, 1.5, bChrome, 1.04, 0.8, 0);
+    box(0.05, 0.6, 0.045, bChrome, 1.04, 1.11, 0, 0, 0, -0.56);
+    /* 仪表台 + 方向盘 */
+    box(0.52, 0.27, 1.12, bDark, 0.42, 0.91, 0);
+    box(0.2, 0.055, 0.96, bChrome, 0.25, 1.06, 0);
+    var bWheel = new THREE.Mesh(new THREE.TorusGeometry(0.17, 0.032, 8, 18), bChrome);
+    bWheel.position.set(0.23, 1.15, 0.42); bWheel.rotation.y = Math.PI / 2; bWheel.castShadow = true; g.add(bWheel);
+    /* 双桶形座椅：粉色座垫 + 深色靠背 + 粉色头枕 */
+    var seatZ = [0.42, -0.42];
+    for (var si = 0; si < 2; si++) {
+      var sz = seatZ[si];
+      box(0.58, 0.15, 0.46, bDark, -0.32, 0.86, sz);
+      box(0.3, 0.05, 0.34, bBody, -0.26, 0.95, sz);
+      box(0.2, 0.64, 0.46, bDark, -0.7, 1.13, sz, 0, 0, 0.17);
+      box(0.13, 0.25, 0.32, bBody, -0.78, 1.44, sz);
+    }
+    /* 船头航行灯 / 船尾灯 */
+    sph(0.095, bLed, 2.95, 0.93, 0.3);
+    sph(0.095, bLed, 2.95, 0.93, -0.3);
+    box(0.06, 0.1, 0.8, bTail, -2.99, 0.62, 0);
+    /* 双舷外机：尾板 + 黑色机罩 + 粉色整流罩 + 镀铬传动轴 + 防水板 */
+    box(0.42, 0.2, 1.28, bDark, -2.78, 0.62, 0);
+    var engZ = [0.55, -0.55];
+    for (var ei = 0; ei < 2; ei++) {
+      var ez = engZ[ei];
+      box(0.6, 0.46, 0.4, bDark, -3.04, 0.8, ez);
+      sph(0.25, bDark, -3.04, 1.02, ez, 1.15, 0.78, 0.82);
+      box(0.34, 0.16, 0.42, bBody, -3.14, 1.09, ez);
+      box(0.15, 0.56, 0.15, bChrome, -3.12, 0.39, ez);
+      box(0.12, 0.24, 0.3, bDark, -3.1, 0.13, ez);
+      box(0.42, 0.04, 0.34, bChrome, -3.1, 0.06, ez);
+    }
+    /* 全速时的引擎尾焰 */
+    var flameMat = new THREE.MeshBasicMaterial({ color: 0x8fe6ff, transparent: true, opacity: 0.82, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false });
+    var flameG = new THREE.Group();
+    var flameGeo = new THREE.ConeGeometry(0.18, 1.3, 8, 1, true);
+    var fl1 = new THREE.Mesh(flameGeo, flameMat); fl1.rotation.z = Math.PI / 2; fl1.position.set(-3.98, 0.38, 0.55); flameG.add(fl1);
+    var fl2 = new THREE.Mesh(flameGeo, flameMat); fl2.rotation.z = Math.PI / 2; fl2.position.set(-3.98, 0.38, -0.55); flameG.add(fl2);
+    flameG.visible = false; g.add(flameG);
+    /* 船尾尾流（三角形，随速度变长变亮） */
+    var wakeGeo = new THREE.ConeGeometry(1.3, 5.2, 12, 1, true);
+    wakeGeo.rotateZ(-Math.PI / 2);
+    wakeGeo.scale(1, 0.05, 1);
+    var wakeMat = new THREE.MeshBasicMaterial({ color: 0xa8ecff, transparent: true, opacity: 0.2, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, toneMapped: false });
+    var wake = new THREE.Mesh(wakeGeo, wakeMat);
+    wake.position.set(-5.55, 0.19, 0); wake.visible = false; g.add(wake);
+    /* 驾驶员（仅驾驶时显示）：坐姿、手握方向盘 */
+    var rider = new THREE.Group();
+    g.add(rider);
+    P = rider;
+    box(0.54, 0.17, 0.19, bDark, -0.12, 0.99, 0.42);
+    box(0.17, 0.42, 0.17, bDark, 0.06, 0.82, 0.42);
+    box(0.26, 0.1, 0.2, bDark, 0.15, 0.73, 0.42);
+    box(0.36, 0.56, 0.42, bBody, -0.5, 1.42, 0.42, 0, 0, 0.2);
+    box(0.38, 0.09, 0.44, bDark, -0.46, 1.6, 0.42, 0, 0, 0.2);
+    box(0.62, 0.14, 0.14, bBody, -0.13, 1.35, 0.2, 0, 0, -0.52);
+    box(0.62, 0.14, 0.14, bBody, -0.13, 1.35, 0.64, 0, 0, -0.52);
+    box(0.15, 0.12, 0.14, bDark, 0.17, 1.17, 0.24);
+    box(0.15, 0.12, 0.14, bDark, 0.17, 1.17, 0.6);
+    sph(0.2, bDark, -0.56, 1.83, 0.42, 1.0, 1.06, 0.96);
+    sph(0.145, bGlass, -0.43, 1.83, 0.42, 0.5, 0.55, 0.86);
+    P = g;
+    rider.visible = false;
+    g.traverse(function (o) { if (o.isMesh) o.castShadow = true; });
+    return { grp: g, wheels: [], flame: flameG, wake: wake, rider: rider };
+  }
   if (kind === 'supercar') {
     return createSupercarMesh();
   }
@@ -7256,6 +7474,70 @@ function spawnAircraftOnRoof(kind) {
   return car;
 }
 
+/* v71：快艇水面判定 / 找最近开阔海面 / 下船找最近岸滩 */
+function v71BoatPointOk(x, z) { return waterLevelRaw(x, z) === -0.55; }
+function v71BoatBaseY(x, z) { var w = waterLevelRaw(x, z); return (w === null ? -0.55 : w) - 0.12; }
+function v71BoatWaterOk(x, z, angle) {
+  var f = Math.cos(angle), fz = Math.sin(angle), rx = -fz, rz = f;
+  if (!v71BoatPointOk(x, z)) return false;
+  if (!v71BoatPointOk(x + f * 3.25, z + fz * 3.25)) return false;
+  if (!v71BoatPointOk(x - f * 3.0, z - fz * 3.0)) return false;
+  if (!v71BoatPointOk(x + rx * 1.25, z + rz * 1.25)) return false;
+  if (!v71BoatPointOk(x - rx * 1.25, z - rz * 1.25)) return false;
+  if (!v71BoatPointOk(x + f * 2.4 + rx * 1.0, z + fz * 2.4 + rz * 1.0)) return false;
+  if (!v71BoatPointOk(x + f * 2.4 - rx * 1.0, z + fz * 2.4 - rz * 1.0)) return false;
+  return true;
+}
+/* 船头方向能一路开阔航行的距离（船体两侧 1.1m 也算，避免刚召唤就顶到桥墩/岸壁） */
+function v71BoatClearAhead(x, z, a, maxD) {
+  var f = Math.cos(a), fz = Math.sin(a), rx = -fz, rz = f;
+  for (var d = 7; d <= maxD; d += 4) {
+    var cx = x + f * d, cz = z + fz * d;
+    if (!v71BoatPointOk(cx, cz) || !v71BoatPointOk(cx + rx * 1.15, cz + rz * 1.15) || !v71BoatPointOk(cx - rx * 1.15, cz - rz * 1.15)) return d - 4;
+  }
+  return maxD;
+}
+function v71FindBoatSpot(px, pz) {
+  var cx = WORLD_W / 2, cz = WORLD_H / 2;
+  for (var r = 4; r <= 190; r += 3.5) {
+    var n = Math.max(16, Math.round(r * 1.1));
+    var best = null, bestSc = -1e9;
+    for (var i = 0; i < n; i++) {
+      var th = i / n * Math.PI * 2;
+      var x = px + Math.cos(th) * r, z = pz + Math.sin(th) * r;
+      if (!v71BoatPointOk(x, z)) continue;
+      var base = Math.atan2(z - cz, x - cx);
+      /* v71 修正：在朝外方向 ±180° 内多试几个航向，选一条至少 30m 净空（可一路开 90m）的航线；桥墩/岸壁挡住的朝外方向直接淘汰 */
+      for (var di = 0; di < 17; di++) {
+        var off = di === 0 ? 0 : ((di % 2 ? 1 : -1) * Math.ceil(di / 2) * 0.37);
+        var a = base + off;
+        if (!v71BoatWaterOk(x, z, a)) continue;
+        var cl = v71BoatClearAhead(x, z, a, 90);
+        if (cl < 30) continue;
+        var sc = cl - Math.abs(off) * 4.2;
+        if (sc > bestSc) { bestSc = sc; best = { x: x, z: z, angle: a, dist: r, clear: cl }; }
+      }
+    }
+    if (best) return best;
+  }
+  return null;
+}
+function v71FindShoreNear(x, z, maxR) {
+  for (var r = 1.8; r <= maxR; r += 1.3) {
+    var n = Math.max(16, Math.round(r * 7));
+    for (var i = 0; i < n; i++) {
+      var th = i / n * Math.PI * 2;
+      var tx = x + Math.cos(th) * r, tz = z + Math.sin(th) * r;
+      if (waterLevelRaw(tx, tz) !== null) continue;
+      if (bridgeAt(tx, tz)) continue;
+      if (cityGround(tx, tz) > 1.2) continue;
+      if (hitsSolid(tx, tz, 0.55)) continue;
+      return { x: tx, z: tz };
+    }
+  }
+  return null;
+}
+
 function spawnCheatVehicle(kind) {
   if (!state.started || state.dead) return null;
   if (state.ridingRail) { flashMsg('云轨乘坐中不能召唤载具 · 先下车（E / 点「下车」）'); return null; }
@@ -7263,7 +7545,7 @@ function spawnCheatVehicle(kind) {
   if (state.loc === 'interior') { flashMsg('先走出室内再召唤载具'); return null; }
   if (state.roof) {
     if (kind === 'heli' || kind === 'plane') return spawnAircraftOnRoof(kind);
-    flashMsg('天台上只能停飞机 / 直升机，汽车请下楼再召唤'); return null;
+    flashMsg('天台上只能停飞机 / 直升机，汽车 / 摩托 / 快艇请下楼再召唤'); return null;
   }
   /* 同一种类只留一辆不在开的（旧的回收，避免满街都是） */
   for (var i = cars.length - 1; i >= 0; i--) {
@@ -7273,15 +7555,22 @@ function spawnCheatVehicle(kind) {
   var a = cam.yaw;
   var fx = Math.cos(a), fz = Math.sin(a);
   var rx = -fz, rz = fx;
-  var big = (kind === 'plane' || kind === 'heli' || kind === 'tank') ? 3.0 : 2.2;
+  var big = (kind === 'plane' || kind === 'heli' || kind === 'tank') ? 3.0 : (kind === 'motorcycle' ? 1.45 : 2.2);
   var spots = [[fx * 8.5, fz * 8.5], [rx * 8.5, rz * 8.5], [-rx * 8.5, -rz * 8.5], [-fx * 9, -fz * 9], [fx * 13 + rx * 5, fz * 13 + rz * 5], [fx * 13 - rx * 5, fz * 13 - rz * 5]];
   var px = player.x + fx * 8.5, pz = player.z + fz * 8.5;
   var placed = false;
-  for (i = 0; i < spots.length; i++) {
-    var tx = player.x + spots[i][0], tz = player.z + spots[i][1];
-    if (!hitsSolid(tx, tz, big) && waterLevelRaw(tx, tz) === null) { px = tx; pz = tz; placed = true; break; }
+  var boatInfo = null;
+  if (kind === 'boat') {
+    boatInfo = v71FindBoatSpot(player.x, player.z);
+    if (!boatInfo) { flashMsg('附近 190m 内没有足够开阔的海面 —— 走到海边 / 跨海大桥旁再按 C 召唤快艇'); return null; }
+    a = boatInfo.angle; px = boatInfo.x; pz = boatInfo.z; placed = true;
+  } else {
+    for (i = 0; i < spots.length; i++) {
+      var tx = player.x + spots[i][0], tz = player.z + spots[i][1];
+      if (!hitsSolid(tx, tz, big) && waterLevelRaw(tx, tz) === null && !bridgeAt(tx, tz)) { px = tx; pz = tz; placed = true; break; }
+    }
+    if (!placed) { flashMsg('周围太挤，往开阔处走两步再召唤'); return null; }
   }
-  if (!placed) { flashMsg('周围太挤，往开阔处走两步再召唤'); return null; }
   var built = makeCheatVehicle(kind);
   var g = built.grp;
   g.position.set(px, 0, pz);
@@ -7290,18 +7579,24 @@ function spawnCheatVehicle(kind) {
   var car = {
     grp: g, wheels: built.wheels, mats: null, x: px, z: pz, angle: a, speed: 0, mode: 'parked', isPolice: false,
     colorIdx: 0, ai: null, baseSpeed: 0, wheelSpin: 0, kind: kind, alt: 0, altT: 0, roll: 0, cheat: true,
-    rotor: built.rotor || null, tailRotor: built.tailRotor || null, flame: built.flame || null, turret: built.turret || null, cheatKind: kind,
+    rotor: built.rotor || null, tailRotor: built.tailRotor || null, flame: built.flame || null, turret: built.turret || null,
+    rider: built.rider || null, wake: built.wake || null, lean: 0, mPitch: 0, boatRoll: 0, boatPitch: 0, wavePh: Math.random() * 6.283, cheatKind: kind,
     maxHp: baseVehicleHp(kind, false), hp: baseVehicleHp(kind, false), wreck: false, burnT: 0, wreckT: 0, fxT: 0
   };
+  if (kind === 'boat') car.baseY = v71BoatBaseY(px, pz);
   cars.push(car);
   var tips = {
     heli: '直升机已送达！走近按 E 登机 · W/S 前进后退 · A/D 转向 · 空格 上升 · Shift 下降（手机：按住右下「上升」爬升，按住「下降」降落，可飞 200m 高）· 飞到天台/街面低空按 E 停机 · 在天台上按 H 可把直升机直接停到天台',
     plane: '飞机已送达！走近按 E 登机 · 自动滑跑起飞 · W 加速 · A/D 转向 · 空格 拉升 · Shift 下降（手机：按住右下「拉升」爬升，按住「下降」俯冲，最高 280m）· 降到天台或街面低空按 E 停下 · 在天台上按 J 可把飞机直接停到天台',
     tank: '坦克已送达！走近按 E 登车 · W/S 行驶 · A/D 转向 · 左键 开炮 · E 下车',
-    supercar: '超跑已送达！走近按 E 上车兜风'
+    supercar: '超跑已送达！走近按 E 上车兜风',
+    motorcycle: '霓虹摩托已送达！走近按 E 骑上 · W 加速 · A/D 压弯转向 · S 刹车 · 极速约 119km/h，小巷也能钻',
+    boat: '快艇已下水！走近按 E 登艇 · W 油门 · A/D 转向 · S 减速/倒船 · 只能在海面行驶 · E 下船会就近送到岸边'
   };
   blip(520, 1040, 0.16, 'sine', 0.16);
-  flashMsg(tips[kind] || '载具已送达！走近按 E 上车');
+  var tipMsg = tips[kind] || '载具已送达！走近按 E 上车';
+  if (kind === 'boat' && boatInfo && boatInfo.dist > 24) tipMsg = '最近的快艇泊位在约 ' + Math.round(boatInfo.dist) + 'm 外的海面（朝提示方向走）· ' + tipMsg;
+  flashMsg(tipMsg);
   return car;
 }
 
@@ -7334,6 +7629,8 @@ function baseVehicleHp(kind, isPolice) {
   if (kind === 'heli') return 380;
   if (kind === 'plane') return 420;
   if (kind === 'supercar') return 260;
+  if (kind === 'motorcycle') return 110;
+  if (kind === 'boat') return 180;
   return isPolice ? 360 : 240;
 }
 function ensureVeh(c) {
@@ -7387,9 +7684,15 @@ function forceExitVehicle(car) {
     [-Math.cos(car.angle) * 4.2, -Math.sin(car.angle) * 4.2], [Math.cos(car.angle) * 4.2, Math.sin(car.angle) * 4.2]
   ];
   var px = car.x, pz = car.z;
-  for (var i = 0; i < spots.length; i++) {
-    var tx = car.x + spots[i][0], tz = car.z + spots[i][1];
-    if (!hitsSolid(tx, tz, 0.5)) { px = tx; pz = tz; break; }
+  if (!isAir && car.kind === 'boat') {
+    var shB = v71FindShoreNear(car.x, car.z, 14);
+    if (shB) { px = shB.x; pz = shB.z; }
+    car.alt = 0; if (car.flame) car.flame.visible = false; if (car.wake) car.wake.visible = false;
+  } else {
+    for (var i = 0; i < spots.length; i++) {
+      var tx = car.x + spots[i][0], tz = car.z + spots[i][1];
+      if (!hitsSolid(tx, tz, 0.5)) { px = tx; pz = tz; break; }
+    }
   }
   car.mode = 'wreck'; car.speed = 0;
   player.car = null; player.onFoot = true;
@@ -9991,6 +10294,8 @@ function updateAICar(car, dt, chase) {
 function updateDrivenCar(car, dt) {
   if (car.kind === 'heli') { updateDrivenHeli(car, dt); return; }
   if (car.kind === 'plane') { updateDrivenPlane(car, dt); return; }
+  if (car.kind === 'motorcycle') { updateDrivenMoto(car, dt); return; }
+  if (car.kind === 'boat') { updateDrivenBoat(car, dt); return; }
   var isTank = car.kind === 'tank';
   var accelF = isTank ? 9 : 16, brakeF = isTank ? 16 : 28, maxF = isTank ? 10 : 25, maxR = isTank ? -5 : -9, steerM = isTank ? 1.5 : 2.1;
   var tst = touchMove.x > 0.22 ? 1 : (touchMove.x < -0.22 ? -1 : 0);
@@ -10045,6 +10350,143 @@ function updateDrivenCar(car, dt) {
   }
   car.wheelSpin += car.speed * dt / 0.37;
 
+  player.x = car.x;
+  player.z = car.z;
+  player.yaw = car.angle;
+}
+
+/* v71：霓虹摩托 —— 提速更快、转向更灵活、车身窄好钻巷，过弯自动压弯 */
+function updateDrivenMoto(car, dt) {
+  var tst = touchMove.x > 0.22 ? 1 : (touchMove.x < -0.22 ? -1 : 0);
+  var acc = keys['KeyW'] || keys['ArrowUp'] || touchMove.y > 0.28;
+  var brk = keys['KeyS'] || keys['ArrowDown'] || touchMove.y < -0.28;
+  var left = keys['KeyA'] || keys['ArrowLeft'] || tst < 0;
+  var right = keys['KeyD'] || keys['ArrowRight'] || tst > 0;
+  var accelF = 25, brakeF = 34, maxF = 33, maxR = -8, steerM = 2.75;
+  car.v68PrevSpeed = car.speed;
+  car.v68Throttle = acc ? 1 : 0;
+  car.v68Brake = brk ? 1 : 0;
+  if (acc) car.speed += accelF * dt * (1 - Math.max(0, car.speed) / maxF * 0.45);
+  if (brk) {
+    if (car.speed > 0.6) car.speed -= brakeF * dt;
+    else car.speed -= 9 * dt;
+  }
+  car.brakeK = (brk && Math.abs(car.speed) > 0.2) ? 1 : 0;
+  if (!acc && !brk) car.speed *= Math.pow(0.4, dt);
+  if (car.speed > maxF) car.speed = maxF;
+  if (car.speed < maxR) car.speed = maxR;
+  if (!acc && !brk && Math.abs(car.speed) < 0.05) car.speed = 0;
+  car.v68Accel = (car.speed - (car.v68PrevSpeed || 0)) / Math.max(dt, 0.0001);
+  var steer = (right ? 1 : 0) - (left ? 1 : 0);
+  car.v68Steer = steer;
+  if (steer !== 0 && Math.abs(car.speed) > 0.35) {
+    var rate = steerM * clamp(Math.abs(car.speed) / 8.0, 0.3, 1.0) * (car.speed >= 0 ? 1 : -1);
+    car.angle += steer * rate * dt;
+  }
+  var f = Math.cos(car.angle), fz = Math.sin(car.angle);
+  var nx = car.x + f * car.speed * dt, nz = car.z + fz * car.speed * dt;
+  var c1x = nx + f * 0.95, c1z = nz + fz * 0.95;
+  var c2x = nx - f * 0.95, c2z = nz - fz * 0.95;
+  var cNextWater = waterLevelRaw(nx, nz) !== null;
+  if (cNextWater || hitsSolid(c1x, c1z, 0.55) || hitsSolid(c2x, c2z, 0.55)) {
+    var impactSpd = Math.abs(car.speed);
+    if (impactSpd > 5) {
+      var wdmg = Math.round(impactSpd * 1.0);
+      damageVehicle(car, wdmg);
+      if (impactSpd > 9 && state.hitCd <= 0) {
+        state.hitCd = 0.8;
+        hurtPlayer(5);
+        blip(120, 40, 0.2, 'sawtooth', 0.24);
+        if (state.hp <= 0) { die(); return; }
+      }
+      if (car.burnT <= 0 && car.hp > 0) flashMsg((cNextWater ? '前面是海，摩托冲不过去！车辆耐久 -' : '撞墙了！车辆耐久 -') + wdmg + ' · 剩 ' + Math.max(0, Math.round(car.hp / car.maxHp * 100)) + '%');
+    }
+    car.speed *= -0.2;
+  } else {
+    car.x = nx;
+    car.z = nz;
+  }
+  car.wheelSpin += car.speed * dt / 0.34;
+  var leanT = steer * clamp(Math.abs(car.speed) / 24, 0, 1) * 0.46 * (car.speed >= 0 ? 1 : -1);
+  car.lean = (car.lean || 0) + (leanT - (car.lean || 0)) * Math.min(1, 8 * dt);
+  var pitchT = clamp(car.v68Accel * 0.004, -0.05, 0.06);
+  car.mPitch = (car.mPitch || 0) + (pitchT - (car.mPitch || 0)) * Math.min(1, 6 * dt);
+  player.x = car.x;
+  player.z = car.z;
+  player.yaw = car.angle;
+}
+
+/* v71：快艇 —— 只在海面（-0.55）行驶，船头/船尾任何一点触岸即反弹并掉耐久 */
+function updateDrivenBoat(car, dt) {
+  var tst = touchMove.x > 0.22 ? 1 : (touchMove.x < -0.22 ? -1 : 0);
+  var acc = keys['KeyW'] || keys['ArrowUp'] || touchMove.y > 0.28;
+  var brk = keys['KeyS'] || keys['ArrowDown'] || touchMove.y < -0.28;
+  var left = keys['KeyA'] || keys['ArrowLeft'] || tst < 0;
+  var right = keys['KeyD'] || keys['ArrowRight'] || tst > 0;
+  /* v71 修正：环岛海峡只有 26m 宽 —— 快艇极速 23m/s（约 83km/h），舵效 3.0rad/s（满速转弯半径约 7.7m），窄水道里也能一把掉头 */
+  var accelF = 16, brakeF = 24, maxF = 23, maxR = -7, steerM = 3.0;
+  car.v68PrevSpeed = car.speed;
+  car.v68Throttle = acc ? 1 : 0;
+  car.v68Brake = brk ? 1 : 0;
+  if (acc) car.speed += accelF * dt * (1 - Math.max(0, car.speed) / maxF * 0.35);
+  if (brk) {
+    if (car.speed > 0.6) car.speed -= brakeF * dt;
+    else car.speed -= 8 * dt;
+  }
+  car.brakeK = (brk && Math.abs(car.speed) > 0.2) ? 1 : 0;
+  if (!acc && !brk) car.speed *= Math.pow(0.62, dt);
+  if (car.speed > maxF) car.speed = maxF;
+  if (car.speed < maxR) car.speed = maxR;
+  if (!acc && !brk && Math.abs(car.speed) < 0.05) car.speed = 0;
+  car.v68Accel = (car.speed - (car.v68PrevSpeed || 0)) / Math.max(dt, 0.0001);
+  var steer = (right ? 1 : 0) - (left ? 1 : 0);
+  car.v68Steer = steer;
+  if (steer !== 0 && Math.abs(car.speed) > 0.5) {
+    var rate = steerM * clamp(Math.abs(car.speed) / 8.0, 0.35, 1.0) * (car.speed >= 0 ? 1 : -1);
+    car.angle += steer * rate * dt;
+  }
+  var f = Math.cos(car.angle), fz = Math.sin(car.angle);
+  var nx = car.x + f * car.speed * dt, nz = car.z + fz * car.speed * dt;
+  var cBow = v71BoatPointOk(nx + f * 3.2, nz + fz * 3.2);
+  var cMid = v71BoatPointOk(nx, nz);
+  var cStern = v71BoatPointOk(nx - f * 3.0, nz - fz * 3.0);
+  var cSide1 = v71BoatPointOk(nx - fz * 1.15, nz + f * 1.15);
+  var cSide2 = v71BoatPointOk(nx + fz * 1.15, nz - f * 1.15);
+  if (!cBow || !cMid || !cStern || !cSide1 || !cSide2) {
+    var impactSpd = Math.abs(car.speed);
+    if (impactSpd > 5) {
+      var wdmg = Math.round(impactSpd * 0.8);
+      damageVehicle(car, wdmg);
+      if (impactSpd > 12 && state.hitCd <= 0) {
+        state.hitCd = 0.8;
+        hurtPlayer(4);
+        blip(120, 40, 0.2, 'sawtooth', 0.24);
+        if (state.hp <= 0) { die(); return; }
+      }
+      if (car.burnT <= 0 && car.hp > 0) flashMsg('前面是岸 / 浅滩，快艇冲不上去！船体耐久 -' + wdmg + ' · 剩 ' + Math.max(0, Math.round(car.hp / car.maxHp * 100)) + '%');
+    }
+    car.speed *= -0.24;
+  } else {
+    car.x = nx;
+    car.z = nz;
+  }
+  car.baseY = v71BoatBaseY(car.x, car.z);
+  car.alt = Math.sin(state.time * 2.1 + (car.wavePh || 0)) * 0.045 + clamp(Math.abs(car.speed) * 0.0025, 0, 0.08);
+  var rollT = steer * clamp(Math.abs(car.speed) / 20, 0, 1) * 0.17 * (car.speed >= 0 ? 1 : -1);
+  car.boatRoll = (car.boatRoll || 0) + (rollT - (car.boatRoll || 0)) * Math.min(1, 4 * dt);
+  var pitchT = clamp(car.v68Accel * 0.005, -0.09, 0.1);
+  car.boatPitch = (car.boatPitch || 0) + (pitchT - (car.boatPitch || 0)) * Math.min(1, 5 * dt);
+  if (car.flame) {
+    car.flame.visible = car.mode === 'driven' && car.speed > 1.5;
+    var fs = clamp(car.speed / maxF, 0.45, 1.15);
+    car.flame.scale.set(0.65 + fs * 0.65, 1, 1);
+  }
+  if (car.wake) {
+    var spdN = clamp(Math.abs(car.speed) / maxF, 0, 1);
+    car.wake.visible = car.mode === 'driven' && spdN > 0.06;
+    car.wake.material.opacity = 0.08 + spdN * 0.3;
+    car.wake.scale.set(0.7 + spdN * 0.55, 1, 0.62 + spdN * 0.7);
+  }
   player.x = car.x;
   player.z = car.z;
   player.yaw = car.angle;
@@ -15810,7 +16252,7 @@ function toggleCar() {
       if (c.mode === 'driven' || c.wreck || c.burnT > 0 || c.mode === 'night') continue;   /* v54：夜里回家的车不能上 */
       var dx = c.x - player.x, dz = c.z - player.z;
       var d = Math.sqrt(dx * dx + dz * dz);
-      var reach = (c.kind === 'heli' || c.kind === 'plane' || c.kind === 'tank') ? 6.6 : 4.6;
+      var reach = (c.kind === 'heli' || c.kind === 'plane' || c.kind === 'tank') ? 6.6 : (c.kind === 'boat' ? 6.0 : 4.6);
       /* v29：载具和玩家必须在同一层高 —— 天台上的飞机只能在天台上登机，不能站在楼下隔空上机 */
       var cBase = ((c.baseY !== undefined) ? c.baseY : airGround(c.x, c.z)) + (c.alt || 0);
       var cAbsY = (c.yAbs !== undefined) ? c.yAbs : cBase;
@@ -15852,6 +16294,8 @@ function toggleCar() {
       if (best.kind === 'heli') { if (!fromRoofDeck) best.altT = best.absAlt + 12; flashMsg('登上直升机！W/S 前进后退 · A/D 转向 · 空格 上升 · Shift 下降 · 手机：按住「上升 / 下降」· 飞到天台或街面低空按 E 停机下机'); }
       else if (best.kind === 'plane') { if (!fromRoofDeck) { best.altT = best.absAlt + 10; best.speed = 12; } flashMsg('登上飞机！滑跑起飞 · W 加速 · A/D 转向 · 空格 拉升 · Shift 下降 · 手机：按住「拉升 / 下降」· 最高 280m，降到天台或街面低空按 E 停下'); }
       else if (best.kind === 'tank') flashMsg('登上坦克！W/S 行驶 · A/D 转向 · 左键 开炮 · E 下车');
+      else if (best.kind === 'motorcycle') flashMsg('骑上霓虹摩托！W 加速 · A/D 压弯转向 · S 刹车 · 极速约 119km/h · E 下车');
+      else if (best.kind === 'boat') flashMsg('登上快艇！W 油门 · A/D 转向 · S 减速/倒船 · 只能在海面开 · E 下船会就近送上岸 / 下水游泳');
       else flashMsg('坐上超跑！W 油门 · A/D 转向 · E 下车');
     } else {
       addWanted(1);
@@ -15890,6 +16334,10 @@ function toggleCar() {
   if (landDeck) {
     px2 = clamp(car.x, landDeck.x0 + 0.6, landDeck.x1 - 0.6);
     pz2 = clamp(car.z, landDeck.z0 + 0.6, landDeck.z1 - 0.6);
+  } else if (car.kind === 'boat') {
+    /* v71：快艇下船优先送到 14m 内最近的干燥岸边；离岸太远就下水游泳 */
+    var shE = v71FindShoreNear(car.x, car.z, 14);
+    if (shE) { px2 = shE.x; pz2 = shE.z; }
   } else {
     for (var k = 0; k < offs.length; k++) {
       var tx = car.x + offs[k][0], tz = car.z + offs[k][1];
@@ -15898,6 +16346,13 @@ function toggleCar() {
   }
   car.mode = 'parked';
   car.speed = 0;
+  if (car.kind === 'boat') {
+    car.alt = 0; car.boatRoll = 0; car.boatPitch = 0; car.brakeK = 0;
+    if (car.flame) car.flame.visible = false;
+    if (car.wake) car.wake.visible = false;
+    if (car.rider) car.rider.visible = false;
+  }
+  if (car.kind === 'motorcycle') { car.lean = 0; car.mPitch = 0; if (car.rider) car.rider.visible = false; }
   if (car.kind === 'heli' || car.kind === 'plane') {
     car.alt = 0; car.altT = 0; car.roll = 0; car.pitch = 0; car.absAlt = undefined; car.yAbs = undefined; car.lastSurf = undefined;
     touchClimb = false; touchDive = false;
@@ -15928,6 +16383,8 @@ function toggleCar() {
   player.recoilP = 0; player.recoilY = 0; player.spreadBloom = 0;
   player.human.group.visible = true;
   if (landDeck) flashMsg('已把' + (car.kind === 'heli' ? '直升机' : '飞机') + '停在这栋楼的天台！再按 E 可登机起飞');
+  else if (car.kind === 'boat') flashMsg(v71FindShoreNear(car.x, car.z, 14) ? '快艇已靠岸停泊 · 已把你送到最近的岸边' : '已跳下快艇 · 离岸较远，正在游泳回岸');
+  else if (car.kind === 'motorcycle') flashMsg('已下摩托' + (state.firstPerson ? ' · 第一人称持枪' : ' · 第三人称持枪'));
   else flashMsg('下车' + (state.firstPerson ? ' · 第一人称持枪' : ' · 第三人称'));
 }
 
@@ -16420,6 +16877,14 @@ function syncCars(dt) {
           c.v68Roll = (c.v68Roll || 0) * Math.exp(-5 * dt);
         }
         c.grp.rotation.set(c.roll2 + (c.v68Roll || 0), -c.angle, c.pitch + (c.v68Pitch || 0));
+      } else if (c.kind === 'motorcycle') {
+        /* v71：摩托 — 过弯压弯（绕车身局部 X 轴），停放时微靠边撑；骑手只在驾驶时出现 */
+        c.grp.rotation.order = 'YXZ';
+        c.grp.rotation.set(c.mode === 'driven' ? (c.lean || 0) : 0.09, -c.angle, c.mode === 'driven' ? (c.mPitch || 0) : 0);
+      } else if (c.kind === 'boat') {
+        /* v71：快艇 — 随浪起伏 + 加速抬头 / 转向侧倾 */
+        c.grp.rotation.order = 'YXZ';
+        c.grp.rotation.set(c.boatRoll || 0, -c.angle, c.boatPitch || 0);
       } else if (c.kind === 'plane' || c.kind === 'heli') {
         /* v65：机头沿局部 +X —— 必须用 YXZ：rotation.x = 沿机身轴滚转（压坡度），rotation.z = 机头抬起/俯下；
          * 旧版用默认 XYZ 把 roll 塞进 rotation.z，结果“滚转”实际变成了俯仰 */
@@ -16429,6 +16894,8 @@ function syncCars(dt) {
         c.grp.rotation.set(0, -c.angle, 0);
       }
     }
+    if (c.rider) c.rider.visible = !c.wreck && c.mode === 'driven';
+    if (c.wreck) { if (c.flame && c.kind === 'boat') c.flame.visible = false; if (c.wake) c.wake.visible = false; }
     for (var w = 0; w < c.wheels.length; w++) c.wheels[w].rotation.z = -c.wheelSpin;
     if (c.rotor) {
       c.rotor.rotation.y = state.time * (c.mode === 'driven' ? 42 : 10);
@@ -16698,12 +17165,14 @@ function updateCamera(dt) {
   } else {
     var c = player.car;
     var ck = c.kind || 'car';
-    baseDist = ck === 'heli' ? 16.5 : (ck === 'plane' ? 18.5 : (ck === 'tank' ? 14.0 : (ck === 'supercar' ? 11.2 : 11.8)));
-    var baseH = (ck === 'tank' || ck === 'plane' || ck === 'heli') ? 1.9 : 1.6;
+    baseDist = ck === 'heli' ? 16.5 : (ck === 'plane' ? 18.5 : (ck === 'tank' ? 14.0 : (ck === 'supercar' ? 11.2 : (ck === 'boat' ? 15.8 : (ck === 'motorcycle' ? 9.4 : 11.8)))));
+    var baseH = (ck === 'tank' || ck === 'plane' || ck === 'heli' || ck === 'boat') ? 1.9 : (ck === 'motorcycle' ? 1.55 : 1.6);
     pitch = Math.max(cam.pitch, (ck === 'heli' || ck === 'plane') ? 0.14 : 0.2);
     var isAir = (ck === 'heli' || ck === 'plane');
-    /* v51：追尾朝向指数阻尼；v65：飞机/直升机转向更灵敏后镜头跟得更紧（4.6→7.5 / 5.6），悬停原地转向也跟镜头（旧版速度 <1.2 时不跟） */
-    if (isAir || Math.abs(c.speed) > 1.2) cam.yaw += angDiff(cam.yaw, c.angle) * (1 - Math.exp(-(isAir ? (ck === 'plane' ? 7.5 : 5.6) : 2.6) * dt));
+    /* v51：追尾朝向指数阻尼；v65：飞机/直升机转向更灵敏后镜头跟得更紧（4.6→7.5 / 5.6），悬停原地转向也跟镜头（旧版速度 <1.2 时不跟）
+       v71：摩托 / 快艇转向更灵活，追尾镜头也跟紧一点 */
+    var followK = isAir ? (ck === 'plane' ? 7.5 : 5.6) : (ck === 'motorcycle' ? 4.3 : (ck === 'boat' ? 3.5 : 2.6));
+    if (isAir || Math.abs(c.speed) > 1.2) cam.yaw += angDiff(cam.yaw, c.angle) * (1 - Math.exp(-followK * dt));
     lookAhead = clamp(c.speed * 0.14, -1.2, ck === 'plane' ? 5.5 : 2.6);
     camTarget.x = lerp(camTarget.x, c.x + Math.cos(c.angle) * lookAhead, 1 - Math.exp(-(isAir ? 20 : 14) * dt));
     camTarget.z = lerp(camTarget.z, c.z + Math.sin(c.angle) * lookAhead, 1 - Math.exp(-(isAir ? 20 : 14) * dt));
@@ -16796,7 +17265,7 @@ function updateCamera(dt) {
     fovT = 62 + spF * 0.42;
     /* v68：油门/急加速时 FOV 向前冲一下，松油/急刹时略微收拢（速度感更强，不改变操控） */
     var accF = pCarF.v68Accel || 0;
-    if (pCarF.kind === 'car') {
+    if (pCarF.kind === 'car' || pCarF.kind === 'motorcycle' || pCarF.kind === 'boat') {
       fovT += clamp(accF * 0.22, -2.4, 4.4) * (spF > 0.6 ? 1 : 0.45);
       fovRate += Math.min(4, Math.abs(accF) * 0.16);
     } else if (pCarF.kind === 'plane' || pCarF.kind === 'heli') {
@@ -18097,6 +18566,8 @@ function updateHUD(dt) {
       if (ck2 === 'heli') hintText = IS_TOUCH ? '直升机 · 摇杆 前进/转向 · 长按右下「上升」爬升 / 长按「下降」降落（最高 200m）· 低空「上下车」下机' : '直升机 · W/S 前进后退 · A/D 转向 · 空格 上升 · Shift 下降 · 最高 200m · 低空 E 下机';
       else if (ck2 === 'plane') hintText = IS_TOUCH ? '战斗机 · 摇杆 加速/转向 · 长按右下「拉升」爬升 / 长按「下降」俯冲（最高 280m）· 低空「上下车」下机' : '战斗机 · W 加力 · A/D 转向 · 空格 拉升 · Shift 下降 · 最高 280m · 低空 E 下机';
       else if (ck2 === 'tank') hintText = IS_TOUCH ? '坦克 · 摇杆 行驶/转向 · 「开火」开炮 · 「上下车」下车' : '坦克 · W/S 行驶 · A/D 转向 · 左键 开炮 · E 下车';
+      else if (ck2 === 'motorcycle') hintText = IS_TOUCH ? '霓虹摩托 · 摇杆 油门/压弯转向 · 极速约 119km/h · 点「上下车」下车' : '霓虹摩托 · W 加速 · A/D 压弯转向 · S 刹车 · 极速约 119km/h · E 下车';
+      else if (ck2 === 'boat') hintText = IS_TOUCH ? '快艇 · 摇杆 油门/转向 · 只能在海面行驶 · 点「上下车」靠岸下船' : '快艇 · W 油门 · A/D 转向 · S 减速/倒船 · 只能在海面行驶 · E 就近上岸（太远则下水游泳）';
       else hintText = IS_TOUCH ? '驾驶 · 摇杆 油门/转向 · 点「上下车」下车' : '驾驶 · A/D 转向 · E 下车 · V 切换视角（下车生效）';
     } else {
       var rqFoot = (state.loc === 'city' && !player.car) ? nearestRailStation(player.x, player.z) : null;
@@ -18106,7 +18577,7 @@ function updateHUD(dt) {
       if (np) hintText = (IS_TOUCH ? '点「互动」进入 · ' : '按 G 进入 · ') + np.name;
       else if (player.swim) hintText = IS_TOUCH ? '游泳 · 「跳」下潜 · 摇杆游动' : '游泳 · 空格 下潜 · Shift 快游';
       else if (w.id === 'sniper') hintText = IS_TOUCH ? ('AWM · 点「开镜」' + (scopeZoom2 ? '2×' : '5.5×') + ' · 点「' + (scopeZoom2 ? '2×镜' : '5.5×') + '」切倍镜 · 开火一键开镜 · 每枪拉栓回镜') : 'AWM 狙击枪 · 右键点一下开镜 2× 二倍镜并保持 · 再点右键切 5.5× 高倍镜 · 再点收镜 · 左键开枪，每枪自动拉栓再回镜';
-      else hintText = IS_TOUCH ? '摇杆移动（推到最外圈自动冲刺，摇杆发金光是奔跑中）· 拖动转视角 · 右下「蹲」点一下潜行（再点起身） · 左上「召唤 / 检视 / ∞弹 / ∞钱 / 暂停」' : '步行 · E 抢车 · 左键 开枪 · R 换弹 · 1~9/滚轮 换枪 · F 检视 · 按住 CapsLock 蹲（松开起身） · Esc 暂停/存档 · N 无限弹 · K 无限金币 · H 直升机 J 飞机 T 坦克 B 超跑 · Y 时段 U 天气';
+      else hintText = IS_TOUCH ? '摇杆移动（推到最外圈自动冲刺，摇杆发金光是奔跑中）· 拖动转视角 · 右下「蹲」点一下潜行（再点起身） · 左上「召唤 / 检视 / ∞弹 / ∞钱 / 暂停」' : '步行 · E 抢车 · 左键 开枪 · R 换弹 · 1~9/滚轮 换枪 · F 检视 · 按住 CapsLock 蹲（松开起身） · Esc 暂停/存档/设置 · N 无限弹 · K 无限金币 · H 直升机 J 飞机 T 坦克 B 超跑 X 摩托 C 快艇 · Y 时段 U 天气';
       }
     }
   }
@@ -18157,7 +18628,7 @@ function initAudio() {
     var ctx = new AC();
     audio.ctx = ctx;
     audio.master = ctx.createGain();
-    audio.master.gain.value = 0.6;
+    audio.master.gain.value = 0.6 * ((typeof V71_SETTINGS !== 'undefined' && isFinite(V71_SETTINGS.volume)) ? V71_SETTINGS.volume : 1);
     audio.master.connect(ctx.destination);
     try {
       var nlen = Math.floor(ctx.sampleRate * 0.4);
@@ -18478,15 +18949,33 @@ function startGame() {
 
 /* ============================================================
  *  v65：暂停 & 本机存档（单档 localStorage）
- *  电脑：Esc / O 暂停·继续，暂停中 1 保存、2 读取；手机：左上「暂停」按钮 → 继续 / 保存 / 读取
+ *  v71：升级为 3 个独立存档槽 + 设置面板（视角灵敏度 / 主音量 / 色弱模式）
+ *  电脑：Esc / O 暂停·继续，暂停中 1 保存、2 读取、Tab 切换存档槽；手机：点存档槽卡片 + 按钮
  * ============================================================ */
 var paused = false;
-var PAUSE_SAVE_KEY = 'mini_gta_vice_shores_v70_save';
+var PAUSE_SAVE_KEY = 'mini_gta_vice_shores_v71_save';
+var PAUSE_SAVE_VER = 71;
+var PAUSE_SLOT_MAX = 3;
+var V71_SETTINGS_KEY = 'mini_gta_vice_shores_v71_settings';
+var V71_SETTINGS = { volume: 1, sensitivity: 1, colorblind: 'off', slot: 1 };
+(function v71LoadSettings() {
+  try {
+    var raw = localStorage.getItem(V71_SETTINGS_KEY);
+    if (!raw) return;
+    var o = JSON.parse(raw);
+    if (!o || typeof o !== 'object') return;
+    if (typeof o.volume === 'number' && isFinite(o.volume)) V71_SETTINGS.volume = clamp(o.volume, 0, 1.5);
+    if (typeof o.sensitivity === 'number' && isFinite(o.sensitivity)) V71_SETTINGS.sensitivity = clamp(o.sensitivity, 0.4, 2.2);
+    if (o.colorblind === 'rg' || o.colorblind === 'by' || o.colorblind === 'off') V71_SETTINGS.colorblind = o.colorblind;
+    if (typeof o.slot === 'number' && isFinite(o.slot)) V71_SETTINGS.slot = clamp(Math.round(o.slot), 1, PAUSE_SLOT_MAX);
+  } catch (e) {}
+})();
+var pauseSlot = clamp(V71_SETTINGS.slot | 0, 1, PAUSE_SLOT_MAX);
 var elPauseModal = document.getElementById('pauseModal');
 var elPauseSnapshot = document.getElementById('pauseSnapshot');
 var elPauseSaved = document.getElementById('pauseSaved');
 var elPauseNote = document.getElementById('pauseNote');
-var PAUSE_NOTE_DEFAULT = '游戏已暂停，所有动作 / 通缉 / 计时全部冻结 · 存档保存在本机浏览器里（换浏览器或清缓存会丢）· 电脑：Esc / O 继续 · 1 保存 · 2 读取';
+var PAUSE_NOTE_DEFAULT = '游戏已暂停，所有动作 / 通缉 / 计时全部冻结 · 存档按 3 个存档槽分开保存（都在这台电脑/手机的浏览器里，换浏览器或清缓存会丢）· 电脑：Esc / O 继续 · 1 保存 · 2 读取 · Tab 切换存档槽';
 
 function pausePad2(n) { return (n < 10 ? '0' : '') + n; }
 function pauseFmtTime(ms) {
@@ -18498,20 +18987,62 @@ function pauseNote(text, cls) {
   elPauseNote.textContent = text;
   elPauseNote.className = 'pause-note' + (cls ? ' ' + cls : '');
 }
-function pauseLocalGet() {
+function pauseSlotKey(slot) { return PAUSE_SAVE_KEY + '_s' + clamp((slot | 0) || 1, 1, PAUSE_SLOT_MAX); }
+function pauseSlotKeys() { var a = []; for (var i = 1; i <= PAUSE_SLOT_MAX; i++) a.push(pauseSlotKey(i)); return a; }
+function pauseLocalGet(slot) {
   try {
-    var raw = localStorage.getItem(PAUSE_SAVE_KEY);
+    var raw = localStorage.getItem(pauseSlotKey(slot === undefined ? pauseSlot : slot));
     if (!raw) return null;
     var s = JSON.parse(raw);
     if (!s || typeof s !== 'object') return null;
     return s;
   } catch (e) { return null; }
 }
-function pauseLocalSet(obj) {
-  try { localStorage.setItem(PAUSE_SAVE_KEY, JSON.stringify(obj)); return true; } catch (e) { return false; }
+function pauseLocalSet(obj, slot) {
+  try { localStorage.setItem(pauseSlotKey(slot === undefined ? pauseSlot : slot), JSON.stringify(obj)); return true; } catch (e) { return false; }
 }
 function pauseVehicleName(k) {
-  return k === 'plane' ? '战斗机' : (k === 'heli' ? '直升机' : (k === 'tank' ? '坦克' : (k === 'supercar' ? '超跑' : '汽车')));
+  return k === 'plane' ? '战斗机' : (k === 'heli' ? '直升机' : (k === 'tank' ? '坦克' : (k === 'supercar' ? '超跑' : (k === 'motorcycle' ? '霓虹摩托' : (k === 'boat' ? '快艇' : '汽车')))));
+}
+/* ---- v71 设置：音量 / 灵敏度 / 色弱模式（自动存本机，不随存档槽变化） ---- */
+function v71SaveSettings() {
+  try { V71_SETTINGS.slot = pauseSlot; localStorage.setItem(V71_SETTINGS_KEY, JSON.stringify(V71_SETTINGS)); } catch (e) {}
+}
+function v71ApplyAudioVolume() {
+  if (typeof audio === 'undefined' || !audio || !audio.master) return;
+  try { audio.master.gain.value = 0.6 * V71_SETTINGS.volume; } catch (e) {}
+}
+function v71SetVolume(v) {
+  var n = +v; if (!isFinite(n)) n = 1;
+  V71_SETTINGS.volume = clamp(n, 0, 1.5);
+  v71ApplyAudioVolume(); v71SaveSettings(); v71SyncSettingsUi();
+}
+function v71SetSensitivity(v) {
+  var n = +v; if (!isFinite(n)) n = 1;
+  V71_SETTINGS.sensitivity = clamp(n, 0.4, 2.2);
+  v71SaveSettings(); v71SyncSettingsUi();
+}
+function v71SetColorblind(mode) {
+  if (mode !== 'rg' && mode !== 'by') mode = 'off';
+  V71_SETTINGS.colorblind = mode;
+  try {
+    document.body.classList.remove('cb-rg', 'cb-by');
+    if (mode !== 'off') document.body.classList.add('cb-' + mode);
+  } catch (e) {}
+  if (typeof V68_POST !== 'undefined' && V68_POST.mats && V68_POST.mats.comp) {
+    try { V68_POST.mats.comp.uniforms.uCB.value = mode === 'rg' ? 1 : (mode === 'by' ? 2 : 0); } catch (e2) {}
+  }
+  v71SaveSettings(); v71SyncSettingsUi();
+}
+function v71SyncSettingsUi() {
+  var sSens = document.getElementById('setSens'), sVol = document.getElementById('setVol');
+  var lSens = document.getElementById('setSensVal'), lVol = document.getElementById('setVolVal');
+  if (sSens) sSens.value = String(V71_SETTINGS.sensitivity);
+  if (sVol) sVol.value = String(V71_SETTINGS.volume);
+  if (lSens) lSens.textContent = (+V71_SETTINGS.sensitivity).toFixed(2) + '×';
+  if (lVol) lVol.textContent = Math.round(V71_SETTINGS.volume * 100) + '%';
+  var cbs = document.querySelectorAll('#setCB button[data-cb]');
+  for (var i = 0; i < cbs.length; i++) cbs[i].classList.toggle('on', cbs[i].getAttribute('data-cb') === V71_SETTINGS.colorblind);
 }
 function pauseSummaryOf(s) {
   if (!s) return '';
@@ -18546,7 +19077,7 @@ function buildSaveData() {
   for (wk in state.ammo) ammo[wk] = state.ammo[wk] | 0;
   for (wk in state.mag) mag[wk] = state.mag[wk] | 0;
   var s = {
-    v: 70, at: Date.now(),
+    v: PAUSE_SAVE_VER, at: Date.now(), slot: pauseSlot,
     money: state.money | 0, hp: +state.hp, maxHp: +state.maxHp, armor: +(state.armor || 0), wanted: +(state.wanted || 0), heat: +(state.heat || 0),
     ammo: ammo, mag: mag,
     hasSmg: !!state.hasSmg, hasRifle: !!state.hasRifle, hasLmg: !!state.hasLmg, hasSniper: !!state.hasSniper,
@@ -18573,6 +19104,40 @@ function buildSaveData() {
   }
   return s;
 }
+function pauseSlotChipText(sv) {
+  if (!sv) return '空 · 点击切换';
+  if (sv.v !== PAUSE_SAVE_VER) return '旧版存档 · 不可读';
+  var d = new Date(sv.at || Date.now());
+  var where = '城市';
+  if (sv.loc === 'interior') where = '室内';
+  else if (sv.roofDeckIdx >= 0) where = '天台';
+  else { try { where = zoneNameAt(sv.px, sv.pz) || '城市'; } catch (e) { where = '城市'; } }
+  if (sv.car && sv.car.cheat) where = pauseVehicleName(sv.car.cheatKind || sv.car.kind);
+  return pausePad2(d.getMonth() + 1) + '-' + pausePad2(d.getDate()) + ' ' + pausePad2(d.getHours()) + ':' + pausePad2(d.getMinutes()) + ' · $' + (sv.money | 0) + ' · ' + where;
+}
+function refreshPauseSlots() {
+  var els = document.querySelectorAll('#pauseSlots .pz-slot');
+  for (var i = 0; i < els.length; i++) {
+    var n = +(els[i].getAttribute('data-slot') || 0);
+    els[i].classList.toggle('on', n === pauseSlot);
+    var sm = els[i].querySelector('small');
+    if (sm) sm.textContent = pauseSlotChipText(pauseLocalGet(n));
+  }
+}
+function selectPauseSlot(slot, silent) {
+  var n = clamp(Math.round(+slot || 1), 1, PAUSE_SLOT_MAX);
+  if (n === pauseSlot) { refreshPauseSlots(); return pauseSlot; }
+  pauseSlot = n;
+  V71_SETTINGS.slot = pauseSlot;
+  v71SaveSettings();
+  refreshPauseInfo();
+  if (!silent) {
+    var sv = pauseLocalGet();
+    pauseNote('已切换到存档槽 ' + pauseSlot + ' · ' + (sv ? ('已有存档：' + pauseFmtTime(sv.at) + ' · ' + (sv.v === PAUSE_SAVE_VER ? pauseSummaryOf(sv) : '旧版本存档')) : '这个槽位还是空的，点「保存进度」即可存进来'), sv ? 'ok' : '');
+    blip(520, 760, 0.1, 'sine', 0.12);
+  }
+  return pauseSlot;
+}
 function refreshPauseInfo() {
   if (elPauseSnapshot) {
     if (state.started && !state.dead) {
@@ -18582,25 +19147,30 @@ function refreshPauseInfo() {
   }
   if (elPauseSaved) {
     var sv = pauseLocalGet();
-    elPauseSaved.textContent = sv ? ('本机存档：' + pauseFmtTime(sv.at) + ' · ' + (sv.v === 70 ? pauseSummaryOf(sv) : '旧版本存档（不可读，重新保存一次）')) : '本机存档：暂无 —— 点「保存进度」把现在的位置、武器、载具、时间、钱存到本机';
+    elPauseSaved.textContent = '存档槽 ' + pauseSlot + '：' + (sv ? (pauseFmtTime(sv.at) + ' · ' + (sv.v === PAUSE_SAVE_VER ? pauseSummaryOf(sv) : '旧版本存档（不可读，请重新保存）')) : '暂无 —— 点「保存进度」把现在的位置、武器、载具、时间、钱存到本机');
   }
+  refreshPauseSlots();
+  v71SyncSettingsUi();
 }
-function saveGame() {
+function saveGame(slot) {
+  if (slot !== undefined) selectPauseSlot(slot, true);
   var s = buildSaveData();
   if (s.err) { pauseNote('不能存档：' + s.err, 'bad'); blip(200, 140, 0.14, 'square', 0.16); return false; }
-  if (!pauseLocalSet(s)) { pauseNote('保存失败：浏览器不让写本地存储（无痕模式 / 存储被禁用）—— 换普通窗口再试', 'bad'); blip(200, 140, 0.14, 'square', 0.16); return false; }
-  pauseNote('进度已保存 · ' + pauseFmtTime(s.at) + ' · ' + pauseSummaryOf(s), 'ok');
+  if (!pauseLocalSet(s, pauseSlot)) { pauseNote('保存失败：浏览器不让写本地存储（无痕模式 / 存储被禁用）—— 换普通窗口再试', 'bad'); blip(200, 140, 0.14, 'square', 0.16); return false; }
+  pauseNote('进度已保存到存档槽 ' + pauseSlot + ' · ' + pauseFmtTime(s.at) + ' · ' + pauseSummaryOf(s), 'ok');
   refreshPauseInfo();
   blip(620, 980, 0.16, 'sine', 0.18);
   return true;
 }
-function loadGame() {
+function loadGame(slot) {
+  if (slot !== undefined) selectPauseSlot(slot, true);
   var sv = pauseLocalGet();
-  if (!sv) { pauseNote('没有找到存档 —— 先点「保存进度」存一个', 'bad'); blip(200, 140, 0.14, 'square', 0.16); return false; }
-  if (sv.v !== 70) { pauseNote('存档版本不匹配（v' + sv.v + '）—— 请在当前版本重新保存一次', 'bad'); blip(200, 140, 0.14, 'square', 0.16); return false; }
-  if (applySaveData(sv) === false) { pauseNote('存档损坏，读档失败 —— 请重新保存一次', 'bad'); blip(200, 140, 0.14, 'square', 0.16); return false; }
+  if (!sv) { pauseNote('存档槽 ' + pauseSlot + ' 还没有存档 —— 先点「保存进度」存一个', 'bad'); blip(200, 140, 0.14, 'square', 0.16); return false; }
+  if (sv.v !== PAUSE_SAVE_VER) { pauseNote('存档槽 ' + pauseSlot + ' 是旧版本存档（v' + sv.v + '）—— 请在当前版本重新保存一次', 'bad'); blip(200, 140, 0.14, 'square', 0.16); return false; }
+  if (applySaveData(sv) === false) { pauseNote('存档槽 ' + pauseSlot + ' 存档损坏，读档失败 —— 请重新保存一次', 'bad'); blip(200, 140, 0.14, 'square', 0.16); return false; }
+  V71_SETTINGS.slot = pauseSlot; v71SaveSettings();
   if (paused) togglePause(false, true);
-  flashMsg('已读取存档 · ' + pauseFmtTime(sv.at) + ' · ' + pauseSummaryOf(sv));
+  flashMsg('已读取存档槽 ' + pauseSlot + ' · ' + pauseFmtTime(sv.at) + ' · ' + pauseSummaryOf(sv));
   return true;
 }
 /* 读档：清掉当前一切临时状态，再按存档重建（室内 / 天台 / 天桥 / 城市场景 + 召唤载具） */
@@ -18709,7 +19279,7 @@ function applySaveData(s) {
     /* 6) 载具：存档是召唤载具且正在驾驶 → 重建并直接坐回去（普通路人车不重建，按步行落地） */
     if (s.car && s.car.cheat) {
       var kindC = s.car.cheatKind || s.car.kind || 'supercar';
-      if (kindC === 'plane' || kindC === 'heli' || kindC === 'tank' || kindC === 'supercar') {
+      if (kindC === 'plane' || kindC === 'heli' || kindC === 'tank' || kindC === 'supercar' || kindC === 'motorcycle' || kindC === 'boat') {
         for (var ci = cars.length - 1; ci >= 0; ci--) {
           var oc2 = cars[ci];
           if (oc2.cheat && oc2 !== player.car && oc2.cheatKind === kindC && oc2.mode === 'parked') { scene.remove(oc2.grp); cars.splice(ci, 1); }
@@ -18723,9 +19293,16 @@ function applySaveData(s) {
         var veh = {
           grp: g2, wheels: built2.wheels, mats: null, x: cx2, z: cz2, angle: ca2, speed: +(s.car.speed || 0), mode: 'driven', isPolice: false,
           colorIdx: s.car.colorIdx | 0, ai: null, baseSpeed: 0, wheelSpin: 0, kind: kindC, alt: +(s.car.alt || 0), altT: +(s.car.altT || 0), roll: +(s.car.roll || 0), pitch: +(s.car.pitch || 0), cheat: true,
-          rotor: built2.rotor || null, tailRotor: built2.tailRotor || null, flame: built2.flame || null, turret: built2.turret || null, cheatKind: kindC,
+          rotor: built2.rotor || null, tailRotor: built2.tailRotor || null, flame: built2.flame || null, turret: built2.turret || null,
+          rider: built2.rider || null, wake: built2.wake || null, lean: 0, mPitch: 0, boatRoll: 0, boatPitch: 0, wavePh: Math.random() * 6.283, cheatKind: kindC,
           maxHp: hpMax, hp: (s.car.hp > 0 ? Math.min(hpMax, +s.car.hp) : hpMax), wreck: false, burnT: 0, wreckT: 0, fxT: 0
         };
+        if (kindC === 'boat') {
+          veh.baseY = v71BoatBaseY(cx2, cz2);
+          veh.alt = 0; veh.speed = 0;
+          if (veh.flame) veh.flame.visible = false;
+          if (veh.wake) veh.wake.visible = false;
+        }
         if (kindC === 'plane' || kindC === 'heli') {
           veh.absAlt = (+(s.car.absAlt || s.car.baseY || 0)) || (cityGround(cx2, cz2) + 2);
           veh.baseY = +(s.car.baseY || 0);
@@ -18783,22 +19360,38 @@ function togglePause(force, noLock) {
     blip(640, 420, 0.12, 'sine', 0.14);
   }
 }
-/* 暂停浮层按钮 + 桌面/手机暂停按钮 */
+/* 暂停浮层按钮 + 桌面/手机暂停按钮 + v71 存档槽 / 设置绑定 */
 (function bindPauseUi() {
   var pm = document.getElementById('pauseModal');
   if (pm) pm.addEventListener('click', function (e) {
-    var t = e.target;
-    while (t && t !== pm && !(t.id === 'pauseResume' || t.id === 'pauseSave' || t.id === 'pauseLoad')) t = t.parentNode;
-    if (!t || t === pm) return;
+    var t = e.target, action = null;
+    while (t && t !== pm) {
+      if (t.classList && t.classList.contains('pz-slot')) { action = 'slot'; break; }
+      if (t.getAttribute && t.getAttribute('data-cb')) { action = 'cb'; break; }
+      if (t.id === 'pauseResume' || t.id === 'pauseSave' || t.id === 'pauseLoad') { action = t.id; break; }
+      t = t.parentNode;
+    }
+    if (!action || !t || t === pm) return;
     e.preventDefault(); e.stopPropagation();
-    if (t.id === 'pauseResume') togglePause(false);
-    else if (t.id === 'pauseSave') { saveGame(); }
-    else if (t.id === 'pauseLoad') { loadGame(); }
+    if (action === 'slot') selectPauseSlot(+t.getAttribute('data-slot'));
+    else if (action === 'cb') v71SetColorblind(t.getAttribute('data-cb'));
+    else if (action === 'pauseResume') togglePause(false);
+    else if (action === 'pauseSave') { saveGame(); }
+    else if (action === 'pauseLoad') { loadGame(); }
   });
+  var sSens = document.getElementById('setSens');
+  if (sSens) sSens.addEventListener('input', function (e) { e.stopPropagation(); v71SetSensitivity(this.value); });
+  var sVol = document.getElementById('setVol');
+  if (sVol) sVol.addEventListener('input', function (e) { e.stopPropagation(); v71SetVolume(this.value); });
   var bp1 = document.getElementById('btnPause');
   if (bp1) bp1.addEventListener('click', function (e) { e.preventDefault(); e.stopPropagation(); if (!paused) togglePause(true); });
   var bp2 = document.getElementById('btnPauseDesk');
   if (bp2) bp2.addEventListener('click', function (e) { e.preventDefault(); e.stopPropagation(); togglePause(); });
+  /* 启动时应用一次已保存的设置（音量在 initAudio 里再套用；色弱 shader 每帧按 V71_SETTINGS 写 uCB） */
+  try { document.body.classList.remove('cb-rg', 'cb-by'); if (V71_SETTINGS.colorblind !== 'off') document.body.classList.add('cb-' + V71_SETTINGS.colorblind); } catch (eCb) {}
+  v71SyncSettingsUi();
+  v71ApplyAudioVolume();
+  refreshPauseSlots();
 })();
 
 window.addEventListener('keydown', function (e) {
@@ -18840,12 +19433,13 @@ window.addEventListener('keydown', function (e) {
     }
     return;
   }
-  /* v65：暂停中 —— Esc / O 继续游戏，1 保存进度，2 读取进度；其它游戏按键全部吞掉，不触发任何动作 */
+  /* v65：暂停中 —— Esc / O 继续游戏，1 保存进度，2 读取进度；v71：Tab 轮流切换 3 个存档槽；其它游戏按键全部吞掉，不触发任何动作 */
   if (paused) {
     if (e.repeat) { e.preventDefault(); return; }
     if (e.code === 'Escape' || e.code === 'KeyO') { e.preventDefault(); togglePause(false, true); }
     else if (e.code === 'Digit1' || e.code === 'Numpad1') { e.preventDefault(); saveGame(); }
     else if (e.code === 'Digit2' || e.code === 'Numpad2') { e.preventDefault(); loadGame(); }
+    else if (e.code === 'Tab') { e.preventDefault(); selectPauseSlot(pauseSlot % PAUSE_SLOT_MAX + 1); }
     if (e.code === 'Space' || e.code === 'ArrowUp' || e.code === 'ArrowDown' || e.code === 'ArrowLeft' || e.code === 'ArrowRight' || e.code === 'Tab') e.preventDefault();
     return;
   }
@@ -18877,6 +19471,8 @@ window.addEventListener('keydown', function (e) {
   if (e.code === 'KeyJ') spawnCheatVehicle('plane');
   if (e.code === 'KeyT') spawnCheatVehicle('tank');
   if (e.code === 'KeyB') spawnCheatVehicle('supercar');
+  if (e.code === 'KeyX') spawnCheatVehicle('motorcycle');
+  if (e.code === 'KeyC') spawnCheatVehicle('boat');
   if (e.code === 'KeyY') cycleEnvTime();
   if (e.code === 'KeyU') cycleEnvWeather();
   if (e.code === 'KeyM') {
@@ -18942,9 +19538,10 @@ document.addEventListener('pointerlockchange', function () {
 });
 document.addEventListener('pointerlockerror', function () { onLockError(); });
 
+function v71SensK() { return (typeof V71_SETTINGS !== 'undefined' && V71_SETTINGS.sensitivity > 0) ? V71_SETTINGS.sensitivity : 1; }
 function applyFPSLook(mx, my) {
-  /* 开镜时灵敏度按放大倍率降低（CS 狙击镜手感），枪模惯性摆动减半 */
-  var sc = isScoped() ? scopeLookScale() : 1;
+  /* 开镜时灵敏度按放大倍率降低（CS 狙击镜手感），枪模惯性摆动减半；v71：叠加设置面板的视角灵敏度 */
+  var sc = (isScoped() ? scopeLookScale() : 1) * v71SensK();
   cam.yaw += mx * 0.0022 * sc;
   cam.pitch = clamp(cam.pitch + my * 0.0022 * sc, -1.15, 1.15);
   /* 持枪惯性摆动：鼠标动得快，枪稍微跟手晃一下 */
@@ -18960,8 +19557,8 @@ window.addEventListener('mousemove', function (e) {
     /* 已锁定：第一人称与第三人称都直接跟随鼠标（无需按键） */
     if (isFPSActive()) applyFPSLook(mx, my);
     else if (player.onFoot && !player.swim) {
-      cam.yaw += mx * 0.0030;
-      cam.pitch = clamp(cam.pitch + my * 0.0022, 0.04, 0.85);
+      cam.yaw += mx * 0.0030 * v71SensK();
+      cam.pitch = clamp(cam.pitch + my * 0.0022 * v71SensK(), 0.04, 0.85);
     }
     return;
   }
@@ -19021,7 +19618,7 @@ canvas.addEventListener('pointermove', function (e) {
   if (isFPSActive()) {
     /* 第一人称：触屏按住拖动转视角；桌面端已由 mousemove 统一处理（指针锁定 / 鼠标直控），这里跳过避免双倍灵敏度 */
     if (!touchLike) return;
-    var lookS = isScoped() ? (scopeZoom2 ? 0.55 : 0.32) : 1;
+    var lookS = (isScoped() ? (scopeZoom2 ? 0.55 : 0.32) : 1) * v71SensK();
     cam.yaw += dx * 0.0026 * lookS;
     cam.pitch = clamp(cam.pitch + dy * 0.0024 * lookS, -1.15, 1.15);
     vmState.swayTX = clamp(vmState.swayTX - dx * 0.00055 * lookS, -0.028, 0.028);
@@ -19029,8 +19626,8 @@ canvas.addEventListener('pointermove', function (e) {
   } else {
     /* 第三人称：鼠标拖动或触屏拖动转视角；指针已锁定时由 mousemove 处理 */
     if (!touchLike && isPointerLocked()) return;
-    cam.yaw += dx * 0.0052;
-    cam.pitch = clamp(cam.pitch + dy * 0.0035, 0.04, 0.85);
+    cam.yaw += dx * 0.0052 * v71SensK();
+    cam.pitch = clamp(cam.pitch + dy * 0.0035 * v71SensK(), 0.04, 0.85);
   }
 });
 function endLook(e) {
@@ -19217,7 +19814,7 @@ bindHoldButton(document.getElementById('btnWeapon'), function () { cycleWeapon()
 bindHoldButton(document.getElementById('btnView'), function () { toggleView(); });
 bindHoldButton(document.getElementById('btnReload'), function () { startReload(); });
 /* 触屏左上：召唤载具（直升机→战斗机→坦克→超跑 轮流）/ 检视 / 无限弹药 */
-var cheatCycle = ['heli', 'plane', 'tank', 'supercar'], cheatCycleIdx = 0;
+var cheatCycle = ['heli', 'plane', 'tank', 'supercar', 'motorcycle', 'boat'], cheatCycleIdx = 0;
 bindHoldButton(document.getElementById('btnCheat'), function () {
   spawnCheatVehicle(cheatCycle[cheatCycleIdx % cheatCycle.length]);
   cheatCycleIdx++;
@@ -19294,7 +19891,7 @@ function onDeviceOrientation(e) {
   gyroElS += (el - gyroElS) * GYRO_LP;
   var dAz = angDiff(gyroPrevAz, gyroAzS), dEl = gyroElS - gyroPrevEl;
   gyroPrevAz = gyroAzS; gyroPrevEl = gyroElS;
-  var sc = (isScoped() ? (scopeZoom2 ? 0.55 : 0.32) : 1) * gyroSens;
+  var sc = (isScoped() ? (scopeZoom2 ? 0.55 : 0.32) : 1) * gyroSens * v71SensK();
   if (Math.abs(dAz) > 0.0012) cam.yaw += dAz * sc;
   if (Math.abs(dEl) > 0.0012) {
     if (isFPSActive()) cam.pitch = clamp(cam.pitch - dEl * sc, -1.15, 1.15);
@@ -20737,7 +21334,7 @@ function v69GetStats() {
     }
   }
   return {
-    v: 70, seen: !!V69.seen, searching: !!V69.searching, lostT: +(V69.lostT || 0).toFixed(2),
+    v: 71, seen: !!V69.seen, searching: !!V69.searching, lostT: +(V69.lostT || 0).toFixed(2),
     lastSeen: [+(V69.lastSeenX || 0).toFixed(1), +(V69.lastSeenZ || 0).toFixed(1)],
     search: [+(V69.searchX || 0).toFixed(1), +(V69.searchZ || 0).toFixed(1)],
     roadblock: V69.roadblock ? { x: +V69.roadblock.x.toFixed(1), z: +V69.roadblock.z.toFixed(1), total: V69.roadblock.cars.length, alive: rbAlive, horizontal: !!V69.roadblock.horizontal } : null,
@@ -20917,7 +21514,7 @@ function v68InitPost() {
       'varying vec2 vUv;',
       'uniform sampler2D tScene; uniform sampler2D tBloom;',
       'uniform vec2 uTexel; uniform vec2 uRes;',
-      'uniform float uBloom; uniform float uVignette; uniform float uSat; uniform float uContrast; uniform float uGrain; uniform float uTime; uniform float uHurt; uniform float uNight;',
+      'uniform float uBloom; uniform float uVignette; uniform float uSat; uniform float uContrast; uniform float uGrain; uniform float uTime; uniform float uHurt; uniform float uNight; uniform float uCB;',
       'vec3 fxaa(sampler2D tex, vec2 uv) {',
       '  vec3 rgbNW = texture2D(tex, uv + vec2(-1.0, -1.0) * uTexel).rgb;',
       '  vec3 rgbNE = texture2D(tex, uv + vec2( 1.0, -1.0) * uTexel).rgb;',
@@ -20948,6 +21545,20 @@ function v68InitPost() {
       '  col = (col - 0.5) * uContrast + 0.5;',
       '  vec3 tint = mix(vec3(0.965, 1.005, 1.045), vec3(1.03, 1.0, 0.972), smoothstep(0.12, 0.78, l));',
       '  col *= tint;',
+      '  /* v71：色弱模式 — 1=红绿色弱（红→暖橙、绿→青蓝，把红绿差搬到保留的蓝黄轴上）；2=蓝黄色弱（蓝→洋红、黄→青绿） */',
+      '  if (uCB > 0.5) {',
+      '    if (uCB < 1.5) {',
+      '      float rgd = col.r - col.g;',
+      '      col.r = clamp(col.r + rgd * 0.16, 0.0, 1.0);',
+      '      col.g = clamp(col.g - rgd * 0.06, 0.0, 1.0);',
+      '      col.b = clamp(col.b - rgd * 0.58, 0.0, 1.0);',
+      '    } else {',
+      '      float byd = col.b - 0.5 * (col.r + col.g);',
+      '      col.r = clamp(col.r + byd * 0.45, 0.0, 1.0);',
+      '      col.g = clamp(col.g + byd * 0.08, 0.0, 1.0);',
+      '      col.b = clamp(col.b + byd * 0.08, 0.0, 1.0);',
+      '    }',
+      '  }',
       '  vec2 q = vUv - 0.5;',
       '  q.x *= uRes.x / max(1.0, uRes.y);',
       '  float vig = 1.0 - smoothstep(0.32, 0.98, length(q) * 1.72);',
@@ -20971,7 +21582,7 @@ function v68InitPost() {
       uniforms: {
         tScene: { value: null }, tBloom: { value: null }, uTexel: { value: new THREE.Vector2(1, 1) }, uRes: { value: new THREE.Vector2(1, 1) },
         uBloom: { value: 0.3 }, uVignette: { value: 0.18 }, uSat: { value: 1.05 }, uContrast: { value: 1.03 },
-        uGrain: { value: 0.01 }, uTime: { value: 0 }, uHurt: { value: 0 }, uNight: { value: 0 }
+        uGrain: { value: 0.01 }, uTime: { value: 0 }, uHurt: { value: 0 }, uNight: { value: 0 }, uCB: { value: 0 }
       },
       vertexShader: mkVS, fragmentShader: compFS, depthTest: false, depthWrite: false, toneMapped: false
     });
@@ -21094,6 +21705,7 @@ function v68RenderFrame() {
     mc.uniforms.uNight.value = nightK;
     mc.uniforms.uHurt.value = V68.hurtVig || 0;
     mc.uniforms.uTime.value = state.time || 0;
+    mc.uniforms.uCB.value = (typeof V71_SETTINGS !== 'undefined' && V71_SETTINGS.colorblind === 'rg') ? 1 : ((typeof V71_SETTINGS !== 'undefined' && V71_SETTINGS.colorblind === 'by') ? 2 : 0);
     v68PostPass(mc, null);
     renderer.setRenderTarget(null);
     renderer.autoClear = true;
@@ -21111,6 +21723,7 @@ function v68GetStats() {
   return {
     post: { ready: P.ready, failed: P.failed, full: P.full, w: P.w, h: P.h, bw: P.bw, bh: P.bh, frames: P.frames, bloomOn: !!P.lastBloom, fxaa: true, grade: true },
     contact: { built: !!V68_BLOB.mesh, count: V68_BLOB.lastCount || 0 },
+    colorblind: { mode: (typeof V71_SETTINGS !== 'undefined') ? V71_SETTINGS.colorblind : 'off', uCB: (P.mats && P.mats.comp) ? P.mats.comp.uniforms.uCB.value : 0 },
     hitstop: +V68.hitStop.toFixed(3), shake: +V68.shake.toFixed(3), hurtVig: +(V68.hurtVig || 0).toFixed(2),
     audio: { inited: !!audio.ctx, sub: !!audio.subOsc, road: !!audio.roadGain, wind: !!audio.windGain, rain: !!audio.rainGain, city: !!audio.cityGain, panner: !!audio.sirenPan, music: !!audio.musicGain, footsteps: audio.v68Footsteps || 0, musicNotes: audio.v68MusicNotes || 0, backfires: audio.v68Backfires || 0 },
     player: { lean: +(player.v68Lean || 0).toFixed(3), pitch: +(player.v68Pitch || 0).toFixed(3), accel: +(player.v68Accel || 0).toFixed(2) }
@@ -21299,10 +21912,23 @@ window.__gta = {
   updateAIAll: updateAIAll, updateDrivenHeli: updateDrivenHeli, updateDrivenPlane: updateDrivenPlane,
   /* v65：暂停 / 存档调试接口（自动化探针用） */
   togglePause: togglePause, saveGame: saveGame, loadGame: loadGame, buildSaveData: buildSaveData, applySaveData: applySaveData,
-  pauseInfo: function () { return { paused: paused, save: pauseLocalGet(), key: PAUSE_SAVE_KEY }; },
+  pauseInfo: function () {
+    return {
+      paused: paused, slot: pauseSlot, save: pauseLocalGet(), key: PAUSE_SAVE_KEY,
+      keys: pauseSlotKeys(), slots: [pauseLocalGet(1), pauseLocalGet(2), pauseLocalGet(3)],
+      settings: { volume: V71_SETTINGS.volume, sensitivity: V71_SETTINGS.sensitivity, colorblind: V71_SETTINGS.colorblind, slot: V71_SETTINGS.slot }
+    };
+  },
+  /* v71：第三批内容包调试接口（摩托 / 快艇 / 8 节云轨 / 多存档槽 / 设置 / 色弱模式） */
+  v71: {
+    settings: V71_SETTINGS, selectSlot: selectPauseSlot, getSlot: function () { return pauseSlot; },
+    setVolume: v71SetVolume, setSensitivity: v71SetSensitivity, setColorblind: v71SetColorblind,
+    findBoatSpot: v71FindBoatSpot, findShoreNear: v71FindShoreNear, boatWaterOk: v71BoatWaterOk, boatPointOk: v71BoatPointOk,
+    pauseSlotKeys: pauseSlotKeys, syncSettingsUi: v71SyncSettingsUi
+  },
   v65: { PLANE_CEIL: AIR_PLANE_CEIL, HELI_CEIL: AIR_HELI_CEIL },
   /* v68：视听质感包调试接口（自动化探针用） */
-  V68: V68, getV68Stats: function () { return v68GetStats(); }, initAudio: initAudio, updateAudio: updateAudio, keys: keys, update: update,
+  V68: V68, getV68Stats: function () { return v68GetStats(); }, initAudio: initAudio, updateAudio: updateAudio, updateHUD: updateHUD, keys: keys, update: update,
   /* v69：世界反馈包调试接口（自动化探针用） */
   V69: V69, getV69Stats: function () { return v69GetStats(); }, v69TrafficState: v69TrafficState, v69SpawnRoadblock: v69SpawnRoadblock,
   v69RemoveRoadblock: v69RemoveRoadblock, v69UpdatePoliceSearch: v69UpdatePoliceSearch, v69ResetPoliceState: v69ResetPoliceState,
@@ -21433,6 +22059,8 @@ window.__gta = {
   },
   camExtraBlockers: camExtraBlockers
 };
+/* v71：读档 / 暂停会重建 keys 对象，调试接口的 keys 必须始终指向当前对象 */
+try { Object.defineProperty(window.__gta, 'keys', { get: function () { return keys; }, configurable: true, enumerable: true }); } catch (eKeys) {}
 
 requestAnimationFrame(frame);
 if (/autostart/.test(location.search)) startGame();
