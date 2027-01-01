@@ -18,6 +18,11 @@ body.locked #scene, body.locked { cursor: none; }
 .brand { position: absolute; top: 16px; left: 20px; display: flex; align-items: baseline; gap: 10px; }
 .brand-main { font-family: "Arial Black", Impact, sans-serif; font-style: italic; font-size: 24px; letter-spacing: 1px; color: #fff; text-shadow: 0 2px 0 #000, 0 0 18px rgba(255,90,160,.55); }
 .brand-sub { font-size: 12px; font-weight: 700; letter-spacing: 3px; color: #ffd65a; text-shadow: 0 1px 2px #000; }
+/* v72：FPS / 实时渲染分辨率标签（设置里打开「FPS」后显示） */
+.fps-chip { position: absolute; top: 54px; left: 20px; display: none; align-items: center; gap: 4px; padding: 3px 9px; border-radius: 999px; background: rgba(6,12,24,.76); border: 1px solid rgba(125,242,255,.38); color: #d6fbff; font: 800 12px/1.1 Consolas, "Microsoft YaHei", monospace; letter-spacing: .3px; text-shadow: 0 1px 2px #000; white-space: nowrap; pointer-events: none; z-index: 14; }
+body.show-fps .fps-chip { display: inline-flex; }
+body.touch .fps-chip { top: 26px; left: 10px; font-size: 10px; padding: 2px 7px; }
+body.vh-440 .fps-chip { top: 23px; left: 10px; font-size: 9px; padding: 1px 6px; }
 
 .topright { position: absolute; top: 14px; right: 22px; text-align: right; }
 #money { font-family: "Arial Black", Impact, sans-serif; font-size: 40px; line-height: 1; color: #8dff9a; -webkit-text-stroke: 2px #0b3d1a; text-shadow: 0 3px 0 #083616, 0 0 22px rgba(70,255,130,.4); letter-spacing: 1px; }
@@ -441,8 +446,9 @@ body.touch.vh-440 .wm-head { top: 5px; left: 6px; right: 6px; gap: 4px; }
 .pz-slot.on { border-color: #7df2ff; background: rgba(57,164,210,.3); box-shadow: 0 0 0 1px rgba(125,242,255,.4), 0 0 14px rgba(57,200,255,.2); }
 .pz-slot.on small { color: #d8fbff; }
 .pause-settings { margin-top: 12px; padding-top: 9px; border-top: 1px solid rgba(125,242,255,.18); }
-.ps-title { font-size: 12px; font-weight: 900; letter-spacing: 1px; color: #c8f6ff; }
+.ps-title { font-size: 12px; font-weight: 900; letter-spacing: 1px; color: #c8f6ff; display: flex; align-items: baseline; }
 .ps-title span { font-size: 9px; letter-spacing: 2px; color: #7ad6ee; margin-left: 6px; }
+.ps-title i { margin-left: auto; font-style: normal; font-size: 10.5px; letter-spacing: .3px; color: #ffe08a; font-weight: 800; white-space: nowrap; }
 .ps-row { display: flex; align-items: center; gap: 10px; margin-top: 7px; font-size: 11.5px; color: #cfe6f2; }
 .ps-lab { flex: 0 0 auto; min-width: 118px; white-space: nowrap; }
 .ps-lab b { color: #ffe08a; font-weight: 800; margin-left: 4px; }
@@ -450,6 +456,13 @@ body.touch.vh-440 .wm-head { top: 5px; left: 6px; right: 6px; gap: 4px; }
 .ps-opts { display: flex; gap: 5px; flex-wrap: wrap; }
 .ps-opts button { padding: 5px 9px; border-radius: 8px; border: 1px solid rgba(255,255,255,.22); background: rgba(255,255,255,.06); color: #e6f7ff; font: 700 11px "Microsoft YaHei", Arial, sans-serif; cursor: pointer; -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
 .ps-opts button.on { background: linear-gradient(180deg, rgba(46,196,228,.92), rgba(18,120,166,.95)); border-color: #aef4ff; color: #fff; }
+.ps-opts button.on::before { content: '✓ '; font-weight: 900; }
+/* v72：画质档 / 画面开关 / 三列紧凑滑条（灵敏度 / 主音量 / 分辨率） */
+.ps-sliders { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-top: 8px; }
+.ps-slide { display: flex; flex-direction: column; gap: 3px; min-width: 0; font-size: 11px; color: #cfe6f2; }
+.ps-slide span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ps-slide b { color: #ffe08a; font-weight: 800; margin-left: 3px; }
+.ps-slide input[type=range] { width: 100%; min-width: 0; accent-color: #5fe0ff; height: 16px; margin: 0; }
 .ps-tip { margin-top: 6px; font-size: 10px; line-height: 1.45; color: #82a6b8; }
 body.touch .pause-card { width: min(580px, calc(100% - 18px)); padding: 12px 14px 10px; -webkit-overflow-scrolling: touch; }
 body.touch .pz-btn small { display: none; }
@@ -469,6 +482,15 @@ body.vh-560 .pz-btn { padding: 8px 6px; font-size: 12px; border-radius: 9px; }
 body.vh-560 .pause-note { font-size: 9.5px; margin-top: 5px; }
 body.vh-560 .pause-settings { margin-top: 7px; padding-top: 6px; }
 body.vh-560 .ps-row { margin-top: 4px; font-size: 10.5px; }
+body.vh-560 .ps-title { font-size: 10.5px; }
+body.vh-560 .ps-title span { display: none; }
+body.vh-560 .ps-title i { font-size: 9.5px; }
+body.vh-560 .ps-lab { min-width: 68px; }
+body.vh-560 .ps-opts { gap: 4px; }
+body.vh-560 .ps-opts button { padding: 3px 6px; font-size: 9.5px; border-radius: 6px; }
+body.vh-560 .ps-sliders { margin-top: 4px; gap: 6px; }
+body.vh-560 .ps-slide { font-size: 9.5px; gap: 1px; }
+body.vh-560 .ps-slide input[type=range] { height: 13px; }
 body.vh-560 .ps-tip { display: none; }
 #btnPause { background: rgba(72, 82, 148, .86); }
 </style>
@@ -481,6 +503,7 @@ body.vh-560 .ps-tip { display: none; }
 
   <div id="hud">
     <div class="brand"><span class="brand-main">MINI GTA</span><span class="brand-sub">3D · VICE SHORES</span></div>
+    <div class="fps-chip" id="fpsChip">-- FPS</div>
     <div class="topright">
       <div id="money">$500</div>
       <div id="stars"><span>★</span><span>★</span><span>★</span><span>★</span><span>★</span></div>
@@ -590,11 +613,16 @@ body.vh-560 .ps-tip { display: none; }
         <button class="pz-btn pz-load" id="pauseLoad" type="button">读取进度<small>2</small></button>
       </div>
       <div class="pause-settings">
-        <div class="ps-title">设置<span>SETTINGS</span></div>
-        <div class="ps-row"><span class="ps-lab">视角灵敏度 <b id="setSensVal">1.00×</b></span><input id="setSens" type="range" min="0.4" max="2.2" step="0.05" value="1" aria-label="视角灵敏度"></div>
-        <div class="ps-row"><span class="ps-lab">主音量 <b id="setVolVal">100%</b></span><input id="setVol" type="range" min="0" max="1.5" step="0.05" value="1" aria-label="主音量"></div>
+        <div class="ps-title">设置与画质<span>SETTINGS · VIDEO</span><i id="setQState">自动 · 100%</i></div>
+        <div class="ps-row"><span class="ps-lab">画质档</span><div class="ps-opts" id="setQMode"><button type="button" data-qmode="auto" class="on">自动</button><button type="button" data-qmode="smooth">流畅</button><button type="button" data-qmode="balanced">均衡</button><button type="button" data-qmode="high">高清</button></div></div>
+        <div class="ps-row"><span class="ps-lab">画面开关</span><div class="ps-opts" id="setQToggles"><button type="button" data-q="bloom" class="on">泛光</button><button type="button" data-q="fxaa" class="on">抗锯齿</button><button type="button" data-q="shadows" class="on">阴影</button><button type="button" data-q="farView" class="on">远视距</button><button type="button" data-q="showFps">FPS</button></div></div>
+        <div class="ps-sliders">
+          <label class="ps-slide"><span>视角灵敏度 <b id="setSensVal">1.00×</b></span><input id="setSens" type="range" min="0.4" max="2.2" step="0.05" value="1" aria-label="视角灵敏度"></label>
+          <label class="ps-slide"><span>主音量 <b id="setVolVal">100%</b></span><input id="setVol" type="range" min="0" max="1.5" step="0.05" value="1" aria-label="主音量"></label>
+          <label class="ps-slide"><span>分辨率 <b id="setResVal">自动</b></span><input id="setRes" type="range" min="0.5" max="1" step="0.05" value="1" aria-label="渲染分辨率缩放"></label>
+        </div>
         <div class="ps-row"><span class="ps-lab">色弱模式</span><div class="ps-opts" id="setCB"><button type="button" data-cb="off" class="on">关闭</button><button type="button" data-cb="rg">红绿色弱</button><button type="button" data-cb="by">蓝黄色弱</button></div></div>
-        <div class="ps-tip">红绿色弱：红色→暖橙、绿色→青蓝，红绿对比更明显；蓝黄色弱：蓝→洋红、黄→青绿。设置自动保存在本机，三种存档槽互不影响</div>
+        <div class="ps-tip">自动档：按帧率动态升降分辨率，卡顿时自动关泛光；手动改开关或分辨率会记为「自定义」。关闭远视距会隐藏远处天际线并收紧雾距（更流畅）。色弱模式：红绿→暖橙/青蓝，蓝黄→洋红/青绿。设置自动保存在本机，与存档槽互不影响</div>
       </div>
       <div class="pause-note" id="pauseNote">游戏已暂停，所有动作 / 通缉 / 计时全部冻结 · 存档保存在本机浏览器里（换浏览器或清缓存会丢）· 电脑：Esc / O 继续 · 1 保存 · 2 读取 · Tab 切换存档槽</div>
     </div>
@@ -609,7 +637,7 @@ body.vh-560 .ps-tip { display: none; }
     <div class="start-card">
       <div class="title-row"><div class="title-big">MINI GTA</div><div class="title-tag">3D</div></div>
       <div class="subtitle">霓虹黄昏 · 开放都市沙盒 · 全 3D 建模</div>
-      <div class="feat-row"><span>21×15 开放大地图</span><span>四座跨海悬索桥</span><span>海峡对岸四座同款新城</span><span>八大群系地形</span><span>全城建筑可进入</span><span>高楼电梯逐层上 · 可登天台</span><span>赛博朋克霓虹天桥</span><span>天台可跳楼 · 坠落扣血 1~99</span><span>警用直升机空降特警</span><span>梯田山体 + 霓虹吊脚楼 + 空中云轨</span><span>昼夜循环 · 夜间万家灯火</span><span>晴 / 雨 / 雷暴 / 雾 天气系统</span><span>天台可停飞机 / 直升机</span><span>坡屋顶 · 女儿墙 · 腰线</span><span>CS 风 AK / MP5 / M249 / USP</span><span>AWM 狙击枪 · 右键循环 2×/5.5×/收镜</span><span>第一 / 第三人称</span><span>CapsLock 按住蹲伏（松开起身）· 手机点按蹲</span><span>CS 式枪感</span><span>蝴蝶刀 · M9 刺刀 · 爪刀（2/3/4 连号）</span><span>全武器花式检视</span><span>CS 式爪刀指尖回旋 / M9 翻刀亮刃</span><span>第三人称精细枪模 + 切枪动画</span><span>夜晚人流车流自然减少</span><span>警察下车枪战</span><span>直升机 / 战机 / 坦克 / 霓虹摩托 / 快艇</span><span>8 节云轨编组 · 3 存档槽 · 色弱模式</span><span>无限弹药</span><span>无限金币</span><span>AWM 右键循环 2× / 5.5× 双倍镜</span><span>304 个个性路人 · 57 辆车（手机 212 / 39）</span><span>对岸新城同款楼群</span><span>手机横屏游玩</span><span>起伏丘陵 · 西郊盘山公路</span><span>圆滑弧面塔楼 · 切角楼体</span><span>商铺全挂招牌</span><span>全景地图缩放 · P</span><span>一键全屏 · L</span></div>
+      <div class="feat-row"><span>21×15 开放大地图</span><span>四座跨海悬索桥</span><span>海峡对岸四座同款新城</span><span>八大群系地形</span><span>全城建筑可进入</span><span>高楼电梯逐层上 · 可登天台</span><span>赛博朋克霓虹天桥</span><span>天台可跳楼 · 坠落扣血 1~99</span><span>警用直升机空降特警</span><span>梯田山体 + 霓虹吊脚楼 + 空中云轨</span><span>昼夜循环 · 夜间万家灯火</span><span>晴 / 雨 / 雷暴 / 雾 天气系统</span><span>天台可停飞机 / 直升机</span><span>坡屋顶 · 女儿墙 · 腰线</span><span>CS 风 AK / MP5 / M249 / USP</span><span>AWM 狙击枪 · 右键循环 2×/5.5×/收镜</span><span>第一 / 第三人称</span><span>CapsLock 按住蹲伏（松开起身）· 手机点按蹲</span><span>CS 式枪感</span><span>蝴蝶刀 · M9 刺刀 · 爪刀（2/3/4 连号）</span><span>全武器花式检视</span><span>CS 式爪刀指尖回旋 / M9 翻刀亮刃</span><span>第三人称精细枪模 + 切枪动画</span><span>夜晚人流车流自然减少</span><span>警察下车枪战</span><span>直升机 / 战机 / 坦克 / 霓虹摩托 / 快艇</span><span>8 节云轨编组 · 3 存档槽 · 色弱模式</span><span>画质档（自动 / 流畅 / 均衡 / 高清）· 分辨率缩放 · FPS 显示</span><span>无限弹药</span><span>无限金币</span><span>AWM 右键循环 2× / 5.5× 双倍镜</span><span>304 个个性路人 · 57 辆车（手机 212 / 39）</span><span>对岸新城同款楼群</span><span>手机横屏游玩</span><span>起伏丘陵 · 西郊盘山公路</span><span>圆滑弧面塔楼 · 切角楼体</span><span>商铺全挂招牌</span><span>全景地图缩放 · P</span><span>一键全屏 · L</span></div>
       <div class="controls">
         <div class="ctrl-col">
           <h4>步行 / 枪战</h4>
@@ -622,9 +650,9 @@ body.vh-560 .ps-tip { display: none; }
         </div>
         <div class="ctrl-col">
           <h4>召唤载具 / 城市玩法</h4>
-          <p>随叫随到：<kbd>H</kbd> 直升机　<kbd>J</kbd> 战斗机　<kbd>T</kbd> 坦克（左键开炮）　<kbd>B</kbd> 超跑</p>
+          <p>随叫随到：<kbd>H</kbd> 直升机　<kbd>J</kbd> 战斗机　<kbd>T</kbd> 坦克（左键开炮）　<kbd>B</kbd> 超跑　<kbd>X</kbd> 霓虹摩托　<kbd>C</kbd> 快艇</p>
           <p>汽车 <kbd>W</kbd> 油门 <kbd>S</kbd> 刹车 <kbd>A</kbd><kbd>D</kbd> 转向；飞行 <kbd>空格</kbd> 上升 <kbd>Shift</kbd> 下降（战机最高 280m / 直升机 200m，转向更跟手），降落到低空 <kbd>E</kbd> 下机</p>
-          <p><kbd>Esc</kbd> 或 <kbd>O</kbd> 暂停游戏并打开存档面板：暂停时全部冻结，可「保存进度 / 读取进度」（单档存在本机浏览器），暂停中按 <kbd>1</kbd> 保存、<kbd>2</kbd> 读取</p>
+          <p><kbd>Esc</kbd> 或 <kbd>O</kbd> 暂停游戏并打开存档 / 设置面板：3 个存档槽（<kbd>Tab</kbd> 切换，<kbd>1</kbd> 保存、<kbd>2</kbd> 读取）；画质档（自动 / 流畅 / 均衡 / 高清）、分辨率缩放、泛光 / 抗锯齿 / 阴影 / 远视距与 FPS 显示都能在面板里调，设置自动保存在本机</p>
           <p>警车追到近处警察会下车步行开枪，可以爆头击毙；枪店自由选购、想买哪把买哪把：冲锋枪 $250 / AK 步枪 $450 / 重机枪 $800 / AWM 狙击枪 $1200</p>
           <p>大地图八种地形：市中心 / 商区 / 住宅区 / 沙漠 / 雪原 / 农场 / 山林 / 海岸，每栋楼门口都有发光门可进（写字楼大堂、住宅、快餐店、电玩城、酒店、诊所…）</p>
           <p>东 / 西 / 南 / 北四座跨海悬索桥通向海峡对岸的大陆：对岸是四座和主城同款楼群的新城（砖楼、玻璃写字楼、双塔、住宅、路灯、行道树），每栋楼也能进</p>
@@ -635,7 +663,7 @@ body.vh-560 .ps-tip { display: none; }
       <div class="touch-guide">
         <h4>触屏操作（手机 / 平板）</h4>
         <p>左下 <b>摇杆</b> 移动 · 画面 <b>按住拖动</b> 转视角 · 右下 <b>开火 / 跳 / 互动 / 上下车 / 换枪 / 换弹 / 视角</b> · 右下 <b>「蹲」点一下潜行、再点一下起身</b></p>
-        <p>左上 <b>召唤</b>（直升机 / 战机 / 坦克 / 超跑）· <b>检视</b> 把玩枪械 / 转刀 · <b>∞弹</b> 无限弹药 · <b>∞钱</b> 无限金币 · <b>开镜</b> AWM 狙击镜（点一下开镜、再点收镜）· <b>5.5× / 2×</b> 倍镜按钮切二倍镜（每枪自动下镜拉栓再回镜 · 一键开镜开火）· <b>陀螺仪</b> 转手机瞄准</p>
+        <p>左上 <b>召唤</b>（直升机 / 战机 / 坦克 / 超跑 / 霓虹摩托 / 快艇）· <b>检视</b> 把玩枪械 / 转刀 · <b>∞弹</b> 无限弹药 · <b>∞钱</b> 无限金币 · <b>开镜</b> AWM 狙击镜（点一下开镜、再点收镜）· <b>5.5× / 2×</b> 倍镜按钮切二倍镜（每枪自动下镜拉栓再回镜 · 一键开镜开火）· <b>陀螺仪</b> 转手机瞄准</p>
         <p>左上 <b>地图</b> 打开全景地图（单指拖动、双指缩放或点「放大 / 缩小 / 全图 / 我的位置」）· <b>全屏</b> 一键铺满屏幕 · <b>暂停</b> 暂停并保存 / 读取进度 · 也可以直接点右上小地图</p>
         <p>开飞机 / 直升机时：右下 <b>「上升 / 拉升」按住持续爬升</b>、<b>「下降」按住持续降落</b>（要一直按住到想要的高度再松开），飞得越高松手就停在那个高度</p>
         <p>底部武器槽直接点按切枪 · 走到发光门点「互动」进楼，楼里电梯逐层上天台 · 枪械店点「互动」打开菜单自由买枪</p>
@@ -17315,11 +17343,15 @@ function v65AircraftFog() {
   var airborne = !!vp && (vp.kind === 'plane' || vp.kind === 'heli');
   var vpA = airborne ? vehicleAbsY(vp) : 0;
   var high = airborne && vpA > 58;
-  if (v27FarMesh && v27FarMesh.visible === high) v27FarMesh.visible = !high;
-  if (v52SkylineMidMesh && v52SkylineMidMesh.visible === high) v52SkylineMidMesh.visible = !high;
-  if (v52SkylineFarMesh && v52SkylineFarMesh.visible === high) v52SkylineFarMesh.visible = !high;
+  /* v72：远视距开关关闭时隐藏远处假山 / 中远景天际线层（低空与高空都不画），回到近雾视距 */
+  var farOn = !(typeof V72_SETTINGS !== 'undefined' && V72_SETTINGS && V72_SETTINGS.farView === false);
+  var wantFarMesh = !high && farOn;
+  if (v27FarMesh && v27FarMesh.visible !== wantFarMesh) v27FarMesh.visible = wantFarMesh;
+  if (v52SkylineMidMesh && v52SkylineMidMesh.visible !== wantFarMesh) v52SkylineMidMesh.visible = wantFarMesh;
+  if (v52SkylineFarMesh && v52SkylineFarMesh.visible !== wantFarMesh) v52SkylineFarMesh.visible = wantFarMesh;
   if (!high) return;
   var wantNear = 36 + vpA * 0.9, wantFar = 560 + vpA * 3.0;
+  if (!farOn) { wantNear *= 0.85; wantFar *= 0.72; }
   if (scene.fog.near < wantNear) scene.fog.near = wantNear;
   if (scene.fog.far < wantFar) scene.fog.far = wantFar;
 }
@@ -18979,6 +19011,193 @@ var V71_SETTINGS = { volume: 1, sensitivity: 1, colorblind: 'off', slot: 1 };
   } catch (e) {}
 })();
 var pauseSlot = clamp(V71_SETTINGS.slot | 0, 1, PAUSE_SLOT_MAX);
+/* ---- v72 性能与画质设置：画质档（自动 / 流畅 / 均衡 / 高清 / 自定义）+ 分辨率缩放 + 单独开关 + FPS 显示 ---- */
+var V72_SETTINGS_KEY = 'mini_gta_vice_shores_v72_quality';
+var V72_PRESETS = {
+  auto:     { resScale: 1.00, bloom: true,  fxaa: true,  shadows: true,  farView: true },
+  smooth:   { resScale: 0.60, bloom: false, fxaa: false, shadows: false, farView: false },
+  balanced: { resScale: 0.85, bloom: true,  fxaa: true,  shadows: true,  farView: true },
+  high:     { resScale: 1.00, bloom: true,  fxaa: true,  shadows: true,  farView: true }
+};
+var V72_SETTINGS = { mode: 'auto', resScale: 1, bloom: true, fxaa: true, shadows: true, farView: true, showFps: false };
+(function v72LoadSettings() {
+  try {
+    var raw = localStorage.getItem(V72_SETTINGS_KEY);
+    if (!raw) return;
+    var o = JSON.parse(raw);
+    if (!o || typeof o !== 'object') return;
+    if (o.mode === 'auto' || o.mode === 'smooth' || o.mode === 'balanced' || o.mode === 'high' || o.mode === 'custom') V72_SETTINGS.mode = o.mode;
+    if (typeof o.resScale === 'number' && isFinite(o.resScale)) V72_SETTINGS.resScale = clamp(o.resScale, 0.5, 1);
+    if (typeof o.bloom === 'boolean') V72_SETTINGS.bloom = o.bloom;
+    if (typeof o.fxaa === 'boolean') V72_SETTINGS.fxaa = o.fxaa;
+    if (typeof o.shadows === 'boolean') V72_SETTINGS.shadows = o.shadows;
+    if (typeof o.farView === 'boolean') V72_SETTINGS.farView = o.farView;
+    if (typeof o.showFps === 'boolean') V72_SETTINGS.showFps = o.showFps;
+    if (V72_SETTINGS.mode !== 'custom' && V72_PRESETS[V72_SETTINGS.mode]) {
+      var pr = V72_PRESETS[V72_SETTINGS.mode];
+      V72_SETTINGS.resScale = pr.resScale; V72_SETTINGS.bloom = pr.bloom; V72_SETTINGS.fxaa = pr.fxaa;
+      V72_SETTINGS.shadows = pr.shadows; V72_SETTINGS.farView = pr.farView;
+    }
+  } catch (e) {}
+})();
+function v72SaveSettings() {
+  try { localStorage.setItem(V72_SETTINGS_KEY, JSON.stringify(V72_SETTINGS)); } catch (e) {}
+}
+function v72FpsElInit() { return document.getElementById('fpsChip'); }
+var v72FpsLastUi = 0, v72FpsText = '', v72FpsAccT = 0, v72FpsAccN = 0, v72FpsVal = 0;
+function v72UpdateFpsChip(force) {
+  try {
+    var on = !!V72_SETTINGS.showFps;
+    if (document.body.classList.contains('show-fps') !== on) document.body.classList.toggle('show-fps', on);
+    if (!on) { v72FpsAccT = 0; v72FpsAccN = 0; return; }
+    var now = (typeof performance !== 'undefined' && performance.now) ? performance.now() : Date.now();
+    if (!force) {
+      /* 自己按真实帧间隔统计 FPS：即使掉到 1~2 帧/秒也能如实显示，不依赖 v44Perf 的 0.5s 窗口（>0.5s 的慢帧会被跳过） */
+      v72FpsAccN++;
+      if (v72FpsAccT <= 0) v72FpsAccT = now;
+      var span = now - v72FpsAccT;
+      if (span >= 480) { v72FpsVal = v72FpsAccN * 1000 / span; v72FpsAccT = now; v72FpsAccN = 0; }
+    }
+    if (!force && now - v72FpsLastUi < 220) return;
+    v72FpsLastUi = now;
+    var el = v72FpsElInit();
+    if (!el) return;
+    var fps = v72FpsVal;
+    var sc = (typeof perf !== 'undefined' && perf) ? perf.scale : 1;
+    var txt = (fps > 0.5 ? Math.round(fps) : '--') + ' FPS · ' + Math.round(sc * 100) + '%';
+    if (txt !== v72FpsText) { v72FpsText = txt; el.textContent = txt; }
+  } catch (e) {}
+}
+function v72ApplyShadows(on) {
+  try {
+    if (typeof renderer === 'undefined' || !renderer) return;
+    on = !!on;
+    var sunObj = (typeof sun !== 'undefined') ? sun : null;
+    if (renderer.shadowMap.enabled === on && (!sunObj || sunObj.castShadow === on)) return;
+    renderer.shadowMap.enabled = on;
+    if (sunObj) sunObj.castShadow = on;
+    try { renderer.shadowMap.needsUpdate = on; } catch (eN) {}
+    /* 运行时切换 shadowMap.enabled 必须让受光材质重新编译着色器，否则阴影只是被“冻结”而非真正关闭 */
+    var seen = (typeof Set !== 'undefined') ? new Set() : null, seenArr = [];
+    function markMat(m) {
+      if (!m) return;
+      if (seen) { if (seen.has(m)) return; seen.add(m); }
+      else { if (seenArr.indexOf(m) >= 0) return; seenArr.push(m); }
+      m.needsUpdate = true;
+    }
+    function markRoot(root) {
+      if (!root || !root.traverse) return;
+      root.traverse(function (o) {
+        if (!o.material) return;
+        if (Array.isArray(o.material)) { for (var i = 0; i < o.material.length; i++) markMat(o.material[i]); }
+        else markMat(o.material);
+      });
+    }
+    if (typeof scene !== 'undefined') markRoot(scene);
+    if (typeof viewScene !== 'undefined') markRoot(viewScene);
+    if (typeof activeInterior !== 'undefined' && activeInterior && activeInterior.grp) markRoot(activeInterior.grp);
+  } catch (e) {}
+}
+function v72ApplyFarView() {
+  try {
+    if (typeof camera !== 'undefined' && camera) {
+      var wantFar = V72_SETTINGS.farView ? 2600 : 1500;
+      if (camera.far !== wantFar) { camera.far = wantFar; camera.updateProjectionMatrix(); }
+    }
+    if (typeof v65AircraftFog === 'function') v65AircraftFog();
+  } catch (e) {}
+}
+function v72ApplyQuality() {
+  try {
+    var mode = V72_SETTINGS.mode;
+    if (typeof perf !== 'undefined' && perf) {
+      if (mode !== 'auto') perf.scale = clamp(+V72_SETTINGS.resScale || 1, 0.5, 1);
+      if (typeof perfBasePR !== 'undefined' && perfBasePR && typeof applyRenderScale === 'function') applyRenderScale();
+    }
+    if (mode !== 'auto' && typeof V47_QUALITY !== 'undefined' && V47_QUALITY) V47_QUALITY.shadowEvery = IS_TOUCH ? 2 : 1;
+    v72ApplyShadows(V72_SETTINGS.shadows);
+    v72ApplyFarView();
+    v72UpdateFpsChip(true);
+    v72SyncSettingsUi();
+  } catch (e) {}
+}
+function v72SetMode(mode) {
+  if (mode !== 'auto' && mode !== 'smooth' && mode !== 'balanced' && mode !== 'high') mode = 'auto';
+  var pr = V72_PRESETS[mode];
+  V72_SETTINGS.mode = mode;
+  V72_SETTINGS.resScale = pr.resScale; V72_SETTINGS.bloom = pr.bloom; V72_SETTINGS.fxaa = pr.fxaa;
+  V72_SETTINGS.shadows = pr.shadows; V72_SETTINGS.farView = pr.farView;
+  try {
+    if (typeof perf !== 'undefined' && perf) {
+      if (mode === 'auto') { perf.scale = 1; perf.downgrades = 0; perf.cool = 0; perf.acc = 0; perf.n = 0; }
+      else perf.scale = pr.resScale;
+    }
+    if (typeof V47_QUALITY !== 'undefined' && V47_QUALITY) V47_QUALITY.shadowEvery = IS_TOUCH ? 2 : 1;
+  } catch (e) {}
+  v72ApplyQuality(); v72SaveSettings();
+}
+function v72SetRes(v) {
+  var n = +v; if (!isFinite(n)) n = 1;
+  V72_SETTINGS.resScale = Math.round(clamp(n, 0.5, 1) * 20) / 20;
+  V72_SETTINGS.mode = 'custom';
+  v72ApplyQuality(); v72SaveSettings();
+}
+function v72ToggleCurrent(key) {
+  if (key === 'bloom' || key === 'fxaa' || key === 'shadows' || key === 'farView' || key === 'showFps') return !!V72_SETTINGS[key];
+  return false;
+}
+function v72SetToggle(key, val) {
+  if (key !== 'bloom' && key !== 'fxaa' && key !== 'shadows' && key !== 'farView' && key !== 'showFps') return;
+  if (val === undefined) val = !V72_SETTINGS[key];
+  V72_SETTINGS[key] = !!val;
+  if (key !== 'showFps') V72_SETTINGS.mode = 'custom';
+  v72ApplyQuality(); v72SaveSettings();
+}
+function v72SyncSettingsUi() {
+  try {
+    var modeEls = document.querySelectorAll('#setQMode button[data-qmode]');
+    for (var i = 0; i < modeEls.length; i++) {
+      var m = modeEls[i].getAttribute('data-qmode');
+      var on = m === V72_SETTINGS.mode;
+      if (modeEls[i].classList.contains('on') !== on) modeEls[i].classList.toggle('on', on);
+      modeEls[i].setAttribute('aria-pressed', on ? 'true' : 'false');
+    }
+    var tEls = document.querySelectorAll('#setQToggles button[data-q]');
+    for (var j = 0; j < tEls.length; j++) {
+      var k = tEls[j].getAttribute('data-q');
+      var on2 = !!V72_SETTINGS[k];
+      if (tEls[j].classList.contains('on') !== on2) tEls[j].classList.toggle('on', on2);
+      tEls[j].setAttribute('aria-pressed', on2 ? 'true' : 'false');
+    }
+    var sRes = document.getElementById('setRes'), lRes = document.getElementById('setResVal'), qState = document.getElementById('setQState');
+    var sc = V72_SETTINGS.resScale;
+    if (sRes) sRes.value = String(sc);
+    var modeName = V72_SETTINGS.mode === 'auto' ? '自动' : (V72_SETTINGS.mode === 'smooth' ? '流畅' : (V72_SETTINGS.mode === 'balanced' ? '均衡' : (V72_SETTINGS.mode === 'high' ? '高清' : '自定义')));
+    var effPct = V72_SETTINGS.mode === 'auto' ? Math.round((((typeof perf !== 'undefined' && perf) ? perf.scale : 1) * 100)) : Math.round(sc * 100);
+    if (lRes) lRes.textContent = effPct + '%';
+    if (qState) qState.textContent = modeName + ' · ' + effPct + '%';
+  } catch (e) {}
+}
+function v72GetStats() {
+  var pp = (typeof V68_POST !== 'undefined') ? V68_POST : null;
+  var pcf = (typeof perf !== 'undefined' && perf) ? perf : { scale: 1 };
+  var fog = (typeof scene !== 'undefined' && scene && scene.fog) ? scene.fog : null;
+  return {
+    mode: V72_SETTINGS.mode, resScale: +(+V72_SETTINGS.resScale).toFixed(2), effectiveScale: +(+pcf.scale).toFixed(2),
+    bloom: !!V72_SETTINGS.bloom, fxaa: !!V72_SETTINGS.fxaa, shadows: !!V72_SETTINGS.shadows, farView: !!V72_SETTINGS.farView, showFps: !!V72_SETTINGS.showFps,
+    pixelRatio: +renderer.getPixelRatio().toFixed(3), canvasW: renderer.domElement.width, canvasH: renderer.domElement.height,
+    shadowEnabled: !!renderer.shadowMap.enabled, sunCastShadow: !!(typeof sun !== 'undefined' && sun && sun.castShadow),
+    cameraFar: +(typeof camera !== 'undefined' && camera ? camera.far : 0),
+    fogNear: fog ? +fog.near.toFixed(1) : 0, fogFar: fog ? +fog.far.toFixed(1) : 0,
+    postFull: !!(pp && pp.full), postBloomOn: !!(pp && pp.lastBloom),
+    postFxaa: !!(pp && pp.mats && pp.mats.comp && pp.mats.comp.uniforms && pp.mats.comp.uniforms.uFxaa && pp.mats.comp.uniforms.uFxaa.value > 0.5),
+    farSkylineVisible: !!(typeof v52SkylineFarMesh !== 'undefined' && v52SkylineFarMesh && v52SkylineFarMesh.visible),
+    midSkylineVisible: !!(typeof v52SkylineMidMesh !== 'undefined' && v52SkylineMidMesh && v52SkylineMidMesh.visible),
+    farPropsVisible: !!(typeof v27FarMesh !== 'undefined' && v27FarMesh && v27FarMesh.visible),
+    fpsChipOn: document.body.classList.contains('show-fps'),
+    fpsChipText: (document.getElementById('fpsChip') || {}).textContent || ''
+  };
+}
 var elPauseModal = document.getElementById('pauseModal');
 var elPauseSnapshot = document.getElementById('pauseSnapshot');
 var elPauseSaved = document.getElementById('pauseSaved');
@@ -19050,7 +19269,12 @@ function v71SyncSettingsUi() {
   if (lSens) lSens.textContent = (+V71_SETTINGS.sensitivity).toFixed(2) + '×';
   if (lVol) lVol.textContent = Math.round(V71_SETTINGS.volume * 100) + '%';
   var cbs = document.querySelectorAll('#setCB button[data-cb]');
-  for (var i = 0; i < cbs.length; i++) cbs[i].classList.toggle('on', cbs[i].getAttribute('data-cb') === V71_SETTINGS.colorblind);
+  for (var i = 0; i < cbs.length; i++) {
+    var on = cbs[i].getAttribute('data-cb') === V71_SETTINGS.colorblind;
+    if (cbs[i].classList.contains('on') !== on) cbs[i].classList.toggle('on', on);
+    cbs[i].setAttribute('aria-pressed', on ? 'true' : 'false');
+  }
+  if (typeof v72SyncSettingsUi === 'function') v72SyncSettingsUi();
 }
 function pauseSummaryOf(s) {
   if (!s) return '';
@@ -19376,6 +19600,8 @@ function togglePause(force, noLock) {
     while (t && t !== pm) {
       if (t.classList && t.classList.contains('pz-slot')) { action = 'slot'; break; }
       if (t.getAttribute && t.getAttribute('data-cb')) { action = 'cb'; break; }
+      if (t.getAttribute && t.getAttribute('data-qmode')) { action = 'qmode'; break; }
+      if (t.getAttribute && t.getAttribute('data-q')) { action = 'qtoggle'; break; }
       if (t.id === 'pauseResume' || t.id === 'pauseSave' || t.id === 'pauseLoad') { action = t.id; break; }
       t = t.parentNode;
     }
@@ -19383,6 +19609,8 @@ function togglePause(force, noLock) {
     e.preventDefault(); e.stopPropagation();
     if (action === 'slot') selectPauseSlot(+t.getAttribute('data-slot'));
     else if (action === 'cb') v71SetColorblind(t.getAttribute('data-cb'));
+    else if (action === 'qmode') v72SetMode(t.getAttribute('data-qmode'));
+    else if (action === 'qtoggle') v72SetToggle(t.getAttribute('data-q'));
     else if (action === 'pauseResume') togglePause(false);
     else if (action === 'pauseSave') { saveGame(); }
     else if (action === 'pauseLoad') { loadGame(); }
@@ -19391,12 +19619,15 @@ function togglePause(force, noLock) {
   if (sSens) sSens.addEventListener('input', function (e) { e.stopPropagation(); v71SetSensitivity(this.value); });
   var sVol = document.getElementById('setVol');
   if (sVol) sVol.addEventListener('input', function (e) { e.stopPropagation(); v71SetVolume(this.value); });
+  var sRes = document.getElementById('setRes');
+  if (sRes) sRes.addEventListener('input', function (e) { e.stopPropagation(); v72SetRes(this.value); });
   var bp1 = document.getElementById('btnPause');
   if (bp1) bp1.addEventListener('click', function (e) { e.preventDefault(); e.stopPropagation(); if (!paused) togglePause(true); });
   var bp2 = document.getElementById('btnPauseDesk');
   if (bp2) bp2.addEventListener('click', function (e) { e.preventDefault(); e.stopPropagation(); togglePause(); });
   /* 启动时应用一次已保存的设置（音量在 initAudio 里再套用；色弱 shader 每帧按 V71_SETTINGS 写 uCB） */
   try { document.body.classList.remove('cb-rg', 'cb-by'); if (V71_SETTINGS.colorblind !== 'off') document.body.classList.add('cb-' + V71_SETTINGS.colorblind); } catch (eCb) {}
+  try { v72ApplyQuality(); } catch (eQ) {}
   v71SyncSettingsUi();
   v71ApplyAudioVolume();
   refreshPauseSlots();
@@ -20111,11 +20342,13 @@ var waterMat = null;
  * 帧率掉到 ~32fps 以下先降一档渲染分辨率保流畅（手机上最低 0.55×，电脑最低 0.72×），
  * 帧时间稳在 ~54fps 以上再慢慢加回清晰度；每次调整后有冷却时间，避免来回抖。 */
 var perfBasePR = Math.min(window.devicePixelRatio || 1, IS_TOUCH ? 1.4 : 1.75);
-var perf = { scale: 1, acc: 0, n: 0, cool: 0, min: IS_TOUCH ? 0.55 : 0.72, downgrades: 0 };
+var perf = { scale: V72_SETTINGS.mode === 'auto' ? 1 : clamp(+V72_SETTINGS.resScale || 1, 0.5, 1), acc: 0, n: 0, cool: 0, min: IS_TOUCH ? 0.55 : 0.72, downgrades: 0 };
+try { v72ApplyQuality(); } catch (eV72Init) {}
 function applyRenderScale() {
   try { renderer.setPixelRatio(Math.max(0.5, perfBasePR * perf.scale)); } catch (e) {}
 }
 function adaptQuality(rawDt) {
+  if (V72_SETTINGS.mode !== 'auto') return;             /* v72：流畅 / 均衡 / 高清 / 自定义 固定分辨率，只有自动档动态调节 */
   if (!(rawDt > 0) || rawDt > 0.25) return;            /* 切后台回来的长帧 / 首帧不计入 */
   if (!state.started) { perf.acc = 0; perf.n = 0; return; } /* 开始页（含进场编译着色器的卡顿）不参与判定 */
   if (perf.cool > 0) { perf.cool -= rawDt; return; }
@@ -20129,11 +20362,15 @@ function adaptQuality(rawDt) {
     applyRenderScale();
     if (IS_TOUCH && V47_QUALITY.shadowEvery < 3) V47_QUALITY.shadowEvery = 3;   /* v47：手机降档时再放慢阴影刷新 */
     perf.downgrades++;
-    if (perf.downgrades === 1) flashMsg('帧率偏低：已自动降低渲染分辨率保流畅');
+    if (typeof v72UpdateFpsChip === 'function') v72UpdateFpsChip(true);
+    if (typeof v72SyncSettingsUi === 'function') v72SyncSettingsUi();
+    if (perf.downgrades === 1) flashMsg('帧率偏低：已自动降低渲染分辨率保流畅（暂停可在「设置与画质」里改画质档）');
   } else if (avg < 0.0185 && perf.scale < 1) {
     perf.scale = Math.min(1, perf.scale + 0.08);
     perf.cool = 2.6;
     applyRenderScale();
+    if (typeof v72UpdateFpsChip === 'function') v72UpdateFpsChip(true);
+    if (typeof v72SyncSettingsUi === 'function') v72SyncSettingsUi();
   }
 }
 
@@ -20393,6 +20630,8 @@ function v49EnvApply(dt) {
     scene.fog.color.copy(_envC.fog);
     var near = 88 - nk * 10 - rain * 34 - storm * 10 - fk * 76;
     var far = 545 - nk * 28 - rain * 165 - storm * 60 - fk * 385;
+    /* v72：远视距关闭 → 雾距收紧到约 62%，远景层在 v65AircraftFog 里同时隐藏 */
+    if (typeof V72_SETTINGS !== 'undefined' && V72_SETTINGS && V72_SETTINGS.farView === false) { near *= 0.78; far = Math.max(170, far * 0.62); }
     scene.fog.near = Math.max(6, near);
     scene.fog.far = Math.max(scene.fog.near + 48, far);
   }
@@ -20809,7 +21048,7 @@ function envApply(dt) {
   /* v47：拉高直射光/环境光比（太阳 ×1.62、半球光 ×0.95、补光 0.15 起、曝光 ×0.965），让真实阴影在街景中肉眼可见；
      环境光保留足够底子，太阳被楼挡住时街道只是变凉变暗而不是变成黑夜 */
   sun.intensity = _envP.sunI * 1.62 * wxSunMul + flashK * 1.4;
-  if (sun.shadow && sun.shadow.camera) { /* 只有白天投影，夜里省一次阴影渲染 */ sun.castShadow = !(ENV.nightK > 0.72); }
+  if (sun.shadow && sun.shadow.camera) { /* 只有白天投影，夜里省一次阴影渲染；v72：画质设置关阴影时始终不投影 */ sun.castShadow = (typeof V72_SETTINGS === 'undefined' || V72_SETTINGS.shadows !== false) && !(ENV.nightK > 0.72); }
   hemi.color.copy(_envC.hemiSky);
   hemi.groundColor.copy(_envC.hemiGnd);
   hemi.intensity = _envP.hemiI * 0.95 * (1 - dim * 0.35) + flashK * 1.8;
@@ -20865,6 +21104,8 @@ function envApply(dt) {
     scene.fog.color.copy(_envC.fog);
     var near = 88 - ENV.nightK * 12 - rain * 36 - storm * 12 - fogK * 58;
     var far = 545 - ENV.nightK * 28 - rain * 175 - storm * 70 - fogK * 270;
+    /* v72：远视距关闭 → 雾距收紧到约 62%，远景层在 v65AircraftFog 里同时隐藏 */
+    if (typeof V72_SETTINGS !== 'undefined' && V72_SETTINGS && V72_SETTINGS.farView === false) { near *= 0.78; far = Math.max(170, far * 0.62); }
     scene.fog.near = Math.max(10, near);
     scene.fog.far = Math.max(scene.fog.near + 55, far);
   }
@@ -21342,7 +21583,7 @@ function v69GetStats() {
     }
   }
   return {
-    v: 71, seen: !!V69.seen, searching: !!V69.searching, lostT: +(V69.lostT || 0).toFixed(2),
+    v: 72, seen: !!V69.seen, searching: !!V69.searching, lostT: +(V69.lostT || 0).toFixed(2),
     lastSeen: [+(V69.lastSeenX || 0).toFixed(1), +(V69.lastSeenZ || 0).toFixed(1)],
     search: [+(V69.searchX || 0).toFixed(1), +(V69.searchZ || 0).toFixed(1)],
     roadblock: V69.roadblock ? { x: +V69.roadblock.x.toFixed(1), z: +V69.roadblock.z.toFixed(1), total: V69.roadblock.cars.length, alive: rbAlive, horizontal: !!V69.roadblock.horizontal } : null,
@@ -21522,7 +21763,7 @@ function v68InitPost() {
       'varying vec2 vUv;',
       'uniform sampler2D tScene; uniform sampler2D tBloom;',
       'uniform vec2 uTexel; uniform vec2 uRes;',
-      'uniform float uBloom; uniform float uVignette; uniform float uSat; uniform float uContrast; uniform float uGrain; uniform float uTime; uniform float uHurt; uniform float uNight; uniform float uCB;',
+      'uniform float uBloom; uniform float uVignette; uniform float uSat; uniform float uContrast; uniform float uGrain; uniform float uTime; uniform float uHurt; uniform float uNight; uniform float uCB; uniform float uFxaa;',
       'vec3 fxaa(sampler2D tex, vec2 uv) {',
       '  vec3 rgbNW = texture2D(tex, uv + vec2(-1.0, -1.0) * uTexel).rgb;',
       '  vec3 rgbNE = texture2D(tex, uv + vec2( 1.0, -1.0) * uTexel).rgb;',
@@ -21545,7 +21786,8 @@ function v68InitPost() {
       '  return rgbB;',
       '}',
       'void main() {',
-      '  vec3 col = fxaa(tScene, vUv);',
+      '  vec3 col = texture2D(tScene, vUv).rgb;',
+      '  if (uFxaa > 0.5) col = fxaa(tScene, vUv);',
       '  col += texture2D(tBloom, vUv).rgb * uBloom;',
       '  /* 调色：轻微提饱和与对比，暗部偏冷青、高光偏暖（不改物体固有色） */',
       '  float l = dot(col, vec3(0.299, 0.587, 0.114));',
@@ -21590,7 +21832,7 @@ function v68InitPost() {
       uniforms: {
         tScene: { value: null }, tBloom: { value: null }, uTexel: { value: new THREE.Vector2(1, 1) }, uRes: { value: new THREE.Vector2(1, 1) },
         uBloom: { value: 0.3 }, uVignette: { value: 0.18 }, uSat: { value: 1.05 }, uContrast: { value: 1.03 },
-        uGrain: { value: 0.01 }, uTime: { value: 0 }, uHurt: { value: 0 }, uNight: { value: 0 }, uCB: { value: 0 }
+        uGrain: { value: 0.01 }, uTime: { value: 0 }, uHurt: { value: 0 }, uNight: { value: 0 }, uCB: { value: 0 }, uFxaa: { value: 1 }
       },
       vertexShader: mkVS, fragmentShader: compFS, depthTest: false, depthWrite: false, toneMapped: false
     });
@@ -21660,6 +21902,10 @@ function v68RenderFrame() {
     var dom = renderer.domElement;
     var w = dom.width | 0, h = dom.height | 0;
     if (w < 2 || h < 2) { v68DirectRender(); return; }
+    /* v72：手机端默认轻量后处理；选「高清」档时使用全量后处理（0.5 分辨率 Bloom + 2 轮模糊） */
+    var v72q = (typeof V72_SETTINGS !== 'undefined') ? V72_SETTINGS : { mode: 'auto', bloom: true, fxaa: true };
+    var wantFull = !IS_TOUCH || v72q.mode === 'high';
+    if (P.full !== wantFull) { P.full = wantFull; P.w = 0; P.h = 0; }
     if (w !== P.w || h !== P.h) v68ResizePost(w, h);
     /* 主场景 + 第一人称视图模型渲染到 sRGB RT（与直出显示色一致），再做亮部提取 / 模糊 / 合成 */
     renderer.setRenderTarget(P.rtScene);
@@ -21676,8 +21922,9 @@ function v68RenderFrame() {
     }
     v44Perf.calls = calls; v44Perf.triangles = tris;
     var nightK = (ENV && ENV.nightK) ? ENV.nightK : 0;
-    /* 手机轻量档；自适应降档过多时自动关闭 Bloom，仅保留 FXAA + 调色 + 暗角 */
-    var bloomOn = P.full ? (perf.downgrades < 4) : (perf.scale >= 0.7);
+    /* v72：泛光 / 抗锯齿由设置开关控制；自动档在降档过多或分辨率太低时仍自动关泛光保流畅 */
+    var v72BloomAllowed = v72q.mode === 'auto' ? (P.full ? (perf.downgrades < 4) : (perf.scale >= 0.7)) : true;
+    var bloomOn = (v72q.bloom !== false) && v72BloomAllowed;
     var bloomAmt = bloomOn ? (0.16 + 0.40 * nightK) * (P.full ? 1 : 0.82) : 0;
     var texelX = 1 / w, texelY = 1 / h;
     if (bloomOn) {
@@ -21713,6 +21960,7 @@ function v68RenderFrame() {
     mc.uniforms.uNight.value = nightK;
     mc.uniforms.uHurt.value = V68.hurtVig || 0;
     mc.uniforms.uTime.value = state.time || 0;
+    mc.uniforms.uFxaa.value = (v72q.fxaa !== false) ? 1 : 0;
     mc.uniforms.uCB.value = (typeof V71_SETTINGS !== 'undefined' && V71_SETTINGS.colorblind === 'rg') ? 1 : ((typeof V71_SETTINGS !== 'undefined' && V71_SETTINGS.colorblind === 'by') ? 2 : 0);
     v68PostPass(mc, null);
     renderer.setRenderTarget(null);
@@ -21729,7 +21977,7 @@ function v68RenderFrame() {
 function v68GetStats() {
   var P = V68_POST;
   return {
-    post: { ready: P.ready, failed: P.failed, full: P.full, w: P.w, h: P.h, bw: P.bw, bh: P.bh, frames: P.frames, bloomOn: !!P.lastBloom, fxaa: true, grade: true },
+    post: { ready: P.ready, failed: P.failed, full: P.full, w: P.w, h: P.h, bw: P.bw, bh: P.bh, frames: P.frames, bloomOn: !!P.lastBloom, fxaa: (typeof V72_SETTINGS === 'undefined' || V72_SETTINGS.fxaa !== false), grade: true },
     contact: { built: !!V68_BLOB.mesh, count: V68_BLOB.lastCount || 0 },
     colorblind: { mode: (typeof V71_SETTINGS !== 'undefined') ? V71_SETTINGS.colorblind : 'off', uCB: (P.mats && P.mats.comp) ? P.mats.comp.uniforms.uCB.value : 0 },
     hitstop: +V68.hitStop.toFixed(3), shake: +V68.shake.toFixed(3), hurtVig: +(V68.hurtVig || 0).toFixed(2),
@@ -21792,8 +22040,9 @@ function frame(now) {
   drawRadar(state.time);
   updateHUD(dt);
   updateAudio();
-  /* v47：阴影贴图按需刷新（PC 每帧；手机隔帧；帧率再降时自动放慢到 3 帧一次） */
-  if (V47_QUALITY.shadowEvery <= 1 || (state.frame % V47_QUALITY.shadowEvery) === 0) renderer.shadowMap.needsUpdate = true;
+  try { v72UpdateFpsChip(false); } catch (eV72Fps) {}
+  /* v47：阴影贴图按需刷新（PC 每帧；手机隔帧；帧率再降时自动放慢到 3 帧一次）；v72：阴影开关关闭时不刷新 */
+  if (V72_SETTINGS.shadows && (V47_QUALITY.shadowEvery <= 1 || (state.frame % V47_QUALITY.shadowEvery) === 0)) renderer.shadowMap.needsUpdate = true;
   /* v68：统一走后处理（FXAA + Bloom + 调色/暗角）；失败自动回退直出 */
   v68RenderFrame();
 }
@@ -21924,8 +22173,16 @@ window.__gta = {
     return {
       paused: paused, slot: pauseSlot, save: pauseLocalGet(), key: PAUSE_SAVE_KEY,
       keys: pauseSlotKeys(), slots: [pauseLocalGet(1), pauseLocalGet(2), pauseLocalGet(3)],
-      settings: { volume: V71_SETTINGS.volume, sensitivity: V71_SETTINGS.sensitivity, colorblind: V71_SETTINGS.colorblind, slot: V71_SETTINGS.slot }
+      settings: { volume: V71_SETTINGS.volume, sensitivity: V71_SETTINGS.sensitivity, colorblind: V71_SETTINGS.colorblind, slot: V71_SETTINGS.slot },
+      quality: { mode: V72_SETTINGS.mode, resScale: V72_SETTINGS.resScale, bloom: V72_SETTINGS.bloom, fxaa: V72_SETTINGS.fxaa, shadows: V72_SETTINGS.shadows, farView: V72_SETTINGS.farView, showFps: V72_SETTINGS.showFps }
     };
+  },
+  /* v72：性能与画质设置调试接口（画质档 / 分辨率 / 泛光 / FXAA / 阴影 / 视距 / FPS） */
+  v72: {
+    settings: V72_SETTINGS, presets: V72_PRESETS, key: V72_SETTINGS_KEY,
+    setMode: v72SetMode, setRes: v72SetRes, setToggle: v72SetToggle, toggle: v72ToggleCurrent,
+    apply: v72ApplyQuality, syncUi: v72SyncSettingsUi, stats: v72GetStats,
+    qualityState: function () { return JSON.parse(JSON.stringify(V72_SETTINGS)); }
   },
   /* v71：第三批内容包调试接口（摩托 / 快艇 / 8 节云轨 / 多存档槽 / 设置 / 色弱模式） */
   v71: {
