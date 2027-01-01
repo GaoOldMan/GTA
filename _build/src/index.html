@@ -493,6 +493,49 @@ body.vh-560 .ps-slide { font-size: 9.5px; gap: 1px; }
 body.vh-560 .ps-slide input[type=range] { height: 13px; }
 body.vh-560 .ps-tip { display: none; }
 #btnPause { background: rgba(72, 82, 148, .86); }
+/* ---- v74：战斗反馈补全（命中飘字 / 击杀播报 / 受击方向 / 护盾反馈 / 低血量心跳 / 击杀准星） ---- */
+#hitmark::after { content: ''; position: absolute; left: -20px; top: -20px; width: 40px; height: 40px; border-radius: 50%; border: 2.5px solid rgba(255,224,102,.95); box-shadow: 0 0 11px rgba(255,210,70,.85), inset 0 0 9px rgba(255,210,70,.35); opacity: 0; transform: scale(.55); transition: transform .1s cubic-bezier(.2,1.6,.4,1), opacity .1s; pointer-events: none; }
+#hitmark.kill::after { opacity: 1; transform: scale(1); }
+#hitmark.hs.kill::after { border-color: rgba(255,80,60,.95); box-shadow: 0 0 13px rgba(255,70,40,.9), inset 0 0 9px rgba(255,70,40,.4); transform: scale(1.15); }
+#hitmark.kill span { width: 12px; height: 3px; background: #ffe066; box-shadow: 0 0 6px rgba(255,210,70,.9); }
+#hitmark.hs.kill span { width: 14px; height: 3.5px; background: #ff5546; box-shadow: 0 0 8px rgba(255,70,40,.95); }
+#v74Shield, #v74Low { position: absolute; inset: 0; pointer-events: none; opacity: 0; }
+#v74Shield { background: radial-gradient(ellipse at center, rgba(90,200,255,0) 54%, rgba(90,200,255,.46) 100%); }
+#v74Low { background: radial-gradient(ellipse at center, rgba(255,20,20,0) 46%, rgba(255,24,24,.44) 100%); }
+#v74Low.on { animation: v74LowPulse 1.05s ease-in-out infinite; }
+@keyframes v74LowPulse { 0%, 100% { opacity: .32; } 50% { opacity: .9; } }
+.hpwrap.low { animation: v74HpPulse 1.05s ease-in-out infinite; }
+@keyframes v74HpPulse { 0%, 100% { box-shadow: 0 0 0 rgba(255,60,60,0); } 50% { box-shadow: 0 0 16px rgba(255,50,50,.9); border-color: rgba(255,90,80,.9); } }
+#v74Float, #v74Dmg { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+#v74Dmg { overflow: visible; }
+.v74-float { position: absolute; left: 0; top: 0; white-space: nowrap; font-family: "Arial Black", Impact, "Microsoft YaHei", "PingFang SC", sans-serif; font-style: italic; font-weight: 900; font-size: 18px; letter-spacing: .5px; color: #fff; text-shadow: 0 2px 0 rgba(8,10,20,.95), 0 0 8px rgba(0,0,0,.85); -webkit-text-stroke: .6px rgba(10,12,22,.9); opacity: 0; will-change: transform, left, top, opacity; }
+.v74-float.kill { color: #ffe066; }
+.v74-float.hs { color: #ff6a4a; font-size: 21px; text-shadow: 0 2px 0 rgba(40,6,0,.95), 0 0 12px rgba(255,80,40,.6); }
+.v74-float.cop { color: #7fe0ff; }
+.v74-float.veh { color: #ffb347; }
+.v74-float.big { font-size: 24px; }
+.v74-float.shield { color: #7fe0ff; }
+body.touch .v74-float { font-size: 14px; }
+body.touch .v74-float.hs { font-size: 16px; }
+body.touch .v74-float.big { font-size: 18px; }
+.v74-dir { position: absolute; left: 50%; top: 50%; width: 156px; height: 156px; margin: -78px 0 0 -78px; border-radius: 50%; border: 5px solid transparent; border-top-color: rgba(255,62,52,.95); filter: drop-shadow(0 0 6px rgba(255,40,30,.8)); opacity: 0; box-sizing: border-box; pointer-events: none; }
+.v74-dir.shield { border-top-color: rgba(80,200,255,.95); filter: drop-shadow(0 0 6px rgba(70,190,255,.85)); }
+.v74-dir.mix { border-top-color: rgba(255,196,70,.95); filter: drop-shadow(0 0 6px rgba(255,180,50,.85)); }
+body.touch .v74-dir { width: 122px; height: 122px; margin: -61px 0 0 -61px; border-width: 4px; }
+#v74Feed { position: absolute; right: 22px; top: 200px; display: flex; flex-direction: column; align-items: flex-end; gap: 4px; pointer-events: none; max-width: 46vw; z-index: 6; }
+.v74f-row { font: 800 12px/1.25 "Microsoft YaHei", "PingFang SC", Arial, sans-serif; padding: 4px 9px; border-radius: 6px; background: rgba(6,8,18,.68); border-right: 3px solid rgba(255,255,255,.55); color: #fff; text-shadow: 0 1px 2px #000; white-space: nowrap; box-shadow: 0 2px 8px rgba(0,0,0,.35); }
+.v74f-row.hs { border-right-color: #ff5a46; color: #ffd9c8; }
+.v74f-row.cop { border-right-color: #58c8ff; color: #d6f1ff; }
+.v74f-row.veh { border-right-color: #ffb347; color: #ffe6c2; }
+.v74f-row.big { border-right-color: #ffe066; color: #fff0a8; }
+.v74f-row b { color: #ffe066; margin-left: 4px; font-size: 11px; }
+body.touch #v74Feed { right: auto; left: 50%; top: 60px; transform: translateX(-50%); align-items: center; max-width: 48vw; gap: 3px; }
+body.touch .v74f-row { font-size: 10px; padding: 2px 7px; border-right: none; border-left: 3px solid rgba(255,255,255,.55); }
+body.touch .v74f-row.hs { border-left-color: #ff5a46; }
+body.touch .v74f-row.cop { border-left-color: #58c8ff; }
+body.touch .v74f-row.veh { border-left-color: #ffb347; }
+body.touch .v74f-row.big { border-left-color: #ffe066; }
+body.vh-440 #v74Feed { top: 54px; }
 </style>
 </head>
 <body>
@@ -502,6 +545,8 @@ body.vh-560 .ps-tip { display: none; }
   <div id="scope"><div class="lenswrap"><div class="lens"></div><div class="glass"></div></div><div class="ret"><div class="sx"></div><div class="sy"></div><div class="mh"></div><div class="mv"></div><div class="ring"></div><div class="dot"></div></div><div class="lbl" id="scopeLbl">AWM · 5.5× 狙击镜</div></div>
 
   <div id="hud">
+    <div id="v74Low"></div>
+    <div id="v74Shield"></div>
     <div class="brand"><span class="brand-main">MINI GTA</span><span class="brand-sub">3D · VICE SHORES</span></div>
     <div class="fps-chip" id="fpsChip">-- FPS</div>
     <div class="topright">
@@ -513,14 +558,17 @@ body.vh-560 .ps-tip { display: none; }
       <div class="envchip time" id="envTime" title="点击切换时段（Y 键）"><span class="ico">◐</span><b>19:00</b><span>黄昏</span></div>
       <div class="envchip weather" id="envWx" title="点击切换天气（U 键）"><span class="ico">☀</span><b>晴朗</b><span>雨夜霓虹</span></div>
     </div>
+    <div id="v74Feed"></div>
     <div class="bottomleft">
       <div class="hpwrap"><span class="hplabel">HP</span><div class="hpbar"><div id="hpfill"></div></div><span id="hptext">100</span><span id="armortext">护甲 0</span><span id="crouchChip">蹲伏中</span></div>
       <div id="weaponHud" class="weaponwrap off"><span id="wname">手枪</span><span id="wammo">12</span><span id="wres">/ 48</span></div>
       <div id="wslots" class="off"><span class="wslot" data-w="0"><b>1</b>拳</span><span class="wslot" data-w="1"><b>2</b>蝴蝶刀</span><span class="wslot" data-w="2"><b>3</b>M9</span><span class="wslot" data-w="3"><b>4</b>爪刀</span><span class="wslot" data-w="4"><b>5</b>手枪</span><span class="wslot" data-w="5"><b>6</b>冲锋枪</span><span class="wslot" data-w="6"><b>7</b>步枪</span><span class="wslot" data-w="7"><b>8</b>机枪</span><span class="wslot" data-w="8"><b>9</b>狙击</span></div>
       <div id="speedo"><span id="speednum">0</span><span class="speedunit">km/h</span></div>
     </div>
+    <div id="v74Dmg"><div class="v74-dir"></div><div class="v74-dir"></div><div class="v74-dir"></div><div class="v74-dir"></div></div>
     <div id="crosshair"><span class="ch-t"></span><span class="ch-b"></span><span class="ch-l"></span><span class="ch-r"></span><i></i></div>
     <div id="hitmark"><span></span><span></span><span></span><span></span></div>
+    <div id="v74Float"></div>
     <div id="msg"></div>
     <div id="boltCue">拉栓中 · BOLT</div>
     <div class="minimap" id="miniMapBox" title="点开全景地图（P）"><canvas id="radar" width="340" height="340"></canvas><span class="mm-tag">点开全景</span></div>
@@ -7771,7 +7819,7 @@ function explodeVehicle(c) {
   darkenVehicle(c);
   if (wasPlayerCar) {
     forceExitVehicle(c);
-    hurtPlayer(34);
+    hurtPlayer(34, c.x, c.z);
     flashMsg('车辆爆炸了！你被气浪掀了出来');
     if (state.hp <= 0) die();
   }
@@ -7870,7 +7918,7 @@ function explodeAt(x, y, z, srcCar, noPlayerHurt) {
     if (!player.car && !noPlayerHurt) {
       var pdx = player.x - x, pdz = player.z - z;
       if (pdx * pdx + pdz * pdz < 4.8 * 4.8 && Math.abs(player.y - y) < 3.6) {
-        hurtPlayer(srcCar ? 26 : 20);
+        hurtPlayer(srcCar ? 26 : 20, x, z);
         flashMsg(srcCar ? '离爆炸车辆太近，被气浪震到了！' : '离爆点太近，被气浪震到了！');
         if (state.hp <= 0) { die(); return; }
       }
@@ -8626,7 +8674,7 @@ var state = {
   hasSmg: false, hasRifle: false, hasLmg: false, hasSniper: false, infiniteAmmo: false, infiniteMoney: false, moneyBackup: 0,
   maxHp: 100, armor: 0, speedBonus: 0, buffT: 0,
   shirtIdx: 0, pantsIdx: 0, hairIdx: 0,
-  firstPerson: true, hitT: 0, hitHead: false, lastShot: null,
+  firstPerson: true, hitT: 0, hitHead: false, hitKill: false, lastShot: null,
   lastWeapon: 4, ridingRail: false
 };
 /* 武器表（下标即武器号）v54：0 徒手 / 1 蝴蝶刀 / 2 M9 刺刀 / 3 爪刀 / 4 手枪 / 5 冲锋枪 / 6 AK 步枪 / 7 重机枪 / 8 AWM 狙击枪
@@ -8940,7 +8988,8 @@ function addWanted(n) {
   }
 }
 /* 玩家受伤：护甲先顶 75% 伤害 */
-function hurtPlayer(n) {
+function hurtPlayer(n, srcX, srcZ) {
+  var n0 = n, absorbed = 0;
   if (n > 0) {
     state.hurtT = Math.max(state.hurtT || 0, 0.34);
     /* v68：受击顿帧 + 镜头震动 + 红色受击晕影 */
@@ -8950,10 +8999,13 @@ function hurtPlayer(n) {
   }
   if (state.armor > 0) {
     var a = Math.min(state.armor, n * 0.75);
+    absorbed = a;
     state.armor -= a; n -= a;
     if (state.armor < 0.5) state.armor = 0;
   }
   state.hp -= n;
+  /* v74：受击方向指示 / 护盾吸收反馈 / 低血量心跳统计 */
+  try { if (n0 > 0 && typeof v74OnPlayerHurt === 'function') v74OnPlayerHurt(n0, absorbed, n, srcX, srcZ); } catch (eV74h) {}
 }
 
 /* ============================================================
@@ -9376,6 +9428,8 @@ function knockdownPed(p, label, headshot) {
   addWanted(1);
   blip(170, 60, 0.14, 'square', 0.22);
   flashMsg(label + ' +$' + bonus + ' · 通缉 +1');
+  /* v74：击杀播报 */
+  try { if (typeof v74OnKill === 'function') v74OnKill('ped', !!headshot, label || '', bonus); } catch (eV74k) {}
 }
 
 function respawnPed(p) {
@@ -11027,6 +11081,8 @@ function killCop(cop, label) {
   addWanted(1);
   blip(150, 55, 0.16, 'square', 0.24);
   flashMsg((label || '击倒警察！') + ' +$' + bonus + ' · 通缉 +1');
+  /* v74：击杀播报 */
+  try { if (typeof v74OnKill === 'function') v74OnKill('cop', (label || '').indexOf('爆头') >= 0, label || '', bonus); } catch (eV74k2) {}
 }
 
 function deployPoliceFromCar(car, quiet) {
@@ -11169,7 +11225,7 @@ function updateCops(dt) {
       spawnSpark(gx, gy, gz, 0xffe066, 0.85);
       sfxShoot(c.swat ? 'rifle' : 'pistol');
       if (hit) {
-        hurtPlayer(c.swat ? rand(3, 5) : rand(2, 4));
+        hurtPlayer(c.swat ? rand(3, 5) : rand(2, 4), c.x, c.z);
         if (state.hp <= 0) { die(); return; }
       }
     }
@@ -11343,6 +11399,7 @@ function damageChopper(ch, dmg) {
   if (state.infiniteMoney) state.money = INF_MONEY;
   blip(190, 60, 0.28, 'sawtooth', 0.26);
   flashMsg('打爆了警用直升机！+$150 · 残骸正在坠落');
+  try { if (typeof v74PushFeed === 'function') v74PushFeed('击落 警用直升机 +$150', 'big'); } catch (eV74k3) {}
 }
 
 function fireChopperRound(ch) {
@@ -11367,7 +11424,7 @@ function fireChopperRound(ch) {
   spawnSpark(gx, gy, gz, 0xff5a5a, 0.9);
   sfxShoot('smg');
   if (hit) {
-    hurtPlayer(rand(2, 3));
+    hurtPlayer(rand(2, 3), ch.x, ch.z);
     if (state.hp <= 0) die();
   }
 }
@@ -12515,6 +12572,7 @@ function traceShot(ox, oy, oz, dx, dy, dz, range) {
 }
 
 function applyShotHit(res, hx, hy, hz, dx, dy, dz, w) {
+  state.hitKill = false;
   /* v68：命中确认顿帧 + 轻微镜头冲击（爆头更明显） */
   if (res.type === 'ped' || res.type === 'cop') {
     V68.hitStop = Math.max(V68.hitStop, res.head ? 0.075 : 0.034);
@@ -12530,24 +12588,26 @@ function applyShotHit(res, hx, hy, hz, dx, dy, dz, w) {
     var pe = res.obj;
     spawnBurst(hx, hy, hz, 0xe23c2c, 5, 3.0, 0.11, 5);
     spawnSpark(hx, hy, hz, res.head ? 0xffe066 : 0xff8a6a, res.head ? 1.15 : 0.85);
-    state.hitT = 0.16; state.hitHead = !!res.head;
+    state.hitT = 0.16; state.hitHead = !!res.head; state.hitKill = true;
     state.lastShot = { type: 'ped', head: !!res.head };
     if (res.head) {
       blip(1900, 1520, 0.09, 'triangle', 0.17);
       sfxNoise(0.12, 0.04, 3200, 1800, 'bandpass');
     } else blip(1450, 1150, 0.035, 'square', 0.12);
     knockdownPed(pe, res.head ? '爆头！' : (w.id === 'sniper' ? '狙击一枪穿倒！' : (w.id === 'pistol' ? '一枪撂倒！' : '火力压制！')), res.head);
+    try { if (typeof v74Float === 'function') v74Float(hx, hy + 0.32, hz, res.head ? '爆头 +$50' : '+$25', res.head ? 'hs' : 'kill'); } catch (eV74a) {}
   } else if (res.type === 'cop') {
     var cop = res.obj;
     spawnBurst(hx, hy, hz, 0xe23c2c, 6, 3.2, 0.12, 5);
     spawnSpark(hx, hy, hz, res.head ? 0xffe066 : 0xff8a6a, res.head ? 1.2 : 0.9);
-    state.hitT = 0.16; state.hitHead = !!res.head;
+    state.hitT = 0.16; state.hitHead = !!res.head; state.hitKill = true;
     state.lastShot = { type: 'cop', head: !!res.head };
     if (res.head) {
       blip(1900, 1520, 0.09, 'triangle', 0.17);
       sfxNoise(0.12, 0.04, 3200, 1800, 'bandpass');
     } else blip(1450, 1150, 0.035, 'square', 0.12);
     killCop(cop, res.head ? '爆头击毙警察！' : (w.id === 'sniper' ? '狙击枪一枪击毙警察！' : '击倒警察！'));
+    try { if (typeof v74Float === 'function') v74Float(hx, hy + 0.32, hz, res.head ? '爆头 +$75' : '+$75', res.head ? 'hs' : 'cop'); } catch (eV74b) {}
   } else if (res.type === 'car') {
     spawnBurst(hx, hy, hz, 0xffc24a, 4, 3.4, 0.09, 8);
     spawnSpark(hx, hy, hz, 0xffc24a, 1.05);
@@ -12557,7 +12617,16 @@ function applyShotHit(res, hx, hy, hz, dx, dy, dz, w) {
     sfxNoise(0.14, 0.05, 3600, 1400, 'bandpass');
     if (res.obj) {
       if (res.obj.isPolice && !res.obj.wreck) addWanted(1);
-      damageVehicle(res.obj, (w && VEH_BULLET_DMG[w.id]) || 24);
+      var v74CarWas = !!(res.obj.burnT > 0 || res.obj.wreck);
+      var v74CarDmg = (w && VEH_BULLET_DMG[w.id]) || 24;
+      damageVehicle(res.obj, v74CarDmg);
+      var v74CarKill = !v74CarWas && !!(res.obj.burnT > 0 || res.obj.wreck);
+      state.hitKill = v74CarKill;
+      if (v74CarKill) { try { if (typeof v74NoteKill === 'function') v74NoteKill(); } catch (eV74c2) {} }
+      try {
+        if (typeof v74Float === 'function') v74Float(hx, hy + 0.3, hz, v74CarKill ? '击毁!' : ('-' + Math.round(v74CarDmg)), v74CarKill ? 'veh big' : 'veh');
+        if (v74CarKill && typeof v74PushFeed === 'function') v74PushFeed(res.obj.isPolice ? '击毁 警车' : '击毁 载具', 'veh');
+      } catch (eV74c) {}
     }
   } else if (res.type === 'heli') {
     spawnBurst(hx, hy, hz, 0xffd27a, 6, 4.0, 0.12, 9);
@@ -12566,7 +12635,15 @@ function applyShotHit(res, hx, hy, hz, dx, dy, dz, w) {
     state.lastShot = { type: 'car', head: false };
     blip(1150, 360, 0.06, 'square', 0.14);
     sfxNoise(0.16, 0.055, 3400, 1100, 'bandpass');
-    damageChopper(res.obj, (w && VEH_BULLET_DMG[w.id]) || 24);
+    var v74HeliWas = !!(res.obj && (res.obj.dying || res.obj.hp <= 0));
+    var v74HeliDmg = (w && VEH_BULLET_DMG[w.id]) || 24;
+    damageChopper(res.obj, v74HeliDmg);
+    var v74HeliKill = !v74HeliWas && !!(res.obj && res.obj.dying);
+    state.hitKill = v74HeliKill;
+    if (v74HeliKill) { try { if (typeof v74NoteKill === 'function') v74NoteKill(); } catch (eV74d2) {} }
+    try {
+      if (typeof v74Float === 'function') v74Float(hx, hy + 0.32, hz, v74HeliKill ? '击落!' : ('-' + Math.round(v74HeliDmg)), v74HeliKill ? 'veh big' : 'veh');
+    } catch (eV74d) {}
   } else if (res.type === 'world') {
     spawnBurst(hx, hy, hz, 0xffe2b8, 4, 2.8, 0.085, 5);
     spawnSpark(hx, hy, hz, 0xffe6a8, 0.75);
@@ -16238,7 +16315,7 @@ function tryPunch() {
   else blip(240, 160, 0.06, 'sine', 0.1);
   var fx = Math.cos(player.yaw), fz = Math.sin(player.yaw);
   var range = w.range, land = w.hitLabel || '一拳打倒路人！';
-  var hitAny = false, i;
+  var hitAny = false, hitKind = '', hitTarget = null, i;
   /* v29：徒手 / 近战也要看高度差 —— 站在天台上不能隔空打到楼下的行人 */
   var canHitStreet = Math.abs(player.y) < 2.2;
   for (i = 0; i < peds.length && !hitAny; i++) {
@@ -16248,7 +16325,7 @@ function tryPunch() {
     var d2 = dx * dx + dz * dz;
     if (d2 < range * range) {
       var d = Math.sqrt(d2) || 1;
-      if ((dx * fx + dz * fz) / d > 0.35) { knockdownPed(p, land); hitAny = true; }
+      if ((dx * fx + dz * fz) / d > 0.35) { knockdownPed(p, land); hitAny = true; hitKind = 'ped'; hitTarget = p; }
     }
   }
   for (i = 0; i < cops.length && !hitAny; i++) {
@@ -16259,10 +16336,16 @@ function tryPunch() {
     var cd2 = cdx * cdx + cdz * cdz;
     if (cd2 < range * range) {
       var cd = Math.sqrt(cd2) || 1;
-      if ((cdx * fx + cdz * fz) / cd > 0.35) { killCop(cp, land); hitAny = true; }
+      if ((cdx * fx + cdz * fz) / cd > 0.35) { killCop(cp, land); hitAny = true; hitKind = 'cop'; hitTarget = cp; }
     }
   }
-  if (hitAny && w.id !== 'fist') { state.hitT = 0.14; state.hitHead = false; state.lastShot = { type: 'melee', head: false }; }
+  if (hitAny) {
+    /* v74：近战命中反馈补全（徒手也有命中准星 / 顿帧 / 震屏 / 命中飘字 / 打击音效） */
+    var mhx = player.x + (hitTarget.x - player.x) * 0.78, mhz = player.z + (hitTarget.z - player.z) * 0.78;
+    var mhy = hitKind === 'cop' ? ((hitTarget.y || 0) + 1.15) : (hitTarget.human.group.position.y + 1.15);
+    if (typeof v74OnMeleeHit === 'function') v74OnMeleeHit(w, hitKind, mhx, mhy, mhz, hitTarget);
+    else { state.hitT = 0.15; state.hitHead = false; state.hitKill = true; state.lastShot = { type: 'melee', head: false }; }
+  }
 }
 
 function toggleCar() {
@@ -16591,6 +16674,7 @@ function updateOnFoot(dt) {
         /* 坠落伤害直接扣血（护甲不吸收）：按天台/落差高度计算，最少扣 1 HP、最多扣 99 HP */
         state.hurtT = Math.max(state.hurtT || 0, 0.4);
         state.hp -= fdmg;
+        try { if (typeof v74OnPlayerHurt === 'function') v74OnPlayerHurt(fdmg, 0, fdmg, null, null); } catch (eV74f2) {}
         blip(120, 48, 0.2, 'sawtooth', 0.16);
         if (state.hp <= 0) {
           state.hp = 0;
@@ -16803,7 +16887,7 @@ function checkCollisionsWithCars() {
 
     if (c.mode === 'police' && lowAlt && !elevatedPlayer && d < (onFoot ? 2.4 : 3.6) && state.policeHitCd <= 0) {
       state.policeHitCd = 1.15;
-      hurtPlayer(4);
+      hurtPlayer(4, c.x, c.z);
       flashMsg('被警车撞了！');
       if (onFoot && d > 0.01) {
         var px2 = player.x - dx / d * 2.0, pz2 = player.z - dz / d * 2.0;
@@ -16813,7 +16897,7 @@ function checkCollisionsWithCars() {
     }
     if (onFoot && !elevatedPlayer && c.mode === 'ai' && d < 1.8 && state.hitCd <= 0 && d > 0.01) {
       state.hitCd = 1.0;
-      hurtPlayer(7);
+      hurtPlayer(7, c.x, c.z);
       flashMsg('小心车！');
       var qx = player.x - dx / d * 1.8, qz = player.z - dz / d * 1.8;
       if (!hitsSolid(qx, qz, 0.42)) { player.x = qx; player.z = qz; }
@@ -18414,7 +18498,7 @@ var elBtnScope = document.getElementById('btnScope');
 var elZone = document.getElementById('zone');
 var wslotEls = elWSlots ? elWSlots.querySelectorAll('.wslot') : [];
 var starEls = elStars.querySelectorAll('span');
-var lastHud = { hurtVis: false, zone: '', money: -1, wanted: -1, hp: -1, maxHp: -1, hpPct: -1, armor: -1, crouchOn: null, btnJumpTxt: '', btnActTxt: '', btnCarTxt: '', kmh: -1, mode: '', msg: '', msgVis: false, wasted: false, wkey: '', slots: '', hint: '', cross: null, crossGap: -1, hitOp: -1, hitHead: null, scope: null };
+var lastHud = { hurtVis: false, zone: '', money: -1, wanted: -1, hp: -1, maxHp: -1, hpPct: -1, armor: -1, crouchOn: null, btnJumpTxt: '', btnActTxt: '', btnCarTxt: '', kmh: -1, mode: '', msg: '', msgVis: false, wasted: false, wkey: '', slots: '', hint: '', cross: null, crossGap: -1, hitOp: -1, hitHead: null, hitKill: null, scope: null };
 
 function updateHUD(dt) {
   if (state.msgT > 0) state.msgT -= dt;
@@ -18561,6 +18645,7 @@ function updateHUD(dt) {
       var hop = state.hitT > 0 ? Math.min(1, state.hitT / 0.09) : 0;
       if (lastHud.hitOp !== hop) { lastHud.hitOp = hop; elHitmark.style.opacity = hop; }
       if (lastHud.hitHead !== state.hitHead) { lastHud.hitHead = state.hitHead; elHitmark.classList.toggle('hs', !!state.hitHead); }
+      if (lastHud.hitKill !== state.hitKill) { lastHud.hitKill = state.hitKill; elHitmark.classList.toggle('kill', !!state.hitKill); }
     }
   } else if (lastHud.crossGap !== 0) {
     lastHud.crossGap = 0;
@@ -21817,6 +21902,326 @@ function v73GetStats() {
     meteor: { spawned: v73Stats.meteorsSpawned, active: v73Stats.meteorActive, visible: v73Stats.meteorVisible, opacity: +v73Stats.meteorOpacity.toFixed(2), k: +v73Stats.meteorK.toFixed(2), next: +v73Stats.meteorNext.toFixed(1) }
   };
 }
+/* ============================================================
+ *  v74：战斗反馈补全（纯反馈层，不加任务 / 不改经济）
+ *  ① 命中飘字：打人/爆头/打警察/打载具/击毁/近战奖励，贴合命中点 3D 投影上浮
+ *  ② 击杀播报：击倒/爆头击毙/爆炸波及/击毁载具/击落直升机，同类短时间合并 ×N
+ *  ③ 受击方向指示：红色=掉血 / 橙色=护甲+掉血 / 蓝色=护甲全吸收
+ *  ④ 护甲吸收蓝色边缘闪光
+ *  ⑤ 低血量：红色脉冲边缘 + HP 条心跳 + WebAudio 低频心跳声
+ *  ⑥ 击杀确认准星：金色/红色扩环；近战（含徒手）也补上命中准星、顿帧、震屏、打击音效
+ * ============================================================ */
+var V74_FLOAT_CAP_D = 18, V74_FLOAT_CAP_T = 10, V74_DIR_CAP = 4, V74_FEED_CAP = 4, V74_FEED_LIFE = 3.2;
+var V74 = {
+  ready: false, warned: 0,
+  floatCap: 18, floats: [], floatIdx: 0,
+  dirs: [], dirIdx: 0,
+  feed: [], feedDirty: true,
+  shieldT: 0, lowOn: false, hbT: 0.05,
+  lastDirKind: '', lastFeed: '', lastFloat: '',
+  stats: {
+    floats: 0, floatHs: 0, feedPushed: 0, dirArcs: 0, hurtEvents: 0, absorbedEvents: 0,
+    shieldFlash: 0, meleeHits: 0, kills: 0, killMarks: 0, heartbeats: 0, lowFrames: 0
+  }
+};
+var _v74El = { shield: null, low: null, float: null, dmg: null, feed: null, hpwrap: null, dirEls: [], feedEls: [] };
+var _v74Vec = null;
+
+function v74Init() {
+  if (V74.ready) return;
+  try {
+    var touch = (typeof IS_TOUCH !== 'undefined') ? !!IS_TOUCH : false;
+    V74.floatCap = touch ? V74_FLOAT_CAP_T : V74_FLOAT_CAP_D;
+    _v74El.shield = document.getElementById('v74Shield');
+    _v74El.low = document.getElementById('v74Low');
+    _v74El.float = document.getElementById('v74Float');
+    _v74El.dmg = document.getElementById('v74Dmg');
+    _v74El.feed = document.getElementById('v74Feed');
+    _v74El.hpwrap = document.querySelector('.hpwrap');
+    var i;
+    if (_v74El.float) {
+      for (i = 0; i < V74.floatCap; i++) {
+        var d = document.createElement('div');
+        d.className = 'v74-float';
+        d.style.display = 'none';
+        _v74El.float.appendChild(d);
+        V74.floats.push({ el: d, life: 0, max: 1, x: 0, y: 0, z: 0, drift: 0, active: false });
+      }
+    }
+    if (_v74El.dmg) {
+      var kids = _v74El.dmg.querySelectorAll('.v74-dir');
+      for (i = 0; i < kids.length && i < V74_DIR_CAP; i++) {
+        V74.dirs.push({ el: kids[i], life: 0, max: 1.05, bearing: 0, kind: 'hp' });
+        _v74El.dirEls.push(kids[i]);
+      }
+    }
+    if (_v74El.feed) {
+      for (i = 0; i < V74_FEED_CAP; i++) {
+        var r = document.createElement('div');
+        r.className = 'v74f-row';
+        r.style.display = 'none';
+        _v74El.feed.appendChild(r);
+        _v74El.feedEls.push(r);
+      }
+    }
+    if (typeof THREE !== 'undefined') _v74Vec = new THREE.Vector3();
+    V74.ready = true;
+  } catch (eV74i) { if (V74.warned++ < 2) console.warn('v74 init', eV74i); }
+}
+
+function v74Float(x, y, z, text, cls) {
+  if (!V74.ready) v74Init();
+  if (!V74.ready || !V74.floats.length) return false;
+  var f = null, i;
+  for (i = 0; i < V74.floats.length; i++) {
+    var j = (V74.floatIdx + i) % V74.floats.length;
+    if (!V74.floats[j].active) { f = V74.floats[j]; V74.floatIdx = (j + 1) % V74.floats.length; break; }
+  }
+  if (!f) { f = V74.floats[V74.floatIdx]; V74.floatIdx = (V74.floatIdx + 1) % V74.floats.length; }
+  cls = String(cls || '');
+  f.active = true; f.x = x; f.y = y; f.z = z;
+  f.drift = (Math.random() * 2 - 1) * 12;
+  f.max = (cls.indexOf('big') >= 0 || cls.indexOf('hs') >= 0) ? 0.95 : 0.82;
+  f.life = f.max;
+  f.el.className = 'v74-float' + (cls ? ' ' + cls : '');
+  f.el.textContent = String(text);
+  f.el.style.display = 'block';
+  f.el.style.opacity = '0';
+  V74.stats.floats++;
+  if (cls.indexOf('hs') >= 0) V74.stats.floatHs++;
+  V74.lastFloat = String(text);
+  return true;
+}
+
+function v74PushFeed(text, cls) {
+  if (!V74.ready) v74Init();
+  if (!V74.ready) return false;
+  text = String(text || ''); cls = String(cls || 'kill');
+  var now = state.time || 0;
+  var list = V74.feed;
+  for (var i = 0; i < list.length; i++) {
+    if (list[i].text === text && (now - list[i].t) < 0.75) {
+      var it = list[i];
+      it.count++; it.t = now; it.life = V74_FEED_LIFE; it.cls = cls;
+      list.splice(i, 1); list.push(it);
+      V74.feedDirty = true; V74.stats.feedPushed++; V74.lastFeed = text;
+      return true;
+    }
+  }
+  list.push({ text: text, cls: cls, count: 1, t: now, life: V74_FEED_LIFE });
+  while (list.length > V74_FEED_CAP) list.shift();
+  V74.feedDirty = true; V74.stats.feedPushed++; V74.lastFeed = text;
+  return true;
+}
+
+function v74RenderFeed() {
+  if (!V74.ready || !_v74El.feedEls.length) return;
+  var list = V74.feed, i;
+  for (i = 0; i < _v74El.feedEls.length; i++) {
+    var el = _v74El.feedEls[i];
+    var it = i < list.length ? list[list.length - 1 - i] : null;
+    if (!it) { el.style.display = 'none'; continue; }
+    el.style.display = 'block';
+    el.className = 'v74f-row ' + (it.cls || 'kill');
+    el.textContent = it.text;
+    if (it.count > 1) {
+      var b = document.createElement('b');
+      b.textContent = '×' + it.count;
+      el.appendChild(b);
+    }
+  }
+  V74.feedDirty = false;
+}
+
+function v74NoteKill() {
+  V74.stats.kills++; V74.stats.killMarks++;
+}
+
+function v74OnKill(kind, head, label, bonus) {
+  if (!V74.ready) v74Init();
+  v74NoteKill();
+  var s = String(label || '');
+  var name = kind === 'cop' ? '警察' : '路人';
+  var verb = kind === 'cop' ? '击毙' : '击倒';
+  var text, cls;
+  if (head) { text = '爆头' + verb + ' ' + name + ' +$' + bonus; cls = 'hs'; }
+  else if (/爆炸|坦克|炮|掀翻/.test(s)) { text = '爆炸' + verb + ' ' + name + ' +$' + bonus; cls = 'veh'; }
+  else { text = verb + ' ' + name + ' +$' + bonus; cls = kind === 'cop' ? 'cop' : 'kill'; }
+  v74PushFeed(text, cls);
+  return true;
+}
+
+function v74OnPlayerHurt(amount, absorbed, hpDmg, srcX, srcZ) {
+  if (!V74.ready) v74Init();
+  if (!(amount > 0)) return false;
+  V74.stats.hurtEvents++;
+  if (absorbed > 0) {
+    V74.stats.absorbedEvents++; V74.stats.shieldFlash++;
+    V74.shieldT = Math.max(V74.shieldT, 0.55);
+  }
+  if (srcX !== null && srcX !== undefined && srcZ !== null && srcZ !== undefined) {
+    var sx = +srcX, sz = +srcZ;
+    if (isFinite(sx) && isFinite(sz) && V74.dirs.length) {
+      var dx = sx - player.x, dz = sz - player.z;
+      if (dx * dx + dz * dz > 0.64) {
+        var d = V74.dirs[V74.dirIdx % V74.dirs.length];
+        d.bearing = Math.atan2(dz, dx);
+        d.life = d.max;
+        d.kind = hpDmg <= 0 ? 'shield' : (absorbed > 0 ? 'mix' : 'hp');
+        d.el.className = 'v74-dir ' + d.kind;
+        d.el.style.opacity = '0';
+        V74.dirIdx = (V74.dirIdx + 1) % V74.dirs.length;
+        V74.lastDirKind = d.kind;
+        V74.stats.dirArcs++;
+      }
+    }
+  }
+  return true;
+}
+
+function v74OnMeleeHit(w, kind, hx, hy, hz, target) {
+  if (!V74.ready) v74Init();
+  var fist = !w || w.id === 'fist';
+  state.hitT = 0.16; state.hitHead = false; state.hitKill = true;
+  state.lastShot = { type: 'melee', head: false, weapon: w ? w.id : 'fist' };
+  try {
+    V68.hitStop = Math.max(V68.hitStop, fist ? 0.040 : 0.058);
+    V68.shake = Math.max(V68.shake, fist ? 0.024 : 0.030);
+    V68.hitFlash = 1;
+  } catch (eH) {}
+  try {
+    spawnBurst(hx, hy, hz, 0xe23c2c, fist ? 4 : 5, 2.6, 0.10, 5);
+    spawnSpark(hx, hy, hz, kind === 'cop' ? 0x9fd8ff : 0xffd9b8, 0.85);
+  } catch (eP) {}
+  try {
+    if (fist) { sfxNoise(0.15, 0.075, 760, 260, 'lowpass'); blip(150, 68, 0.08, 'sine', 0.22); }
+    else { sfxNoise(0.13, 0.065, 4200, 1500, 'bandpass'); blip(1220, 820, 0.045, 'triangle', 0.12); }
+  } catch (eS) {}
+  var bonus = kind === 'cop' ? 75 : 25;
+  v74Float(hx, hy + 0.3, hz, '+$' + bonus, kind === 'cop' ? 'cop' : 'kill');
+  V74.stats.meleeHits++;
+  return true;
+}
+
+function v74HeartbeatSfx() {
+  if (!audio.ctx || audio.muted || !audio.master) return false;
+  V74.stats.heartbeats++;
+  try {
+    var ctx = audio.ctx, t0 = ctx.currentTime + 0.01;
+    for (var i = 0; i < 2; i++) {
+      var o = ctx.createOscillator(), g = ctx.createGain();
+      var t = t0 + (i ? 0.17 : 0), f0 = i ? 74 : 62, f1 = i ? 46 : 38;
+      o.type = 'sine';
+      o.frequency.setValueAtTime(f0, t);
+      o.frequency.exponentialRampToValueAtTime(f1, t + 0.13);
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.exponentialRampToValueAtTime(i ? 0.16 : 0.26, t + 0.018);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + (i ? 0.15 : 0.17));
+      o.connect(g); g.connect(audio.master);
+      o.start(t); o.stop(t + 0.2);
+    }
+    return true;
+  } catch (eHb) { return false; }
+}
+
+function v74Update(dt) {
+  try {
+    if (!V74.ready) v74Init();
+    if (!V74.ready) return;
+    dt = Math.max(0, Math.min(0.1, dt || 0));
+    var i, f, d, el;
+    var cam3d = (typeof camera !== 'undefined' && camera) ? camera : null;
+    if (cam3d) { try { cam3d.updateMatrixWorld(); } catch (eC) {} }
+    /* 1) 命中飘字：世界坐标上浮 + 投影 */
+    for (i = 0; i < V74.floats.length; i++) {
+      f = V74.floats[i];
+      if (!f.active) continue;
+      f.life -= dt;
+      if (f.life <= 0) { f.active = false; f.el.style.display = 'none'; continue; }
+      var age = f.max - f.life;
+      f.y += dt * (age < 0.35 ? 1.25 : 0.65);
+      if (_v74Vec && cam3d) {
+        _v74Vec.set(f.x, f.y, f.z).project(cam3d);
+        if (_v74Vec.z > 1 || _v74Vec.z < -1 || _v74Vec.x < -1.12 || _v74Vec.x > 1.12 || _v74Vec.y < -1.12 || _v74Vec.y > 1.12) {
+          f.el.style.opacity = '0'; continue;
+        }
+        el = f.el;
+        el.style.left = ((_v74Vec.x * 0.5 + 0.5) * 100).toFixed(2) + '%';
+        el.style.top = ((-_v74Vec.y * 0.5 + 0.5) * 100).toFixed(2) + '%';
+        var pop = age < 0.12 ? 1.38 - (age / 0.12) * 0.38 : 1.0;
+        var fade = f.life < 0.26 ? Math.max(0, f.life / 0.26) : 1;
+        el.style.opacity = fade.toFixed(2);
+        el.style.transform = 'translate(-50%,-50%) translate(' + f.drift.toFixed(1) + 'px,0) scale(' + pop.toFixed(2) + ')';
+      }
+    }
+    /* 2) 击杀播报计时与渲染 */
+    var changed = V74.feedDirty;
+    for (i = V74.feed.length - 1; i >= 0; i--) {
+      V74.feed[i].life -= dt;
+      if (V74.feed[i].life <= 0) { V74.feed.splice(i, 1); changed = true; }
+    }
+    if (changed) v74RenderFeed();
+    /* 3) 受击方向环（按相机水平朝向 cam.yaw 旋转） */
+    var yaw = (typeof cam !== 'undefined' && cam && typeof cam.yaw === 'number') ? cam.yaw : 0;
+    for (i = 0; i < V74.dirs.length; i++) {
+      d = V74.dirs[i];
+      if (d.life <= 0) { if (d.el.style.opacity !== '0') d.el.style.opacity = '0'; continue; }
+      d.life -= dt;
+      if (d.life <= 0) { d.el.style.opacity = '0'; continue; }
+      var rel = d.bearing - yaw;
+      d.el.style.transform = 'rotate(' + (rel * 180 / Math.PI).toFixed(1) + 'deg)';
+      d.el.style.opacity = Math.min(1, d.life / 0.35).toFixed(2);
+    }
+    /* 4) 护盾吸收蓝闪 */
+    if (V74.shieldT > 0) {
+      V74.shieldT -= dt;
+      if (V74.shieldT < 0) V74.shieldT = 0;
+    }
+    if (_v74El.shield) _v74El.shield.style.opacity = (Math.min(1, V74.shieldT / 0.2) * 0.95).toFixed(2);
+    /* 5) 低血量：红色脉冲 + HP 条心跳 + 心跳声 */
+    var maxHp = state.maxHp || 100;
+    var low = !!(state.started && !state.dead && state.hp > 0 && state.hp / maxHp <= 0.3);
+    if (V74.lowOn !== low) {
+      V74.lowOn = low;
+      if (_v74El.low) _v74El.low.classList.toggle('on', low);
+      if (_v74El.hpwrap) _v74El.hpwrap.classList.toggle('low', low);
+    }
+    if (low) {
+      V74.stats.lowFrames++;
+      V74.hbT -= dt;
+      if (V74.hbT <= 0) { V74.hbT = 0.95; v74HeartbeatSfx(); }
+    } else {
+      V74.hbT = 0.05;
+    }
+  } catch (eV74u) {
+    if (V74.warned++ < 2) console.warn('v74 update', eV74u);
+  }
+}
+
+function v74GetStats() {
+  var st = V74.stats, i, activeF = 0, activeD = 0;
+  for (i = 0; i < V74.floats.length; i++) if (V74.floats[i].active) activeF++;
+  for (i = 0; i < V74.dirs.length; i++) if (V74.dirs[i].life > 0) activeD++;
+  var hm = document.getElementById('hitmark');
+  var shieldOp = _v74El.shield ? parseFloat(_v74El.shield.style.opacity || '0') : 0;
+  return {
+    ready: V74.ready, version: 74, floatCap: V74.floatCap, feedCap: V74_FEED_CAP, dirCap: V74_DIR_CAP,
+    floats: { spawned: st.floats, headshots: st.floatHs, active: activeF, cap: V74.floatCap, last: V74.lastFloat, dom: !!(_v74El.float && _v74El.float.childElementCount) },
+    feed: {
+      pushed: st.feedPushed, visible: V74.feed.length, last: V74.lastFeed, dom: !!_v74El.feed, rows: _v74El.feedEls ? _v74El.feedEls.length : 0,
+      entries: V74.feed.map(function (it) { return { text: it.text, cls: it.cls, count: it.count, life: +it.life.toFixed(2) }; })
+    },
+    dir: { arcs: st.dirArcs, active: activeD, cap: V74_DIR_CAP, lastKind: V74.lastDirKind, dom: _v74El.dirEls ? _v74El.dirEls.length : 0 },
+    shield: { events: st.absorbedEvents, t: +V74.shieldT.toFixed(2), opacity: +(isFinite(shieldOp) ? shieldOp : 0).toFixed(2), dom: !!_v74El.shield },
+    low: {
+      active: V74.lowOn, cls: !!(_v74El.low && _v74El.low.classList.contains('on')), hpCls: !!(_v74El.hpwrap && _v74El.hpwrap.classList.contains('low')),
+      heartbeats: st.heartbeats, hbT: +V74.hbT.toFixed(2), frames: st.lowFrames, threshold: 0.3, dom: !!_v74El.low
+    },
+    stats: { hurtEvents: st.hurtEvents, absorbed: st.absorbedEvents, meleeHits: st.meleeHits, kills: st.kills, killMarks: st.killMarks, heartbeats: st.heartbeats, shieldFlash: st.shieldFlash },
+    hitmark: { kill: !!(hm && hm.classList.contains('kill')), hs: !!(hm && hm.classList.contains('hs')) }
+  };
+}
+
 /* v38：平台水印浮层清理（若平台往页面里注入了“豆包AI生成”浮层则移除；外层容器/截图水印页面代码无法控制） */
 (function () {
   function scrub() {
@@ -22246,7 +22651,7 @@ function v69GetStats() {
     }
   }
   return {
-    v: 73, seen: !!V69.seen, searching: !!V69.searching, lostT: +(V69.lostT || 0).toFixed(2),
+    v: 74, seen: !!V69.seen, searching: !!V69.searching, lostT: +(V69.lostT || 0).toFixed(2),
     lastSeen: [+(V69.lastSeenX || 0).toFixed(1), +(V69.lastSeenZ || 0).toFixed(1)],
     search: [+(V69.searchX || 0).toFixed(1), +(V69.searchZ || 0).toFixed(1)],
     roadblock: V69.roadblock ? { x: +V69.roadblock.x.toFixed(1), z: +V69.roadblock.z.toFixed(1), total: V69.roadblock.cars.length, alive: rbAlive, horizontal: !!V69.roadblock.horizontal } : null,
@@ -22699,6 +23104,7 @@ function frame(now) {
   v68UpdateContactShadows();
   updateEnvironment(dt);
   try { v73Update(dt); } catch (eV73f) {}
+  try { v74Update(dt); } catch (eV74f) {}
   updateSun();
   v65AircraftFog();
   drawRadar(state.time);
@@ -22840,6 +23246,15 @@ window.__gta = {
       settings: { volume: V71_SETTINGS.volume, sensitivity: V71_SETTINGS.sensitivity, colorblind: V71_SETTINGS.colorblind, slot: V71_SETTINGS.slot },
       quality: { mode: V72_SETTINGS.mode, resScale: V72_SETTINGS.resScale, bloom: V72_SETTINGS.bloom, fxaa: V72_SETTINGS.fxaa, shadows: V72_SETTINGS.shadows, farView: V72_SETTINGS.farView, showFps: V72_SETTINGS.showFps }
     };
+  },
+  /* v74：战斗反馈补全调试接口（命中飘字 / 击杀播报 / 受击方向 / 护盾 / 低血量心跳 / 击杀准星） */
+  v74: {
+    stats: v74GetStats, update: v74Update,
+    float: v74Float, pushFeed: v74PushFeed, onHurt: v74OnPlayerHurt, onMelee: v74OnMeleeHit,
+    heartbeat: v74HeartbeatSfx,
+    clearFeed: function () { V74.feed.length = 0; V74.feedDirty = true; v74RenderFeed(); return true; },
+    clearFloats: function () { for (var i = 0; i < V74.floats.length; i++) { var f = V74.floats[i]; f.active = false; f.life = 0; f.el.style.display = 'none'; } return true; },
+    clearDirs: function () { for (var i = 0; i < V74.dirs.length; i++) { V74.dirs[i].life = 0; V74.dirs[i].el.style.opacity = '0'; } V74.shieldT = 0; if (_v74El.shield) _v74El.shield.style.opacity = '0'; return true; }
   },
   /* v73：氛围细节包调试接口（雨伞 / 海鸥 / 蒸汽 / 串灯 / 雷声 / 流星） */
   v73: {
