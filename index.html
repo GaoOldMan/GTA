@@ -247,6 +247,11 @@ body.touch #btnJump { right: 124px; bottom: 26px; width: 64px; height: 64px; fon
 body.touch #btnCrouch { right: 196px; bottom: 28px; width: 62px; height: 62px; font-size: 15px; background: rgba(34,104,126,.78); border-color: rgba(160,235,255,.6); }
 #btnCrouch small { font-size: 9px; letter-spacing: 0; }
 #btnCrouch.on { box-shadow: 0 0 16px rgba(120,240,255,.95), inset 0 0 9px rgba(160,245,255,.55); border-color: #a8f2ff; background: rgba(20,142,170,.95); }
+/* v79：手机端近战「轻击 / 重击」切换按钮（仅步行持近战时出现，重击状态亮橙光） */
+body.touch #btnMeleeMode { right: 194px; bottom: 96px; width: 62px; height: 62px; font-size: 15px; background: rgba(44,116,140,.78); border-color: rgba(160,230,255,.62); }
+body.touch #btnMeleeMode small { font-size: 9px; letter-spacing: 0; }
+body.touch #btnMeleeMode.on { box-shadow: 0 0 16px rgba(255,170,70,.95), inset 0 0 9px rgba(255,205,130,.55); border-color: #ffd08a; background: radial-gradient(circle at 35% 28%, rgba(255,154,72,.96), rgba(204,68,28,.92) 72%); }
+body.touch #btnMeleeMode.off { display: none !important; }
 body.touch #btnAct { right: 122px; bottom: 100px; width: 64px; height: 64px; font-size: 15px; background: rgba(26,132,104,.76); }
 body.touch #btnCar { right: 30px; bottom: 128px; width: 60px; height: 60px; font-size: 13px; background: rgba(120,78,180,.72); }
 body.touch #btnWeapon { right: 130px; bottom: 166px; width: 58px; height: 58px; font-size: 13px; background: rgba(160,120,30,.72); }
@@ -529,10 +534,13 @@ body.vh-560 .ps-tip { display: none; }
 .v74-float.cop { color: #7fe0ff; }
 .v74-float.veh { color: #ffb347; }
 .v74-float.big { font-size: 24px; }
+.v74-float.heavy { color: #ff9a3c; font-size: 22px; text-shadow: 0 2px 0 rgba(44,10,0,.95), 0 0 14px rgba(255,120,40,.78); }
+.v74-float.heavy.big { font-size: 27px; letter-spacing: 1px; }
 .v74-float.shield { color: #7fe0ff; }
 body.touch .v74-float { font-size: 14px; }
 body.touch .v74-float.hs { font-size: 16px; }
 body.touch .v74-float.big { font-size: 18px; }
+body.touch .v74-float.heavy.big { font-size: 20px; }
 .v74-dir { position: absolute; left: 50%; top: 50%; width: 156px; height: 156px; margin: -78px 0 0 -78px; border-radius: 50%; border: 5px solid transparent; border-top-color: rgba(255,62,52,.95); filter: drop-shadow(0 0 6px rgba(255,40,30,.8)); opacity: 0; box-sizing: border-box; pointer-events: none; }
 .v74-dir.shield { border-top-color: rgba(80,200,255,.95); filter: drop-shadow(0 0 6px rgba(70,190,255,.85)); }
 .v74-dir.mix { border-top-color: rgba(255,196,70,.95); filter: drop-shadow(0 0 6px rgba(255,180,50,.85)); }
@@ -601,6 +609,7 @@ body.vh-440 #v74Feed { top: 54px; }
     <div class="tbtn" id="btnFire">开火</div>
     <div class="tbtn" id="btnJump">跳</div>
     <div class="tbtn" id="btnCrouch">蹲<small>潜行</small></div>
+    <div class="tbtn off" id="btnMeleeMode">轻击<small>点切换</small></div>
     <div class="tbtn" id="btnAct">互动<small>G</small></div>
     <div class="tbtn" id="btnCar">上下车</div>
     <div class="tbtn" id="btnWeapon"><span id="wLabel">手枪</span><small>换枪</small></div>
@@ -701,14 +710,15 @@ body.vh-440 #v74Feed { top: 54px; }
     <div class="start-card">
       <div class="title-row"><div class="title-big">MINI GTA</div><div class="title-tag">3D</div></div>
       <div class="subtitle">霓虹黄昏 · 开放都市沙盒 · 全 3D 建模</div>
-      <div class="feat-row"><span>21×15 开放大地图</span><span>四座跨海悬索桥</span><span>海峡对岸四座同款新城</span><span>八大群系地形</span><span>全城建筑可进入</span><span>高楼电梯逐层上 · 可登天台</span><span>赛博朋克霓虹天桥</span><span>天台可跳楼 · 坠落扣血 1~99</span><span>警用直升机空降特警</span><span>梯田山体 + 霓虹吊脚楼 + 空中云轨</span><span>昼夜循环 · 夜间万家灯火</span><span>晴 / 雨 / 雷暴 / 雾 天气系统</span><span>天台可停飞机 / 直升机</span><span>坡屋顶 · 女儿墙 · 腰线</span><span>CS 风 AK / MP5 / M249 / USP</span><span>AWM 狙击枪 · 右键循环 2×/5.5×/收镜</span><span>第一 / 第三人称</span><span>CapsLock 按住蹲伏（松开起身）· 手机点按蹲</span><span>CS 式枪感</span><span>蝴蝶刀 · M9 刺刀 · 爪刀（2/3/4 连号）</span><span>全武器花式检视</span><span>CS 式爪刀指尖回旋 / M9 翻刀亮刃</span><span>第三人称精细枪模 + 切枪动画</span><span>夜晚人流车流自然减少</span><span>警察下车枪战</span><span>直升机 / 战机 / 坦克 / 霓虹摩托 / 快艇</span><span>8 节云轨编组 · 3 存档槽 · 色弱模式</span><span>画质档（自动 / 流畅 / 均衡 / 高清）· 分辨率缩放 · FPS 显示</span><span>无限弹药</span><span>无限金币</span><span>AWM 右键循环 2× / 5.5× 双倍镜</span><span>304 个个性路人 · 57 辆车（手机 212 / 39）</span><span>对岸新城同款楼群</span><span>手机横屏游玩</span><span>起伏丘陵 · 西郊盘山公路</span><span>圆滑弧面塔楼 · 切角楼体</span><span>商铺全挂招牌</span><span>全景地图缩放 · P</span><span>一键全屏 · L</span><span>驾驶手感 2.0 · 自动换挡 / 手刹漂移 / 撞墙滑行</span></div>
+      <div class="feat-row"><span>21×15 开放大地图</span><span>四座跨海悬索桥</span><span>海峡对岸四座同款新城</span><span>八大群系地形</span><span>全城建筑可进入</span><span>高楼电梯逐层上 · 可登天台</span><span>赛博朋克霓虹天桥</span><span>天台可跳楼 · 坠落扣血 1~99</span><span>警用直升机空降特警</span><span>梯田山体 + 霓虹吊脚楼 + 空中云轨</span><span>昼夜循环 · 夜间万家灯火</span><span>晴 / 雨 / 雷暴 / 雾 天气系统</span><span>天台可停飞机 / 直升机</span><span>坡屋顶 · 女儿墙 · 腰线</span><span>CS 风 AK / MP5 / M249 / USP</span><span>AWM 狙击枪 · 右键循环 2×/5.5×/收镜</span><span>第一 / 第三人称</span><span>CapsLock 按住蹲伏（松开起身）· 手机点按蹲</span><span>全近战轻重击 · 左键轻击 / 右键重击 / 手机轻·重切换</span><span>CS 式枪感</span><span>蝴蝶刀 · M9 刺刀 · 爪刀（2/3/4 连号）</span><span>全武器花式检视</span><span>CS 式爪刀指尖回旋 / M9 翻刀亮刃</span><span>第三人称精细枪模 + 切枪动画</span><span>夜晚人流车流自然减少</span><span>警察下车枪战</span><span>直升机 / 战机 / 坦克 / 霓虹摩托 / 快艇</span><span>8 节云轨编组 · 3 存档槽 · 色弱模式</span><span>画质档（自动 / 流畅 / 均衡 / 高清）· 分辨率缩放 · FPS 显示</span><span>无限弹药</span><span>无限金币</span><span>AWM 右键循环 2× / 5.5× 双倍镜</span><span>304 个个性路人 · 57 辆车（手机 212 / 39）</span><span>对岸新城同款楼群</span><span>手机横屏游玩</span><span>起伏丘陵 · 西郊盘山公路</span><span>圆滑弧面塔楼 · 切角楼体</span><span>商铺全挂招牌</span><span>全景地图缩放 · P</span><span>一键全屏 · L</span><span>驾驶手感 2.0 · 自动换挡 / 手刹漂移 / 撞墙滑行</span></div>
       <div class="controls">
         <div class="ctrl-col">
           <h4>步行 / 枪战</h4>
-          <p><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> 移动　<kbd>Shift</kbd> 奔跑　<kbd>空格</kbd> 跳跃　<kbd>CapsLock</kbd> <b>按住蹲下、松开起身</b>　左键 开火 / 出拳挥刀　<kbd>F</kbd> 检视武器</p>
+          <p><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> 移动　<kbd>Shift</kbd> 奔跑　<kbd>空格</kbd> 跳跃　<kbd>CapsLock</kbd> <b>按住蹲下、松开起身</b>　左键 开火 / 轻击　右键 重击（近战）　<kbd>F</kbd> 检视武器</p>
+          <p><b>全近战轻重击（v79）</b>：徒手 / 蝴蝶刀 / M9 刺刀 / 爪刀 都有轻击与重击 —— <b>左键轻击</b>快、可连点或按住左右交替连段（自动接招）；<b>右键重击</b>沉身蓄势 + 前冲步 + 横扫 / 直线贯穿多目标 + 击飞，带更强顿帧、震屏与重击飘字；重拳上勾轰飞 · 蝴蝶刀双旋重斩 · M9 破阵重突刺 · 爪刀回旋重斩</p>
           <p>鼠标左键 开枪　<kbd>R</kbd> 换弹　<kbd>1</kbd>~<kbd>9</kbd> / 滚轮 / <kbd>Q</kbd> 换枪：拳 · 蝴蝶刀 · M9 · 爪刀 · 手枪 · 冲锋枪 · 步枪 · 机枪 · 狙击枪</p>
           <p>狙击枪（AWM，CS 式循环开镜）：右键点第 1 下开镜 2× 二倍镜并保持 → 第 2 下切 5.5× 高倍镜 → 第 3 下收镜，再点又从 2× 开始；左键一枪穿倒，每枪后自动拉栓退镜再回镜</p>
-          <p><kbd>V</kbd> 第一 / 第三人称　<kbd>E</kbd> 上下车　<kbd>G</kbd> 进门、购物（每栋楼都能进）　<kbd>右键</kbd> 狙击镜循环（2× → 5.5× → 收镜）　<kbd>N</kbd> 无限弹药　<kbd>K</kbd> 无限金币　<kbd>P</kbd> 全景地图（拖动 / 滚轮缩放）　<kbd>L</kbd> 全屏　<kbd>Y</kbd> 切换时段（黎明 / 白天 / 黄昏 / 夜晚）　<kbd>U</kbd> 切换天气（晴 / 雨 / 雷暴 / 雾）　右上角时间 / 天气胶囊也可点</p>
+          <p><kbd>V</kbd> 第一 / 第三人称　<kbd>E</kbd> 上下车　<kbd>G</kbd> 进门、购物（每栋楼都能进）　<kbd>右键</kbd> 近战重击 / 狙击镜循环（持近战时为重击）　<kbd>N</kbd> 无限弹药　<kbd>K</kbd> 无限金币　<kbd>P</kbd> 全景地图（拖动 / 滚轮缩放）　<kbd>L</kbd> 全屏　<kbd>Y</kbd> 切换时段（黎明 / 白天 / 黄昏 / 夜晚）　<kbd>U</kbd> 切换天气（晴 / 雨 / 雷暴 / 雾）　右上角时间 / 天气胶囊也可点</p>
           <p>楼里南墙左侧电梯逐层上楼，到顶层再按一次上天台；右侧楼梯下楼。天台可俯瞰全城开枪</p>
           <p>点一下画面锁定鼠标（<kbd>Esc</kbd> 解锁）第一人称徒手能看见双拳；<kbd>F</kbd> 检视：蝴蝶刀转刀花 · 爪刀绕指回旋 · M9 刺刀翻刀亮刃；切刀 / 切枪都有 CS 式起手动画</p>
         </div>
@@ -727,6 +737,7 @@ body.vh-440 #v74Feed { top: 54px; }
       <div class="touch-guide">
         <h4>触屏操作（手机 / 平板）</h4>
         <p>左下 <b>摇杆</b> 移动 · 画面 <b>按住拖动</b> 转视角 · 右下 <b>开火 / 跳 / 互动 / 上下车 / 换枪 / 换弹 / 视角</b> · 右下 <b>「蹲」点一下潜行、再点一下起身</b></p>
+        <p><b>近战轻重击（v79）</b>：持徒手 / 蝴蝶刀 / M9 刺刀 / 爪刀时，右下蹲键上方出现 <b>「轻击 / 重击」</b> 按钮 —— 点一下切换：<b>轻击</b> 按住「开火」连续快打（左右交替连段）；<b>重击</b> 点一下「开火」放一次重击（蓄势前冲 · 多目标击飞 · 亮橙光提示）</p>
         <p>左上 <b>召唤</b>（直升机 / 战机 / 坦克 / 超跑 / 霓虹摩托 / 快艇）· <b>检视</b> 把玩枪械 / 转刀 · <b>∞弹</b> 无限弹药 · <b>∞钱</b> 无限金币 · <b>开镜</b> AWM 狙击镜（点一下开镜、再点收镜）· <b>5.5× / 2×</b> 倍镜按钮切二倍镜（每枪自动下镜拉栓再回镜 · 一键开镜开火）· <b>陀螺仪</b> 转手机瞄准</p>
         <p>左上 <b>地图</b> 打开全景地图（单指拖动、双指缩放或点「放大 / 缩小 / 全图 / 我的位置」）· <b>全屏</b> 一键铺满屏幕 · <b>暂停</b> 暂停并保存 / 读取进度 · 也可以直接点右上小地图</p>
         <p>开飞机 / 直升机时：右下 <b>「上升 / 拉升」按住持续爬升</b>、<b>「下降」按住持续降落</b>（要一直按住到想要的高度再松开），飞得越高松手就停在那个高度</p>
@@ -8732,10 +8743,18 @@ var state = {
 /* 武器表（下标即武器号）v54：0 徒手 / 1 蝴蝶刀 / 2 M9 刺刀 / 3 爪刀 / 4 手枪 / 5 冲锋枪 / 6 AK 步枪 / 7 重机枪 / 8 AWM 狙击枪
    三把近战冷兵器连号 2/3/4（蝴蝶刀 / M9 刺刀 / 爪刀），后面 5~9 才是枪械 */
 var WEAPONS = [
-  { id: 'fist', name: '徒手', short: '徒手', slot: '拳', melee: true, rate: 0.34, range: 2.4, spread: 0, swing: 0.34, hitLabel: '重拳放倒！', inspectDur: 1.25 },
-  { id: 'knife', name: '蝴蝶刀', short: '蝴蝶刀', slot: '蝴蝶刀', melee: true, rate: 0.26, range: 2.7, spread: 0, swing: 0.28, hitLabel: '蝴蝶刀花式放倒！', inspectDur: 2.25, sfx: 'knife' },
-  { id: 'bayonet', name: 'M9 刺刀', short: 'M9 刺刀', slot: 'M9', melee: true, rate: 0.48, range: 3.1, spread: 0, swing: 0.44, hitLabel: 'M9 刺刀突刺放倒！', inspectDur: 2.05, sfx: 'knife' },
-  { id: 'karambit', name: '爪刀', short: '爪刀', slot: '爪刀', melee: true, rate: 0.30, range: 2.8, spread: 0, swing: 0.34, hitLabel: '爪刀回旋划倒！', inspectDur: 2.55, sfx: 'knife' },
+  { id: 'fist', name: '徒手', short: '徒手', slot: '拳', melee: true, rate: 0.24, range: 2.35, spread: 0, swing: 0.24, hitLabel: '快拳放倒！', inspectDur: 1.25,
+    light: { swing: 0.24, range: 2.35, arc: 0.35, max: 1, knock: 0.55, lunge: 0.22, impact: 0.40, hitLabel: '快拳放倒！' },
+    heavy: { swing: 0.58, range: 3.05, arc: 0.05, max: 3, knock: 2.30, lunge: 0.75, impact: 0.50, hitLabel: '崩山重拳轰飞！' } },
+  { id: 'knife', name: '蝴蝶刀', short: '蝴蝶刀', slot: '蝴蝶刀', melee: true, rate: 0.22, range: 2.55, spread: 0, swing: 0.22, hitLabel: '蝴蝶刀花式放倒！', inspectDur: 2.25, sfx: 'knife',
+    light: { swing: 0.22, range: 2.55, arc: 0.35, max: 1, knock: 0.50, lunge: 0.32, impact: 0.40, hitLabel: '蝴蝶刀花式放倒！' },
+    heavy: { swing: 0.62, range: 3.25, arc: -0.18, max: 4, knock: 2.00, lunge: 0.95, impact: 0.46, hitLabel: '蝴蝶刀双旋重斩轰飞！' } },
+  { id: 'bayonet', name: 'M9 刺刀', short: 'M9 刺刀', slot: 'M9', melee: true, rate: 0.30, range: 2.95, spread: 0, swing: 0.30, hitLabel: 'M9 刺刀突刺放倒！', inspectDur: 2.05, sfx: 'knife',
+    light: { swing: 0.30, range: 2.95, arc: 0.42, max: 1, knock: 0.70, lunge: 0.45, impact: 0.42, hitLabel: 'M9 刺刀突刺放倒！' },
+    heavy: { swing: 0.68, range: 4.25, arc: 0.62, max: 3, knock: 2.20, lunge: 1.55, impact: 0.44, pierce: true, hitLabel: 'M9 破阵重突刺轰飞！' } },
+  { id: 'karambit', name: '爪刀', short: '爪刀', slot: '爪刀', melee: true, rate: 0.22, range: 2.70, spread: 0, swing: 0.22, hitLabel: '爪刀回旋划倒！', inspectDur: 2.55, sfx: 'knife',
+    light: { swing: 0.22, range: 2.70, arc: 0.35, max: 1, knock: 0.55, lunge: 0.35, impact: 0.40, hitLabel: '爪刀回旋划倒！' },
+    heavy: { swing: 0.60, range: 3.15, arc: -0.45, max: 4, knock: 1.95, lunge: 0.85, impact: 0.48, hitLabel: '爪刀回旋重斩轰飞！' } },
   { id: 'pistol', name: '手枪', short: '手枪', slot: '手枪', rate: 0.155, range: 85, spread: 0.004, moveSpread: 0.022, airSpread: 0.085, bloom: 0.012, bloomMax: 0.055, auto: false, magSize: 12, reloadT: 1.35, inspectDur: 1.45 },
   { id: 'smg', name: '冲锋枪', short: '冲锋枪', slot: '冲锋枪', rate: 0.075, range: 70, spread: 0.010, moveSpread: 0.028, airSpread: 0.095, bloom: 0.0052, bloomMax: 0.062, auto: true, magSize: 30, reloadT: 1.9, kick: 'smg', inspectDur: 1.55 },
   { id: 'rifle', name: 'AK 步枪', short: '步枪', slot: '步枪', rate: 0.098, range: 115, spread: 0.0055, moveSpread: 0.032, airSpread: 0.115, bloom: 0.0090, bloomMax: 0.082, auto: true, magSize: 30, reloadT: 2.25, kick: 'rifle', inspectDur: 1.65 },
@@ -8828,6 +8847,7 @@ var mouseDown = false, touchFire = false;
 var touchHandbrake = false;   /* v75：手机端「手刹」按钮按住状态 */
 var scopeHeld = false, scopeToggle = false;   /* 狙击枪开镜开关：桌面右键循环（2× → 5.5× → 收镜，CS SSG 08 式），触屏点「开镜 / 收镜」切换 */
 var scopeZoom2 = false;                       /* AWM 倍率档：false = 5.5× 高倍镜，true = 2× 二倍镜（桌面右键循环自动切档；手机「2×镜 / 5.5×」独立按钮互切） */
+var meleeHeavyMode = false;                   /* v79：手机端近战「轻击 / 重击」切换开关（桌面端左键轻击、右键重击） */
 var touchMove = { active: false, x: 0, y: 0 };
 var activeInterior = null, activePortal = null;
 var roofDecks = [], skyBridges = [];   /* v29：所有可站立的屋顶平台 + 赛博朋克霓虹天桥 */
@@ -9487,6 +9507,7 @@ function knockdownPed(p, label, headshot) {
 
 function respawnPed(p) {
   var tries, b, q;
+  p.v79Fly = null;   /* v79：清掉重击击飞状态，防止复活后继续滑行 */
   if (p.onTown && p.townLoop) {
     p.p = rand(0, p.townLoop.len);
     p.dir = Math.random() < 0.5 ? 1 : -1;
@@ -9909,6 +9930,7 @@ function updatePeds(dt) {
   for (var i = 0; i < peds.length; i++) {
     var p = peds[i];
     if (p.dead) {
+      v79UpdateDeadFly(p, dt);   /* v79：重击击飞后的抛物线落地与滑行 */
       p.deadT -= dt;
       if (p.deadT <= 0) respawnPed(p);
       continue;
@@ -10977,6 +10999,7 @@ function updateCops(dt) {
     var c = cops[i];
     var h = c.human;
     if (c.dead) {
+      v79UpdateDeadFly(c, dt);   /* v79：重击击飞后的抛物线落地与滑行 */
       c.deadT -= dt;
       if (c.deadT <= 0) { scene.remove(h.group); cops.splice(i, 1); }
       continue;
@@ -12609,10 +12632,10 @@ function sfxBolt() {
   }, 590);
 }
 
-function shootOnce() {
+function shootOnce(fromAuto) {
   if (!state.started || state.dead || !player.onFoot || state.ridingRail) return;
   var w = WEAPONS[player.weapon];
-  if (w.melee) { tryPunch(); return; }
+  if (w.melee) { tryPunch(!!(IS_TOUCH && meleeHeavyMode), !!fromAuto); return; }
   if (player.inspectT > 0) player.inspectT = 0;
   if (player.reloadT > 0) return;
   if (player.fireCd > 0) return;
@@ -13448,39 +13471,104 @@ function updateViewModel(dt) {
     }
   }
 
-  /* 近战挥击（蝴蝶刀横划 / M9 突刺） */
+  /* 近战挥击：v79 轻/重击 + 轻击左右交替连段（蝴蝶刀 / M9 刺刀 / 爪刀） */
   if (w.melee && gunKey !== 'fist' && player.punchT > 0) {
     var sd = player.swingDur || 0.3;
     var pr = clamp(1 - player.punchT / sd, 0, 1);
     var sw = Math.sin(pr * PI);
     var sw2 = Math.sin(clamp((pr - 0.15) / 0.85, 0, 1) * PI);
+    var hv = !!player.swingHeavy;
+    var alt = !!player.swingAlt;
+    var dir = alt ? -1 : 1;
+    v79ResetViewParts();
     if (gunKey === 'knife') {
-      gun.position.x = bp[0] - sw * 0.17;
-      gun.position.y = bp[1] + sw * 0.06;
-      gun.position.z = bp[2] - sw * 0.16;
-      gun.rotation.x = br[0] - sw * 0.55;
-      gun.rotation.y = br[1] + sw * 1.25;
-      gun.rotation.z = br[2] - sw * 1.65 + sw2 * 0.55;
+      if (hv) {
+        /* 蝴蝶刀重击「双旋重斩」：起手刀柄扇开 → 枢轴整圈翻转 → 大弧横斩 + 反手回切 */
+        var spN = clamp((pr - 0.08) / 0.68, 0, 1), spNE = spN * spN * (3 - 2 * spN);
+        var fanN = Math.sin(pr * PI), thrustN = Math.sin(clamp((pr - 0.14) / 0.76, 0, 1) * PI);
+        if (viewParts.knifeSpin) {
+          viewParts.knifeSpin.rotation.z = -spNE * TAU;
+          viewParts.knifeSpin.rotation.y = Math.sin(spNE * PI) * 0.38;
+          viewParts.knifeSpin.rotation.x = -0.26 * fanN;
+        }
+        if (viewParts.knifeH1) {
+          viewParts.knifeH1.rotation.set(0.05 + fanN * 0.16, 0, -(0.22 + 0.62 * fanN));
+          viewParts.knifeH2.rotation.set(-0.05 - fanN * 0.16, 0, 0.22 + 0.56 * fanN);
+        }
+        gun.position.x = bp[0] + Math.sin(pr * TAU) * 0.135 * fanN - 0.03 * thrustN;
+        gun.position.y = bp[1] + 0.095 * thrustN + Math.sin(pr * PI * 2) * 0.020;
+        gun.position.z = bp[2] - 0.10 - 0.20 * thrustN;
+        gun.rotation.x = br[0] + 0.24 * fanN - 0.52 * thrustN;
+        gun.rotation.y = br[1] + Math.sin(pr * PI * 2) * 0.85 * fanN + 0.35 * thrustN;
+        gun.rotation.z = br[2] - 0.78 * Math.sin(pr * TAU) * fanN + 0.42 * thrustN;
+      } else {
+        /* 轻击：右→左斜划 / 左→右反手回划交替 */
+        gun.position.x = bp[0] - sw * 0.17 * dir;
+        gun.position.y = bp[1] + sw * 0.06;
+        gun.position.z = bp[2] - sw * 0.17 - sw2 * 0.04;
+        gun.rotation.x = br[0] - sw * 0.55;
+        gun.rotation.y = br[1] + (sw * 1.22 + sw2 * 0.34) * dir;
+        gun.rotation.z = br[2] - sw * 1.58 * dir + sw2 * 0.62 * dir;
+        if (viewParts.knifeSpin) { viewParts.knifeSpin.rotation.z = sw * 0.5 * dir; viewParts.knifeSpin.rotation.y = sw2 * 0.24 * dir; }
+        if (viewParts.knifeH1) {
+          viewParts.knifeH1.rotation.set(0.05 + sw * 0.05, 0, -sw2 * 0.36);
+          viewParts.knifeH2.rotation.set(-0.05 - sw * 0.05, 0, sw2 * 0.30);
+        }
+      }
     } else if (gunKey === 'karambit') {
-      /* 爪刀：反手自右上向左下斜撩（刀身绕食指环逆时针甩出去，刀刃正面全程朝镜头），收势带一点回勾 */
-      gun.position.x = bp[0] - sw * 0.16;
-      gun.position.y = bp[1] + sw * 0.055;
-      gun.position.z = bp[2] - sw * 0.14;
-      gun.rotation.x = br[0] - sw * 0.10;
-      gun.rotation.y = br[1] + sw * 0.50;
-      gun.rotation.z = br[2] + sw * 0.86 - sw2 * 0.22;
-      if (viewParts.karaSpin) { viewParts.karaSpin.rotation.z = sw * 0.34; viewParts.karaSpin.rotation.y = -sw * 0.22; }
+      if (hv) {
+        /* 爪刀重击「回旋重斩」：食指环整圈回旋 + 大弧横撩 */
+        var spK = clamp((pr - 0.08) / 0.70, 0, 1), spKE = spK * spK * (3 - 2 * spK);
+        var swK = Math.sin(clamp((pr - 0.10) / 0.78, 0, 1) * PI);
+        if (viewParts.karaSpin) {
+          viewParts.karaSpin.rotation.z = -spKE * TAU;
+          viewParts.karaSpin.rotation.y = Math.sin(spKE * PI) * 0.52;
+          viewParts.karaSpin.rotation.x = -0.26 * Math.sin(pr * PI);
+        }
+        gun.position.x = bp[0] - 0.06 + Math.cos(pr * TAU) * 0.15 * swK;
+        gun.position.y = bp[1] + 0.11 * swK + Math.cos(pr * TAU * 2) * 0.028;
+        gun.position.z = bp[2] - 0.14 - 0.14 * swK;
+        gun.rotation.x = br[0] - 0.24 * swK;
+        gun.rotation.y = br[1] + Math.sin(pr * TAU) * 0.62 * swK;
+        gun.rotation.z = br[2] + 0.42 * swK;
+      } else {
+        /* 轻击：右上→左下斜撩 / 反手回勾交替 */
+        gun.position.x = bp[0] - sw * 0.165 * dir;
+        gun.position.y = bp[1] + sw * 0.06;
+        gun.position.z = bp[2] - sw * 0.145;
+        gun.rotation.x = br[0] - sw * 0.10;
+        gun.rotation.y = br[1] + sw * 0.54 * dir;
+        gun.rotation.z = br[2] + (sw * 0.92 - sw2 * 0.30) * dir;
+        if (viewParts.karaSpin) {
+          viewParts.karaSpin.rotation.z = sw * 0.42 * dir;
+          viewParts.karaSpin.rotation.y = -sw * 0.28 * dir;
+          viewParts.karaSpin.rotation.x = -sw2 * 0.16 * dir;
+        }
+      }
     } else if (gunKey === 'bayonet') {
-      /* M9 突刺：先微收蓄力，再端平刀身直线刺出，收刀带一点回勾 */
-      var thrust = Math.sin(clamp((pr - 0.12) / 0.88, 0, 1) * PI);
-      var wind = Math.sin(clamp(pr / 0.28, 0, 1) * PI) * 0.35;
-      gun.position.x = bp[0] - thrust * 0.115 + wind * 0.020;
-      gun.position.y = bp[1] + thrust * 0.085 + wind * 0.012;
-      gun.position.z = bp[2] - thrust * 0.34 + wind * 0.05;
-      gun.rotation.x = br[0] - thrust * 0.72 - wind * 0.16;
-      gun.rotation.y = br[1] + thrust * 0.10;
-      gun.rotation.z = br[2] - thrust * 0.42;
-      if (viewParts.baySpin) viewParts.baySpin.rotation.z = thrust * 0.28;
+      if (hv) {
+        /* M9 重击「破阵重突刺」：收刀沉肩蓄势 → 直线暴刺 + 刀身拧转 */
+        var windH = Math.sin(clamp(pr / 0.34, 0, 1) * PI);
+        var thH = Math.sin(clamp((pr - 0.26) / 0.74, 0, 1) * PI);
+        gun.position.x = bp[0] + windH * 0.050 - thH * 0.022;
+        gun.position.y = bp[1] - windH * 0.035 + thH * 0.062;
+        gun.position.z = bp[2] + windH * 0.150 - thH * 0.460;
+        gun.rotation.x = br[0] + windH * 0.28 - thH * 0.98;
+        gun.rotation.y = br[1] - windH * 0.14 + thH * 0.20;
+        gun.rotation.z = br[2] - windH * 0.24 - thH * 0.62;
+        if (viewParts.baySpin) { viewParts.baySpin.rotation.z = -windH * 0.28 + thH * 0.62; viewParts.baySpin.rotation.x = -windH * 0.10; }
+      } else {
+        /* 轻击：微收蓄力 → 端平快刺，二段略偏斜上挑 */
+        var thrust = Math.sin(clamp((pr - 0.10) / 0.90, 0, 1) * PI);
+        var wind = Math.sin(clamp(pr / 0.26, 0, 1) * PI) * 0.38;
+        gun.position.x = bp[0] - thrust * 0.12 + wind * 0.022;
+        gun.position.y = bp[1] + thrust * (alt ? 0.105 : 0.085) + wind * 0.012;
+        gun.position.z = bp[2] - thrust * 0.36 + wind * 0.055;
+        gun.rotation.x = br[0] - thrust * (alt ? 0.80 : 0.72) - wind * 0.16;
+        gun.rotation.y = br[1] + thrust * (alt ? -0.12 : 0.10);
+        gun.rotation.z = br[2] - thrust * 0.44 + (alt ? 0.14 : 0) * thrust;
+        if (viewParts.baySpin) viewParts.baySpin.rotation.z = thrust * 0.32;
+      }
     } else {
       gun.position.x = bp[0] - sw * 0.11;
       gun.position.y = bp[1] + sw * 0.07;
@@ -13491,20 +13579,31 @@ function updateViewModel(dt) {
     }
   }
 
-  /* 徒手：左拳右拳交替前冲（平时轻微呼吸起伏；切到徒手时双拳从下面抬起） */
+  /* 徒手：v79 轻击左右快拳交替 / 重击沉身拉拳 + 上勾轰拳 */
   if (gunKey === 'fist') {
     var fr = viewParts.fistR, fl = viewParts.fistL;
     var fx0 = 0.215, fy0 = -0.205, fz0 = -0.47, lx0 = -0.205, ly0 = -0.22, lz0 = -0.52;
     var breathe = Math.sin(state.time * 2.1) * 0.006;
     if (player.punchT > 0) {
-      var sdf = player.swingDur || 0.34;
+      var sdf = player.swingDur || 0.24;
       var pf = clamp(1 - player.punchT / sdf, 0, 1);
-      var tr = Math.sin(pf * PI);
-      var tl = Math.sin(clamp((pf - 0.22) / 0.78, 0, 1) * PI) * 0.62;
-      fr.position.set(fx0 - tr * 0.11, fy0 + tr * 0.075 + breathe, fz0 - tr * 0.30);
-      fr.rotation.set(-0.22 - tr * 0.16, 0.12 + tr * 0.20, -0.08 + tr * 0.10);
-      fl.position.set(lx0 + tl * 0.10, ly0 + tl * 0.06 + breathe, lz0 - tl * 0.26);
-      fl.rotation.set(-0.18 - tl * 0.12, -0.12 - tl * 0.16, 0.08 - tl * 0.10);
+      if (player.swingHeavy) {
+        var windF = Math.sin(clamp(pf / 0.34, 0, 1) * PI);
+        var upF = Math.sin(clamp((pf - 0.26) / 0.74, 0, 1) * PI);
+        fr.position.set(fx0 - windF * 0.030 - upF * 0.125, fy0 - windF * 0.060 + upF * 0.165 + breathe, fz0 + windF * 0.105 - upF * 0.385);
+        fr.rotation.set(-0.22 + windF * 0.26 - upF * 0.56, 0.12 - windF * 0.16 + upF * 0.32, -0.08 - windF * 0.16 + upF * 0.58);
+        fl.position.set(lx0 + windF * 0.020 + upF * 0.040, ly0 - windF * 0.065 + upF * 0.105 + breathe, lz0 + windF * 0.070 - upF * 0.190);
+        fl.rotation.set(-0.18 + windF * 0.26 - upF * 0.36, -0.12 - windF * 0.18, 0.08 + windF * 0.26 - upF * 0.26);
+      } else {
+        var altF = !!player.swingAlt;
+        var jab = Math.sin(clamp(pf / 0.84, 0, 1) * PI);
+        var off = Math.sin(clamp((pf - 0.18) / 0.82, 0, 1) * PI) * 0.52;
+        var rA = altF ? off : jab, lA = altF ? jab : off;
+        fr.position.set(fx0 - rA * 0.112, fy0 + rA * 0.075 + breathe, fz0 - rA * 0.315);
+        fr.rotation.set(-0.22 - rA * 0.16, 0.12 + rA * 0.21, -0.08 + rA * 0.10);
+        fl.position.set(lx0 + lA * 0.112, ly0 + lA * 0.075 + breathe, lz0 - lA * 0.315);
+        fl.rotation.set(-0.18 - lA * 0.14, -0.12 - lA * 0.21, 0.08 - lA * 0.10);
+      }
     } else {
       fr.position.set(fx0, fy0 - dE * 0.2 + breathe, fz0);
       fr.rotation.set(-0.22 - dE * 0.35, 0.12, -0.08 - dE * 0.55);
@@ -16172,51 +16271,195 @@ function interact() {
 /* ============================================================
  *  13. 玩家操作 / 交互 / 碰撞
  * ============================================================ */
-function tryPunch() {
-  if (!state.started || state.dead || !player.onFoot || state.ridingRail || player.punchT > 0) return;
+/* v79：全近战轻重击重做 —— 四件近战（徒手 / 蝴蝶刀 / M9 刺刀 / 爪刀）都有独立轻击与重击：
+ * 轻击快、可左右交替连段并带输入缓冲；重击有蓄势前冲、横扫 / 直线贯穿多目标、击飞与更强顿帧震屏。
+ * 桌面端：左键轻击、右键重击；手机端：右下「轻击 / 重击」按钮切换，按住「开火」轻击连打，重击点按放一次。 */
+function v79MeleeSfx(w, heavy, alt) {
+  var id = w && w.id ? w.id : 'fist';
+  try {
+    if (id === 'knife') {
+      if (heavy) { sfxNoise(0.20, 0.13, 5600, 900, 'highpass'); blip(1020, 420, 0.09, 'triangle', 0.14); sfxNoise(0.12, 0.07, 3600, 800, 'bandpass'); }
+      else { sfxNoise(0.10, 0.09, 5200, alt ? 1500 : 1100, 'highpass'); blip(alt ? 960 : 880, alt ? 560 : 520, 0.05, 'triangle', 0.085); }
+    } else if (id === 'bayonet') {
+      if (heavy) { sfxNoise(0.20, 0.14, 2600, 460, 'highpass'); blip(390, 170, 0.11, 'triangle', 0.15); sfxNoise(0.10, 0.06, 1800, 500, 'lowpass'); }
+      else { sfxNoise(0.13, 0.11, 3200, alt ? 760 : 600, 'highpass'); blip(alt ? 460 : 420, 260, 0.07, 'triangle', 0.1); }
+    } else if (id === 'karambit') {
+      if (heavy) { sfxNoise(0.18, 0.12, 6000, 1100, 'highpass'); blip(1180, 520, 0.10, 'triangle', 0.14); sfxNoise(0.10, 0.07, 4200, 900, 'bandpass'); }
+      else { sfxNoise(0.085, 0.08, 5600, alt ? 1700 : 1300, 'highpass'); blip(alt ? 1220 : 1120, alt ? 760 : 660, 0.05, 'triangle', 0.09); }
+    } else {
+      if (heavy) { sfxNoise(0.20, 0.13, 900, 220, 'lowpass'); blip(175, 78, 0.12, 'sine', 0.17); }
+      else { blip(alt ? 265 : 235, 150, 0.055, 'sine', 0.09); sfxNoise(0.06, 0.035, 1300, 420, 'bandpass'); }
+    }
+  } catch (eSfx) {}
+}
+function v79ResetViewParts() {
+  try {
+    if (viewParts.knifeSpin) { viewParts.knifeSpin.rotation.set(0, 0, 0); viewParts.knifeSpin.position.z = 0; }
+    if (viewParts.knifeH1) { viewParts.knifeH1.rotation.set(0.05, 0, 0); viewParts.knifeH2.rotation.set(-0.05, 0, 0); }
+    if (viewParts.baySpin) viewParts.baySpin.rotation.set(0, 0, 0);
+    if (viewParts.karaSpin) viewParts.karaSpin.rotation.set(0, 0, 0);
+  } catch (eVp) {}
+}
+/* v79：重击击飞（死后带抛物线 + 减速滑行，撞墙/入水前停住；高台与对岸山城不水平推人，防止推下楼） */
+function v79LaunchDead(obj, kx, kz, dist, isCop) {
+  if (!obj || !obj.human || !obj.human.group) return;
+  var g = obj.human.group;
+  obj.v79Fly = {
+    vx: kx * dist * 4.4, vz: kz * dist * 4.4, t: 0, dur: 0.72 + Math.min(0.25, dist * 0.06),
+    baseY: g.position.y, hop: isCop ? Math.min(0.45, dist * 0.20) : Math.min(0.36, dist * 0.16)
+  };
+}
+function v79UpdateDeadFly(obj, dt) {
+  var f = obj && obj.v79Fly;
+  if (!f) return;
+  var g = obj.human.group;
+  f.t += dt;
+  var nx = g.position.x + f.vx * dt, nz = g.position.z + f.vz * dt;
+  if (nx < 1.2 || nx > WORLD_W - 1.2 || nz < 1.2 || nz > WORLD_H - 1.2 || hitsSolid(nx, nz, 0.36, true) || Math.abs(cityGround(nx, nz)) > 0.9) {
+    f.vx = 0; f.vz = 0;
+  } else {
+    g.position.x = nx; g.position.z = nz;
+    obj.x = nx; obj.z = nz;
+  }
+  var dec = Math.exp(-4.2 * dt);
+  f.vx *= dec; f.vz *= dec;
+  var arc = Math.sin(Math.min(1, f.t / 0.34) * Math.PI);
+  g.position.y = f.baseY + arc * f.hop;
+  if (f.t >= f.dur || (f.t > 0.20 && Math.abs(f.vx) + Math.abs(f.vz) < 0.25)) {
+    g.position.y = f.baseY;
+    obj.v79Fly = null;
+  }
+}
+function v79MeleeKnock(t, fx, fz, dist) {
+  if (!(dist > 0.08)) return;
+  var obj = t.obj, isCop = t.kind === 'cop';
+  if (Math.abs(player.y) > 2.2) return;
+  if (isCop) { if (Math.abs(obj.y || 0) > 2.2) return; }
+  else if (obj.onTown || Math.abs(obj.extraY || 0) > 0.3) return;
+  var dx = obj.x - player.x, dz = obj.z - player.z, dl = Math.sqrt(dx * dx + dz * dz) || 1;
+  var kx = fx * 0.65 + (dx / dl) * 0.35, kz = fz * 0.65 + (dz / dl) * 0.35;
+  var kl = Math.sqrt(kx * kx + kz * kz) || 1; kx /= kl; kz /= kl;
+  var tx = obj.x + kx * Math.min(dist, 0.42), tz = obj.z + kz * Math.min(dist, 0.42);
+  if (tx < 1.2 || tx > WORLD_W - 1.2 || tz < 1.2 || tz > WORLD_H - 1.2) return;
+  if (hitsSolid(tx, tz, 0.36, true) || Math.abs(cityGround(tx, tz)) > 0.9) return;
+  v79LaunchDead(obj, kx, kz, dist, isCop);
+}
+function v79MeleeStrike(w, cfg, heavy, alt) {
+  if (!state.started || state.dead || !player.onFoot || state.ridingRail) return 0;
+  var fx = Math.cos(player.yaw), fz = Math.sin(player.yaw);
+  var range = cfg.range || 2.4, land = cfg.hitLabel || w.hitLabel || '一拳打倒路人！';
+  var canHitStreet = Math.abs(player.y) < 2.2;
+  var list = [], i;
+  function consider(kind, o, ox, oz) {
+    var dx = ox - player.x, dz = oz - player.z;
+    var d2 = dx * dx + dz * dz, rr = range + (kind === 'cop' ? 0.12 : 0.36);
+    if (d2 > rr * rr) return;
+    var d = Math.sqrt(d2) || 1;
+    var ok = false;
+    if (cfg.pierce) {
+      /* M9 重突刺：前方一条直线走廊，可连穿多人 */
+      var along = dx * fx + dz * fz, lat = Math.abs(dx * (-fz) + dz * fx);
+      ok = along > -0.35 && along <= range + 0.35 && lat <= 0.92 + Math.max(0, along) * 0.07;
+    } else {
+      var dot = (dx * fx + dz * fz) / d;
+      ok = (d <= range + 0.22) && dot > (cfg.arc === undefined ? 0.35 : cfg.arc);
+    }
+    if (ok) list.push({ kind: kind, obj: o, d: d });
+  }
+  if (canHitStreet) {
+    for (i = 0; i < peds.length; i++) {
+      var p = peds[i];
+      if (p.dead || p.v54Home) continue;
+      consider('ped', p, p.x, p.z);
+    }
+  }
+  for (i = 0; i < cops.length; i++) {
+    var cp = cops[i];
+    if (cp.dead) continue;
+    if (Math.abs(player.y - (cp.y || 0)) > 2.2) continue;
+    consider('cop', cp, cp.x, cp.z);
+  }
+  if (!list.length) return 0;
+  list.sort(function (a, b) { return a.d - b.d; });
+  var maxT = heavy ? Math.max(1, cfg.max || 1) : 1;
+  if (list.length > maxT) list.length = maxT;
+  var total = list.length;
+  for (var k = 0; k < total; k++) {
+    var t = list[k], obj = t.obj;
+    var mhx = player.x + (obj.x - player.x) * 0.78, mhz = player.z + (obj.z - player.z) * 0.78;
+    var mhy = t.kind === 'cop' ? ((obj.y || 0) + 1.15) : (obj.human.group.position.y + 1.15);
+    if (heavy && w.id === 'fist') mhy += 0.12;
+    if (t.kind === 'ped') knockdownPed(obj, land); else killCop(obj, land);
+    v79MeleeKnock(t, fx, fz, heavy ? (cfg.knock || 2.0) : (cfg.knock || 0.45));
+    /* v74：近战命中反馈（重击更强顿帧/震屏/粒子/打击音 + 重击飘字；多目标逐个弹反馈） */
+    if (typeof v74OnMeleeHit === 'function') v74OnMeleeHit(w, t.kind, mhx, mhy, mhz, obj, heavy, k === 0);
+    else { state.hitT = 0.16; state.hitHead = false; state.hitKill = true; state.lastShot = { type: 'melee', head: false, weapon: w.id, heavy: !!heavy }; }
+  }
+  return total;
+}
+function v79TickMelee(dt, wasSwing) {
+  if (player.meleeComboT > 0) {
+    player.meleeComboT -= dt;
+    if (player.meleeComboT <= 0) { player.meleeComboT = 0; player.meleeCombo = 0; }
+  }
+  if (wasSwing && player.meleeStrikeId && !player.meleeStrikeDone) {
+    var sd = player.swingDur || 0.3;
+    var pr = clamp(1 - player.punchT / sd, 0, 1);
+    if (pr >= (player.meleeImpact || 0.42) || player.punchT <= 0) {
+      player.meleeStrikeDone = true;
+      if (state.started && !state.dead && player.onFoot && !state.ridingRail && player.meleeW) {
+        v79MeleeStrike(player.meleeW, player.meleeCfg, !!player.swingHeavy, !!player.swingAlt);
+      }
+    }
+  }
+  if (wasSwing && player.punchT <= 0 && player.meleeQueue) {
+    var q = player.meleeQueue; player.meleeQueue = 0;
+    tryPunch(q === 2, false);
+  }
+}
+function tryPunch(heavy, fromAuto) {
+  if (!state.started || state.dead || !player.onFoot || state.ridingRail) return false;
+  heavy = !!heavy;
+  if (player.punchT > 0) {
+    /* v79：挥击后半段的再点击会进入输入缓冲，收招瞬间自动接下一击；按住连打的自动触发不缓冲 */
+    if (!fromAuto && player.punchT <= Math.min(0.16, (player.swingDur || 0.3) * 0.36)) player.meleeQueue = heavy ? 2 : 1;
+    return false;
+  }
   if (player.reloadT > 0) cancelReload();
   player.inspectT = 0;
   var w = WEAPONS[player.weapon];
   if (!w.melee) w = WEAPONS[0];
-  player.swingDur = w.swing || 0.34;
+  var lightCfg = w.light || w, heavyCfg = w.heavy || lightCfg;
+  var cfg = heavy ? heavyCfg : lightCfg;
+  var alt = false;
+  if (heavy) { player.meleeCombo = 0; player.meleeComboT = 0; }
+  else {
+    if ((player.meleeComboT || 0) > 0) player.meleeCombo = ((player.meleeCombo || 0) + 1) % 2;
+    else player.meleeCombo = 0;
+    player.meleeComboT = (cfg.swing || 0.24) + 0.72;
+    alt = player.meleeCombo === 1;
+  }
+  /* v79：近战出手自动面向镜头朝向（第三人称原地转身后出刀/出拳也能打中准星方向，前冲步同向） */
+  if (isFPSActive()) player.yaw = cam.yaw;
+  else player.yaw += angDiff(player.yaw, cam.yaw);
+  player.swingDur = cfg.swing || 0.3;
   player.punchT = player.swingDur;
-  if (w.id === 'knife') { sfxNoise(0.10, 0.09, 5200, 1100, 'highpass'); blip(880, 520, 0.05, 'triangle', 0.08); }
-  else if (w.id === 'bayonet') { sfxNoise(0.13, 0.11, 3200, 600, 'highpass'); blip(420, 260, 0.07, 'triangle', 0.1); }
-  else if (w.id === 'karambit') { sfxNoise(0.085, 0.08, 5600, 1300, 'highpass'); blip(1120, 660, 0.05, 'triangle', 0.085); }
-  else blip(240, 160, 0.06, 'sine', 0.1);
-  var fx = Math.cos(player.yaw), fz = Math.sin(player.yaw);
-  var range = w.range, land = w.hitLabel || '一拳打倒路人！';
-  var hitAny = false, hitKind = '', hitTarget = null, i;
-  /* v29：徒手 / 近战也要看高度差 —— 站在天台上不能隔空打到楼下的行人 */
-  var canHitStreet = Math.abs(player.y) < 2.2;
-  for (i = 0; i < peds.length && !hitAny; i++) {
-    var p = peds[i];
-    if (p.dead || !canHitStreet || p.v54Home) continue;
-    var dx = p.x - player.x, dz = p.z - player.z;
-    var d2 = dx * dx + dz * dz;
-    if (d2 < range * range) {
-      var d = Math.sqrt(d2) || 1;
-      if ((dx * fx + dz * fz) / d > 0.35) { knockdownPed(p, land); hitAny = true; hitKind = 'ped'; hitTarget = p; }
-    }
-  }
-  for (i = 0; i < cops.length && !hitAny; i++) {
-    var cp = cops[i];
-    if (cp.dead) continue;
-    if (Math.abs(player.y - (cp.y || 0)) > 2.2) continue;
-    var cdx = cp.x - player.x, cdz = cp.z - player.z;
-    var cd2 = cdx * cdx + cdz * cdz;
-    if (cd2 < range * range) {
-      var cd = Math.sqrt(cd2) || 1;
-      if ((cdx * fx + cdz * fz) / cd > 0.35) { killCop(cp, land); hitAny = true; hitKind = 'cop'; hitTarget = cp; }
-    }
-  }
-  if (hitAny) {
-    /* v74：近战命中反馈补全（徒手也有命中准星 / 顿帧 / 震屏 / 命中飘字 / 打击音效） */
-    var mhx = player.x + (hitTarget.x - player.x) * 0.78, mhz = player.z + (hitTarget.z - player.z) * 0.78;
-    var mhy = hitKind === 'cop' ? ((hitTarget.y || 0) + 1.15) : (hitTarget.human.group.position.y + 1.15);
-    if (typeof v74OnMeleeHit === 'function') v74OnMeleeHit(w, hitKind, mhx, mhy, mhz, hitTarget);
-    else { state.hitT = 0.15; state.hitHead = false; state.hitKill = true; state.lastShot = { type: 'melee', head: false }; }
-  }
+  player.swingHeavy = heavy;
+  player.swingAlt = alt;
+  player.meleeImpact = cfg.impact || 0.42;
+  player.meleeCfg = cfg;
+  player.meleeW = w;
+  player.meleeStrikeDone = false;
+  player.meleeStrikeId = (player.meleeStrikeId || 0) + 1;
+  player.meleeLungeLeft = cfg.lunge || 0;
+  player.meleeLungeTotal = cfg.lunge || 0;
+  player.meleeLungeDur = Math.max(0.08, player.swingDur * (heavy ? 0.46 : 0.42));
+  player.meleeLungeId = player.meleeStrikeId;
+  player.meleeQueue = 0;
+  v79MeleeSfx(w, heavy, alt);
+  if (typeof player.viewKick !== 'number') player.viewKick = 0;
+  player.viewKick = Math.max(player.viewKick, heavy ? 1.5 : 0.45);
+  return true;
 }
 
 function toggleCar() {
@@ -16523,6 +16766,33 @@ function updateOnFoot(dt) {
       player.walkPhase += Math.min(19.5, TAU * spd / pStride) * dt;
     }
   }
+  /* v79：近战挥击前冲步 —— 轻击小步跟进，重击（重拳 / 蝶刀旋斩 / M9 突刺 / 爪刀回旋）带明显突进；
+   * 带碰撞与落差保护：不冲进墙里、不冲出霓虹天桥 / 天台边缘、不飞出室内边界 */
+  if (!inWater && player.punchT > 0 && player.meleeLungeLeft > 0 && player.onGround) {
+    var lf = Math.cos(player.yaw), lz = Math.sin(player.yaw);
+    var lStep = Math.min(player.meleeLungeLeft, (player.meleeLungeTotal / Math.max(0.08, player.meleeLungeDur)) * dt);
+    var lnx = player.x + lf * lStep, lnz = player.z + lz * lStep, lOk = true;
+    if (state.loc === 'city') {
+      var lColY = player.y + ((deckOn && deckOn.kind === 'bridge') ? 0.8 : 0);
+      if (hitsSolidHigh(lnx, player.z, 0.42, lColY)) { lnx = player.x; lOk = false; }
+      if (hitsSolidHigh(player.x, lnz, 0.42, lColY)) { lnz = player.z; lOk = false; }
+      if (lOk) {
+        var lSup = supportDeckAt(lnx, lnz, player.y, state.roof);
+        var lgy = lSup ? lSup.y : cityGround(lnx, lnz);
+        if (lgy < player.y - 0.85 || lgy > player.y + 1.15) lOk = false;
+      }
+    } else {
+      var lHalfW = activeInterior ? (activeInterior.W / 2 - 0.65) : 10;
+      var lHalfD = activeInterior ? (activeInterior.D / 2 - 0.65) : 10;
+      var lOx = activeInterior ? activeInterior.ox : 0, lOz = activeInterior ? activeInterior.oz : 0;
+      lnx = clamp(lnx, lOx - lHalfW, lOx + lHalfW);
+      lnz = clamp(lnz, lOz - lHalfD, lOz + lHalfD);
+      if (hitsSolid(lnx, player.z, 0.42, true)) { lnx = player.x; lOk = false; }
+      if (hitsSolid(player.x, lnz, 0.42, true)) { lnz = player.z; lOk = false; }
+    }
+    if (lOk) { player.x = lnx; player.z = lnz; player.meleeLungeLeft = Math.max(0, player.meleeLungeLeft - lStep); }
+    else player.meleeLungeLeft = 0;
+  }
 
   if (inWater) {
     if (!player.swim) blip(430, 170, 0.2, 'sine', 0.16);
@@ -16734,29 +17004,87 @@ function updatePlayerVisual() {
     }
   }
   if (player.punchT > 0) {
-    var prW = 1 - player.punchT / (player.swingDur || 0.34);
+    /* v79：第三人称全近战轻重击动画 —— 轻击左右交替连段；重击带拧身蓄势 / 整圈旋身 / 双拳上勾 / M9 前倾重突刺 */
+    var prW = clamp(1 - player.punchT / (player.swingDur || 0.3), 0, 1);
+    var hvW = !!player.swingHeavy, altW = !!player.swingAlt, dirW = altW ? -1 : 1;
+    var swW = Math.sin(prW * PI);
     if (wid === 'fist') {
-      var swF = Math.sin(prW * PI);
-      h.armR.rotation.z = 2.2 * swF;
-      h.armR.rotation.x = -0.25 * swF;
-    } else if (gunMesh) {
-      /* 持刀挥击（与第一人称手感对应）：蝴蝶刀横划 / 爪刀内勾斜撩 / M9 端平突刺 */
-      var swW = Math.sin(prW * PI);
-      if (wid === 'knife') {
-        h.armR.rotation.z = 0.98 + 0.42 * swW;
-        h.armR.rotation.x = -0.22 - 1.05 * swW;
-        gunMesh.rotation.z = -1.35 * swW;
-      } else if (wid === 'karambit') {
-        h.armR.rotation.z = 0.95 + 0.50 * swW;
-        h.armR.rotation.x = -0.18 - 1.15 * swW;
-        gunMesh.rotation.z = 0.75 * swW;
-        gunMesh.rotation.x = 0.35 * swW;
+      if (hvW) {
+        var windP = Math.sin(clamp(prW / 0.34, 0, 1) * PI);
+        var upP = Math.sin(clamp((prW - 0.26) / 0.74, 0, 1) * PI);
+        h.armR.rotation.z = 2.15 * upP - 0.38 * windP;
+        h.armR.rotation.x = -0.35 * upP + 0.30 * windP;
+        h.armL.rotation.z = 0.42 - 0.24 * windP + 0.28 * upP;
+        h.armL.rotation.x = -0.32 * upP;
+        player.grp.rotation.y = -player.yaw - 0.48 * windP + 0.82 * upP;
+        player.grp.rotation.z = -(player.v68Pitch || 0) + 0.10 * windP - 0.16 * upP;
+        player.grp.position.y = player.y - pBob - 0.05 * windP + 0.05 * upP;
       } else {
-        var thW = Math.sin(clamp((prW - 0.12) / 0.88, 0, 1) * PI);
-        h.armR.rotation.z = 0.98 + 0.55 * thW;
-        h.armR.rotation.x = -0.22 + 0.18 * thW;
-        gunMesh.position.set(0, -0.64 - 0.11 * thW, 0);
-        gunMesh.rotation.set(0, 0, 0.26 * thW);
+        var lead = altW ? h.armL : h.armR, off = altW ? h.armR : h.armL;
+        var jb = Math.sin(clamp(prW / 0.84, 0, 1) * PI);
+        lead.rotation.z = 2.25 * jb;
+        lead.rotation.x = altW ? 0.24 * jb : -0.24 * jb;
+        off.rotation.z = 0.36 + 0.18 * jb;
+        off.rotation.x = altW ? -0.14 : 0.14;
+        player.grp.rotation.y = -player.yaw + dirW * 0.28 * jb;
+      }
+    } else if (gunMesh) {
+      if (wid === 'bayonet') {
+        if (hvW) {
+          var windBW = Math.sin(clamp(prW / 0.34, 0, 1) * PI);
+          var thBW = Math.sin(clamp((prW - 0.26) / 0.74, 0, 1) * PI);
+          h.armR.rotation.z = 0.98 - 0.32 * windBW + 0.84 * thBW;
+          h.armR.rotation.x = -0.22 + 0.26 * windBW + 0.30 * thBW;
+          h.armL.rotation.z = 0.55 - 0.20 * windBW + 0.25 * thBW;
+          h.armL.rotation.x = -0.15 - 0.12 * windBW - 0.10 * thBW;
+          gunMesh.position.set(0, -0.64 - 0.18 * thBW + 0.04 * windBW, -0.12 * thBW);
+          gunMesh.rotation.set(0, 0.10 * thBW, 0.46 * thBW - 0.18 * windBW);
+          player.grp.rotation.y = -player.yaw - 0.28 * windBW + 0.32 * thBW;
+          player.grp.rotation.z = -(player.v68Pitch || 0) - 0.10 * windBW - 0.27 * thBW;
+          player.grp.position.y = player.y - pBob - 0.04 * windBW;
+        } else {
+          var thW = Math.sin(clamp((prW - 0.10) / 0.90, 0, 1) * PI);
+          h.armR.rotation.z = 0.98 + 0.58 * thW;
+          h.armR.rotation.x = -0.22 + 0.20 * thW;
+          h.armL.rotation.z = 0.55 + 0.34 * thW;
+          h.armL.rotation.x = -0.15 - 0.22 * thW;
+          gunMesh.position.set(0, -0.64 - 0.11 * thW, 0);
+          gunMesh.rotation.set(0, 0.08 * thW * dirW, 0.26 * thW);
+          player.grp.rotation.y = -player.yaw + dirW * 0.18 * thW;
+        }
+      } else if (wid === 'knife') {
+        if (hvW) {
+          var spNW = clamp((prW - 0.10) / 0.68, 0, 1), spNE = spNW * spNW * (3 - 2 * spNW);
+          h.armR.rotation.z = 0.98 + 0.94 * swW;
+          h.armR.rotation.x = -0.22 - 0.12 * swW;
+          h.armL.rotation.z = 0.16 + 0.82 * swW;
+          h.armL.rotation.x = 0.05;
+          gunMesh.rotation.set(0.15 * swW, 0.15 * swW, -0.55 * swW);
+          gunMesh.position.set(0, -0.64 + 0.04 * swW, -0.04 * swW);
+          player.grp.rotation.y = -player.yaw + spNE * TAU;
+          player.grp.position.y = player.y - pBob - 0.06 * swW;
+        } else {
+          h.armR.rotation.z = 0.98 + 0.44 * swW;
+          h.armR.rotation.x = -0.22 - 1.08 * swW;
+          gunMesh.rotation.set(0, 0.36 * swW * dirW, -1.38 * swW * dirW);
+          player.grp.rotation.y = -player.yaw + dirW * 0.32 * swW;
+        }
+      } else if (wid === 'karambit') {
+        if (hvW) {
+          var spKW = clamp((prW - 0.08) / 0.70, 0, 1), spKWE = spKW * spKW * (3 - 2 * spKW);
+          h.armR.rotation.z = 0.95 + 0.84 * swW;
+          h.armR.rotation.x = -0.18 - 0.34 * swW;
+          h.armL.rotation.z = 0.16 + 0.72 * swW;
+          gunMesh.rotation.set(0.35 * swW, 0.25 * swW, 0.88 * swW);
+          gunMesh.position.set(0, -0.64 - 0.05 * swW, 0);
+          player.grp.rotation.y = -player.yaw - spKWE * TAU;
+          player.grp.position.y = player.y - pBob - 0.05 * swW;
+        } else {
+          h.armR.rotation.z = 0.95 + 0.52 * swW;
+          h.armR.rotation.x = -0.18 - 1.15 * swW;
+          gunMesh.rotation.set(0.35 * swW * dirW, 0, 0.78 * swW * dirW);
+          player.grp.rotation.y = -player.yaw + dirW * 0.30 * swW;
+        }
       }
     }
   }
@@ -16973,7 +17301,11 @@ function update(dt) {
       player.v68Lean = (player.v68Lean || 0) + (v68LeanT - (player.v68Lean || 0)) * Math.min(1, 7 * dt);
       player.v68Pitch = (player.v68Pitch || 0) + (v68PitchT - (player.v68Pitch || 0)) * Math.min(1, 6 * dt);
     }
-    if (!state.dead && (mouseDown || touchFire) && WEAPONS[player.weapon].auto) shootOnce();
+    if (!state.dead && (mouseDown || touchFire)) {
+      var wHeld = WEAPONS[player.weapon];
+      if (wHeld.auto) shootOnce(true);
+      else if (player.onFoot && wHeld.melee && !(IS_TOUCH && meleeHeavyMode)) shootOnce(true);   /* v79：按住左键 / 开火连续轻击；重击不连发 */
+    }
   } else {
     /* v68：载具驱动中的纵向加速度（用于加减速镜头 FOV、车身俯仰、引擎回火） */
     var v68Car = player.car, v68CarPrev = v68Car ? (v68Car.speed || 0) : 0;
@@ -16982,7 +17314,14 @@ function update(dt) {
     player.v68Lean = 0; player.v68Pitch = 0; player.v68Accel = 0; player.v68TurnRate = 0;
   }
   if (state.dead) return;
-  if (player.punchT > 0) player.punchT -= dt;
+  if (player.punchT > 0) {
+    player.punchT -= dt;
+    if (player.punchT < 0) player.punchT = 0;
+    v79TickMelee(dt, true);   /* v79：按挥击进度在命中帧结算轻/重击 + 收招接缓冲连段 */
+  } else {
+    if (player.punchT < 0) player.punchT = 0;
+    if (player.meleeComboT > 0) v79TickMelee(dt, false);
+  }
 
   updateVehicleFx(dt);
   updateAIAll(dt);
@@ -18428,7 +18767,7 @@ var elBtnScope = document.getElementById('btnScope');
 var elZone = document.getElementById('zone');
 var wslotEls = elWSlots ? elWSlots.querySelectorAll('.wslot') : [];
 var starEls = elStars.querySelectorAll('span');
-var lastHud = { hurtVis: false, zone: '', money: -1, wanted: -1, hp: -1, maxHp: -1, hpPct: -1, armor: -1, crouchOn: null, btnJumpTxt: '', btnActTxt: '', btnCarTxt: '', kmh: -1, mode: '', msg: '', msgVis: false, wasted: false, wkey: '', slots: '', hint: '', cross: null, crossGap: -1, hitOp: -1, hitHead: null, hitKill: null, scope: null, v75g: '', v75r: -1, v75s: null, v75d: '', v75dOn: null, btnCrTxt: '', btnCrOn: null };
+var lastHud = { hurtVis: false, zone: '', money: -1, wanted: -1, hp: -1, maxHp: -1, hpPct: -1, armor: -1, crouchOn: null, btnJumpTxt: '', btnActTxt: '', btnCarTxt: '', kmh: -1, mode: '', msg: '', msgVis: false, wasted: false, wkey: '', slots: '', hint: '', cross: null, crossGap: -1, hitOp: -1, hitHead: null, hitKill: null, scope: null, v75g: '', v75r: -1, v75s: null, v75d: '', v75dOn: null, btnCrTxt: '', btnCrOn: null, meleeBtnKey: '' };
 
 function updateHUD(dt) {
   if (state.msgT > 0) state.msgT -= dt;
@@ -18539,17 +18878,24 @@ function updateHUD(dt) {
   /* 武器 HUD 与准星 */
   var w = WEAPONS[player.weapon];
   var showW = state.started && !state.dead && !player.car && !state.ridingRail;
+  /* v79：手机端轻/重击切换按钮显示状态与高亮 */
+  var meleeBtnKey = (IS_TOUCH && showW && player.onFoot && w.melee ? '1' : '0') + '|' + (meleeHeavyMode ? 'H' : 'L');
+  if (lastHud.meleeBtnKey !== meleeBtnKey) {
+    lastHud.meleeBtnKey = meleeBtnKey;
+    if (typeof syncMeleeModeBtn === 'function') syncMeleeModeBtn();
+  }
   var magN = w.melee ? 0 : (state.mag[w.id] || 0);
   var resN = w.melee ? 0 : (state.ammo[w.id] || 0);
   var reloading = player.reloadT > 0;
   var infAmmo = state.infiniteAmmo && !w.melee;
   var inspecting = player.inspectT > 0 && !reloading;
-  var wkey = showW ? (player.weapon + '|' + (w.melee ? 'inf' : (infAmmo ? 'i' : (magN + '/' + resN)) + (reloading ? 'r' : '')) + '|' + (inspecting ? 'v' : '')) : 'off';
+  var meleeModeTag = w.melee ? ((IS_TOUCH && meleeHeavyMode) ? 'H' : 'L') : '';
+  var wkey = showW ? (player.weapon + '|' + (w.melee ? 'inf' : (infAmmo ? 'i' : (magN + '/' + resN)) + (reloading ? 'r' : '')) + '|' + (inspecting ? 'v' : '') + '|' + meleeModeTag) : 'off';
   if (lastHud.wkey !== wkey) {
     lastHud.wkey = wkey;
     elWeaponHud.classList.toggle('off', !showW);
     if (showW) {
-      elWName.textContent = w.name + (reloading ? ' · 换弹' : (inspecting ? ' · 检视' : ''));
+      elWName.textContent = w.name + (w.melee && IS_TOUCH ? (meleeHeavyMode ? ' · 重击' : ' · 轻击') : '') + (reloading ? ' · 换弹' : (inspecting ? ' · 检视' : ''));
       elWAmmo.textContent = w.melee ? '∞' : (infAmmo ? '∞' : magN);
       elWAmmo.className = (!w.melee && !infAmmo && magN <= Math.max(2, Math.round((w.magSize || 1) * 0.2))) ? 'low' : '';
       if (elWRes) elWRes.textContent = w.melee ? '' : (infAmmo ? '/ ∞' : ('/ ' + resN));
@@ -18653,6 +18999,7 @@ function updateHUD(dt) {
       var np = nearestPortal();
       if (np) hintText = (IS_TOUCH ? '点「互动」进入 · ' : '按 G 进入 · ') + np.name;
       else if (player.swim) hintText = IS_TOUCH ? '游泳 · 「跳」下潜 · 摇杆游动' : '游泳 · 空格 下潜 · Shift 快游';
+      else if (w.melee) hintText = IS_TOUCH ? ('近战 · 右下「轻/重」切招 · 当前：' + (meleeHeavyMode ? '重击（点「开火」放重击，多目标击飞）' : '轻击（按住「开火」连打，左右交替连段）')) : '近战 · 左键 轻击（连点接续连段 / 按住连打）· 右键 重击（蓄势前冲 · 多目标击飞）· F 检视';
       else if (w.id === 'sniper') hintText = IS_TOUCH ? ('AWM · 点「开镜」' + (scopeZoom2 ? '2×' : '5.5×') + ' · 点「' + (scopeZoom2 ? '2×镜' : '5.5×') + '」切倍镜 · 开火一键开镜 · 每枪拉栓回镜') : 'AWM 狙击枪 · 右键点一下开镜 2× 二倍镜并保持 · 再点右键切 5.5× 高倍镜 · 再点收镜 · 左键开枪，每枪自动拉栓再回镜';
       else hintText = IS_TOUCH ? '摇杆移动（推到最外圈自动冲刺，摇杆发金光是奔跑中）· 拖动转视角 · 右下「蹲」点一下潜行（再点起身） · 左上「召唤 / 检视 / ∞弹 / ∞钱 / 暂停」' : '步行 · E 抢车 · 左键 开枪 · R 换弹 · 1~9/滚轮 换枪 · F 检视 · 按住 CapsLock 蹲（松开起身） · Esc 暂停/存档/设置 · N 无限弹 · K 无限金币 · H 直升机 J 飞机 T 坦克 B 超跑 X 摩托 C 快艇 · Y 时段 U 天气';
       }
@@ -19870,9 +20217,15 @@ canvas.addEventListener('pointerdown', function (e) {
   if (!state.started) return;
   if (e.pointerType !== 'touch' && e.button === 2) {
     if (state.ridingRail) { e.preventDefault(); return; }   /* v41：云轨乘坐中右键不切镜 */
-    /* 右键：狙击 CS SSG 08 式循环 —— 未开镜 → 开镜 2× 二倍镜并保持；2× 中 → 切 5.5× 高倍镜；5.5× 中 → 收镜；其余武器无动作 */
     e.preventDefault();
     requestPointerLockSafe();
+    /* v79：持近战武器时右键 = 重击（不触发狙击镜循环）；空手 / 持枪时右键仍走 AWM 狙击镜循环 */
+    var wRmb = WEAPONS[player.weapon];
+    if (player.onFoot && wRmb && wRmb.melee) {
+      if (!state.dead) tryPunch(true);
+      return;
+    }
+    /* 右键：狙击 CS SSG 08 式循环 —— 未开镜 → 开镜 2× 二倍镜并保持；2× 中 → 切 5.5× 高倍镜；5.5× 中 → 收镜；其余武器无动作 */
     toggleScopeDesktop();
     return;
   }
@@ -19897,7 +20250,7 @@ window.addEventListener('mousedown', function (e) {
   if (!(e.target === canvas || isPointerLocked())) return;
   mouseDown = true;
   if (player.onFoot) {
-    if (WEAPONS[player.weapon].melee) tryPunch();
+    if (WEAPONS[player.weapon].melee) tryPunch(false, false);
     else shootOnce();
   }
 });
@@ -20080,7 +20433,7 @@ bindHoldButton(document.getElementById('btnFire'), function () {
   touchFire = true;
   if (player.onFoot) {
     var wf = WEAPONS[player.weapon];
-    if (wf.melee) tryPunch();
+    if (wf.melee) tryPunch(!!meleeHeavyMode, false);
     else {
       /* CF 手游「一键开镜开火」：手机端第一人称 AWM 还没开镜时，点「开火」自动先开镜再开枪 */
       if (IS_TOUCH && wf.id === 'sniper' && state.firstPerson && !isScoped() && !scopeToggle && player.reloadT <= 0 && player.inspectT <= 0 && player.drawT <= 0.03) {
@@ -20092,6 +20445,26 @@ bindHoldButton(document.getElementById('btnFire'), function () {
     }
   }
 }, function () { touchFire = false; });
+
+/* v79：手机端近战「轻击 / 重击」切换按钮 —— 只在步行持近战时显示；重击为点按放一次，轻击可按住「开火」连打 */
+function syncMeleeModeBtn() {
+  var el = document.getElementById('btnMeleeMode');
+  if (!el) return;
+  var wM = WEAPONS[player.weapon];
+  var showM = !!(IS_TOUCH && state.started && !state.dead && player.onFoot && !state.ridingRail && !player.car && wM && wM.melee);
+  el.classList.toggle('off', !showM);
+  el.classList.toggle('on', !!meleeHeavyMode);
+  var txtM = (meleeHeavyMode ? '重击' : '轻击') + '<small>点切换</small>';
+  if (el.innerHTML !== txtM) el.innerHTML = txtM;
+}
+function toggleMeleeMode() {
+  if (!state.started || state.dead) return;
+  meleeHeavyMode = !meleeHeavyMode;
+  syncMeleeModeBtn();
+  try { blip(meleeHeavyMode ? 330 : 620, meleeHeavyMode ? 560 : 840, 0.055, 'triangle', 0.1); } catch (eMm) {}
+  flashMsg(meleeHeavyMode ? '近战切到「重击」：点一下「开火」放重击（多目标击飞）' : '近战切到「轻击」：按住「开火」连续轻击');
+}
+bindHoldButton(document.getElementById('btnMeleeMode'), function () { toggleMeleeMode(); }, null);
 /* v65：开飞机/直升机时，手机「跳」按钮 = 按住持续拉升/上升；松开停（旧版只能点按一下，而且上限只有 42m/34m 飞不过楼顶） */
 bindHoldButton(document.getElementById('btnJump'), function () {
   var pcJ = player.car;
@@ -21907,7 +22280,7 @@ var V74 = {
   lastDirKind: '', lastFeed: '', lastFloat: '',
   stats: {
     floats: 0, floatHs: 0, feedPushed: 0, dirArcs: 0, hurtEvents: 0, absorbedEvents: 0,
-    shieldFlash: 0, meleeHits: 0, kills: 0, killMarks: 0, heartbeats: 0, lowFrames: 0
+    shieldFlash: 0, meleeHits: 0, meleeHeavyHits: 0, kills: 0, killMarks: 0, heartbeats: 0, lowFrames: 0
   }
 };
 var _v74El = { shield: null, low: null, float: null, dmg: null, feed: null, hpwrap: null, dirEls: [], feedEls: [] };
@@ -22068,27 +22441,47 @@ function v74OnPlayerHurt(amount, absorbed, hpDmg, srcX, srcZ) {
   return true;
 }
 
-function v74OnMeleeHit(w, kind, hx, hy, hz, target) {
+function v74OnMeleeHit(w, kind, hx, hy, hz, target, heavy, main) {
   if (!V74.ready) v74Init();
   var fist = !w || w.id === 'fist';
-  state.hitT = 0.16; state.hitHead = false; state.hitKill = true;
-  state.lastShot = { type: 'melee', head: false, weapon: w ? w.id : 'fist' };
+  var hv = !!heavy, isMain = main !== false;
+  state.hitT = hv ? 0.24 : 0.16; state.hitHead = false; state.hitKill = true;
+  state.lastShot = { type: 'melee', head: false, weapon: w ? w.id : 'fist', heavy: hv };
   try {
-    V68.hitStop = Math.max(V68.hitStop, fist ? 0.040 : 0.058);
-    V68.shake = Math.max(V68.shake, fist ? 0.024 : 0.030);
+    V68.hitStop = Math.max(V68.hitStop, hv ? (isMain ? (fist ? 0.105 : 0.098) : 0.034) : (fist ? 0.040 : 0.058));
+    V68.shake = Math.max(V68.shake, hv ? (isMain ? (fist ? 0.082 : 0.070) : 0.026) : (fist ? 0.024 : 0.030));
     V68.hitFlash = 1;
   } catch (eH) {}
   try {
-    spawnBurst(hx, hy, hz, 0xe23c2c, fist ? 4 : 5, 2.6, 0.10, 5);
-    spawnSpark(hx, hy, hz, kind === 'cop' ? 0x9fd8ff : 0xffd9b8, 0.85);
+    if (hv) {
+      spawnBurst(hx, hy, hz, 0xff8a3c, isMain ? 13 : 7, isMain ? 4.6 : 3.2, isMain ? 0.12 : 0.09, 4.2);
+      spawnBurst(hx, hy, hz, 0xe23c2c, 5, 2.8, 0.09, 5);
+      spawnSpark(hx, hy, hz, kind === 'cop' ? 0xbfe8ff : 0xffd58a, isMain ? 1.55 : 1.05);
+    } else {
+      spawnBurst(hx, hy, hz, 0xe23c2c, fist ? 4 : 5, 2.6, 0.10, 5);
+      spawnSpark(hx, hy, hz, kind === 'cop' ? 0x9fd8ff : 0xffd9b8, 0.85);
+    }
   } catch (eP) {}
   try {
-    if (fist) { sfxNoise(0.15, 0.075, 760, 260, 'lowpass'); blip(150, 68, 0.08, 'sine', 0.22); }
+    if (hv) {
+      if (fist) {
+        sfxNoise(0.24, isMain ? 0.17 : 0.10, 620, 140, 'lowpass');
+        blip(132, 42, 0.16, 'sine', isMain ? 0.32 : 0.2);
+        blip(265, 92, 0.07, 'triangle', 0.15);
+      } else {
+        sfxNoise(0.20, isMain ? 0.13 : 0.08, 4200, 900, 'bandpass');
+        blip(1080, 420, 0.11, 'triangle', isMain ? 0.19 : 0.12);
+        blip(1760, 1100, 0.09, 'triangle', 0.07);
+        sfxNoise(0.22, isMain ? 0.10 : 0.06, 700, 180, 'lowpass');
+      }
+    } else if (fist) { sfxNoise(0.15, 0.075, 760, 260, 'lowpass'); blip(150, 68, 0.08, 'sine', 0.22); }
     else { sfxNoise(0.13, 0.065, 4200, 1500, 'bandpass'); blip(1220, 820, 0.045, 'triangle', 0.12); }
   } catch (eS) {}
   var bonus = kind === 'cop' ? 75 : 25;
-  v74Float(hx, hy + 0.3, hz, '+$' + bonus, kind === 'cop' ? 'cop' : 'kill');
+  if (hv) v74Float(hx, hy + 0.42, hz, '重击 +$' + bonus, 'heavy' + (isMain ? ' big' : ''));
+  else v74Float(hx, hy + 0.3, hz, '+$' + bonus, kind === 'cop' ? 'cop' : 'kill');
   V74.stats.meleeHits++;
+  if (hv) V74.stats.meleeHeavyHits++;
   return true;
 }
 
@@ -22206,7 +22599,7 @@ function v74GetStats() {
       active: V74.lowOn, cls: !!(_v74El.low && _v74El.low.classList.contains('on')), hpCls: !!(_v74El.hpwrap && _v74El.hpwrap.classList.contains('low')),
       heartbeats: st.heartbeats, hbT: +V74.hbT.toFixed(2), frames: st.lowFrames, threshold: 0.3, dom: !!_v74El.low
     },
-    stats: { hurtEvents: st.hurtEvents, absorbed: st.absorbedEvents, meleeHits: st.meleeHits, kills: st.kills, killMarks: st.killMarks, heartbeats: st.heartbeats, shieldFlash: st.shieldFlash },
+    stats: { hurtEvents: st.hurtEvents, absorbed: st.absorbedEvents, meleeHits: st.meleeHits, meleeHeavyHits: st.meleeHeavyHits, kills: st.kills, killMarks: st.killMarks, heartbeats: st.heartbeats, shieldFlash: st.shieldFlash },
     hitmark: { kill: !!(hm && hm.classList.contains('kill')), hs: !!(hm && hm.classList.contains('hs')) }
   };
 }
@@ -22640,7 +23033,7 @@ function v69GetStats() {
     }
   }
   return {
-    v: 78, seen: !!V69.seen, searching: !!V69.searching, lostT: +(V69.lostT || 0).toFixed(2),
+    v: 79, seen: !!V69.seen, searching: !!V69.searching, lostT: +(V69.lostT || 0).toFixed(2),
     lastSeen: [+(V69.lastSeenX || 0).toFixed(1), +(V69.lastSeenZ || 0).toFixed(1)],
     search: [+(V69.searchX || 0).toFixed(1), +(V69.searchZ || 0).toFixed(1)],
     roadblock: V69.roadblock ? { x: +V69.roadblock.x.toFixed(1), z: +V69.roadblock.z.toFixed(1), total: V69.roadblock.cars.length, alive: rbAlive, horizontal: !!V69.roadblock.horizontal } : null,
@@ -24061,6 +24454,16 @@ window.__gta = {
   state: state, player: player, cars: cars, peds: peds, pickups: pickups, cops: cops,
   cam: cam, camera: camera, scene: scene, renderer: renderer, spawn: spawn,
   start: startGame, toggleCar: toggleCar, tryPunch: tryPunch, sunDir: SUN_DIR,
+  /* v79：全近战轻重击调试接口（轻/重击、连段、前冲步、手机轻/重切换） */
+  toggleMeleeMode: toggleMeleeMode, syncMeleeModeBtn: syncMeleeModeBtn,
+  meleeState: function () {
+    return {
+      heavyMode: !!meleeHeavyMode, swingHeavy: !!player.swingHeavy, swingAlt: !!player.swingAlt,
+      swingDur: player.swingDur || 0, punchT: player.punchT || 0, combo: player.meleeCombo || 0,
+      comboLeft: player.meleeComboT || 0, queue: player.meleeQueue || 0,
+      lungeLeft: player.meleeLungeLeft || 0, strikeDone: !!player.meleeStrikeDone, weaponId: player.meleeW ? player.meleeW.id : ''
+    };
+  },
   die: die, audio: audio,
   shootOnce: shootOnce, tryJump: tryJump, interact: interact, switchWeapon: switchWeapon, updateOnFoot: updateOnFoot,
   cycleWeapon: cycleWeapon, enterPortal: enterPortal, leavePortal: leavePortal,
