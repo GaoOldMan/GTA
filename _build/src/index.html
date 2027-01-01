@@ -16529,6 +16529,7 @@ function updateOnFoot(dt) {
   } else {
     if (player.swim) { player.swim = false; player.vy = 0; }
     player.waterY = 0;
+    var v78WasGrounded = player.onGround;
     /* 站在地面（或悬在 1mm 容差内）时重力每帧照常施加：不能只在 y > ground + 0.001 时重力，
      * 否则 y 恰好落在 (ground, ground+0.001] 区间会既不继续下落也不判定落地 → onGround 永远 false（人物一直卡在“跳跃/空中”姿态） */
     if (player.y > ground || player.vy > 0) {
@@ -16558,6 +16559,13 @@ function updateOnFoot(dt) {
         }
         flashMsg('从 ' + Math.round(fallDrop) + ' 米高处摔下' + (deckOn ? '（落到平台）' : '（翻滚卸力）') + ' −' + fdmg + ' HP');
       }
+      player.fallPeak = player.y;
+    } else if (deckOn && v78WasGrounded && player.vy <= 0 && player.y - ground <= 0.74) {
+      /* v78：下坡天桥（最陡 0.52 坡度）与桥头 0.66m 台阶：上一帧还踩在平台上时，脚底贴回平台并保持 onGround，
+       * 不再被重力甩成“每帧微坠落”→ tryJump 的 onGround 判定才稳定生效，天桥上随时都能跳起来 */
+      player.y = ground;
+      player.vy = 0;
+      player.onGround = true;
       player.fallPeak = player.y;
     } else {
       player.onGround = false;
@@ -22624,7 +22632,7 @@ function v69GetStats() {
     }
   }
   return {
-    v: 77, seen: !!V69.seen, searching: !!V69.searching, lostT: +(V69.lostT || 0).toFixed(2),
+    v: 78, seen: !!V69.seen, searching: !!V69.searching, lostT: +(V69.lostT || 0).toFixed(2),
     lastSeen: [+(V69.lastSeenX || 0).toFixed(1), +(V69.lastSeenZ || 0).toFixed(1)],
     search: [+(V69.searchX || 0).toFixed(1), +(V69.searchZ || 0).toFixed(1)],
     roadblock: V69.roadblock ? { x: +V69.roadblock.x.toFixed(1), z: +V69.roadblock.z.toFixed(1), total: V69.roadblock.cars.length, alive: rbAlive, horizontal: !!V69.roadblock.horizontal } : null,
