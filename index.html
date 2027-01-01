@@ -12435,6 +12435,15 @@ function traceShot(ox, oy, oz, dx, dy, dz, range) {
 
 function applyShotHit(res, hx, hy, hz, dx, dy, dz, w) {
   state.hitKill = false;
+  /* v77：已死亡的人 / 已起火或已爆炸的车辆不再算可击中目标——残骸只溅金属火花，不再出命中准星、伤害数字、击毁播报或通缉 */
+  if ((res.type === 'ped' || res.type === 'cop') && res.obj && res.obj.dead) { res.type = 'none'; res.obj = null; }
+  if (res.type === 'car' && res.obj && (res.obj.wreck || res.obj.burnT > 0)) {
+    spawnBurst(hx, hy, hz, 0xffc24a, 3, 3.0, 0.08, 8);
+    spawnSpark(hx, hy, hz, 0xffc24a, 0.9);
+    sfxNoise(0.09, 0.035, 3000, 1100, 'bandpass');
+    state.lastShot = { type: 'world', head: false };
+    return;
+  }
   /* v68：命中确认顿帧 + 轻微镜头冲击（爆头更明显） */
   if (res.type === 'ped' || res.type === 'cop') {
     V68.hitStop = Math.max(V68.hitStop, res.head ? 0.075 : 0.034);
@@ -16386,6 +16395,16 @@ function die() {
   scopeToggle = false; setScopeBtnUi(false);
   player.human.group.visible = true;
   player.grp.visible = true;
+  /* v77：死亡瞬间清掉残留的命中飘字，避免 WASTED 画面还叠着命中数字 */
+  try {
+    if (V74 && V74.ready) {
+      for (var _dfi = 0; _dfi < V74.floats.length; _dfi++) {
+        var _dff = V74.floats[_dfi];
+        _dff.active = false; _dff.life = 0;
+        if (_dff.el) { _dff.el.style.display = 'none'; _dff.el.style.opacity = '0'; }
+      }
+    }
+  } catch (eDieV74) {}
 }
 
 function respawn() {
@@ -21929,6 +21948,7 @@ function v74Init() {
 }
 
 function v74Float(x, y, z, text, cls) {
+  if (state && state.dead) return false;   /* v77：玩家已阵亡时不再冒命中数字 */
   if (!V74.ready) v74Init();
   if (!V74.ready || !V74.floats.length) return false;
   var f = null, i;
@@ -21953,6 +21973,7 @@ function v74Float(x, y, z, text, cls) {
 }
 
 function v74PushFeed(text, cls) {
+  if (state && state.dead) return false;   /* v77：阵亡后不再追加击杀播报 */
   if (!V74.ready) v74Init();
   if (!V74.ready) return false;
   text = String(text || ''); cls = String(cls || 'kill');
@@ -21997,6 +22018,7 @@ function v74NoteKill() {
 }
 
 function v74OnKill(kind, head, label, bonus) {
+  if (state && state.dead) return false;   /* v77：阵亡后（含同帧爆炸波及）不再记击杀播报 */
   if (!V74.ready) v74Init();
   v74NoteKill();
   var s = String(label || '');
@@ -22610,7 +22632,7 @@ function v69GetStats() {
     }
   }
   return {
-    v: 76, seen: !!V69.seen, searching: !!V69.searching, lostT: +(V69.lostT || 0).toFixed(2),
+    v: 77, seen: !!V69.seen, searching: !!V69.searching, lostT: +(V69.lostT || 0).toFixed(2),
     lastSeen: [+(V69.lastSeenX || 0).toFixed(1), +(V69.lastSeenZ || 0).toFixed(1)],
     search: [+(V69.searchX || 0).toFixed(1), +(V69.searchZ || 0).toFixed(1)],
     roadblock: V69.roadblock ? { x: +V69.roadblock.x.toFixed(1), z: +V69.roadblock.z.toFixed(1), total: V69.roadblock.cars.length, alive: rbAlive, horizontal: !!V69.roadblock.horizontal } : null,
