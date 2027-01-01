@@ -21146,6 +21146,677 @@ function updateEnvironment(dt) {
 window.addEventListener('load', function () {
   try { envInit(); } catch (e) { console.warn('envInit', e); }
 });
+/* ============================================================
+ *  v73 氛围细节包（纯程序化，无外部资源，不加任务/差事）
+ *   1) 雨天行人撑伞：下雨时附近路人撑起多色雨伞（InstancedMesh，雨停收起）
+ *   2) 海岸海鸥群：晴朗白天在海峡水面上空盘旋（顶点着色器扇翅，1 draw call）
+ *   3) 街巷烟火气：餐馆/酒吧/茶馆门口排气烟道冒出蒸汽（Points 片元着色器）
+ *   4) 店头暖色串灯：入夜后沿店门/雨棚亮起暖色灯串（Points + 灯线）
+ *   5) 雷暴雷声：闪电后延迟响起双段低频雷声（WebAudio 实时合成）
+ *   6) 晴夜流星：偶发淡蓝白流星划过夜空（Sprite 拖尾）
+ *   所有视觉对象只进主场景 scene；室内场景不渲染，不占室内/手机额外开销。
+ * ============================================================ */
+var V73 = {
+  ready: false, umbK: 0, prevFlash: 0, pendingThunder: 0, warned: 0,
+  meteor: { active: false, t: 0, dur: 0.95, travel: 430, len: 108, next: 8, spawned: 0, manualK: null }
+};
+var V73_UMB_CAP = IS_TOUCH ? 64 : 110;
+var V73_UMB_PAL = [0xff4f8b, 0x35c9ff, 0xffcf3a, 0xff7a2f, 0xa05cff, 0x2fe08c, 0xff4d4d, 0x4f7dff, 0xff8fc7, 0xffd36b];
+var v73UmbCanopy = null, v73UmbShaft = null, v73UmbDummy = null, v73UmbColor = null;
+var v73BirdMesh = null, v73SteamPts = null, v73StringPts = null, v73StringLine = null, v73VentMesh = null;
+var v73MeteorSprite = null, v73MeteorStart = null, v73MeteorDir = null, v73MeteorHead = null, v73MeteorTail = null, v73MeteorA = null, v73MeteorB = null;
+var v73BirdCount = 0, v73SteamEmitters = 0, v73SteamPuffs = 0, v73StringCount = 0, v73StringBulbs = 0, v73VentCount = 0;
+var v73SteamSample = [], v73StringSample = [], v73LitPortals = [];
+var v73Stats = {
+  umbrellas: 0, umbrellaK: 0, rainK: 0, birds: 0, birdVisible: false, birdOpacity: 0,
+  steamEmitters: 0, steamPuffs: 0, steamVisible: false, steamOpacity: 0,
+  stringPortals: 0, stringBulbs: 0, stringVisible: false, stringOpacity: 0,
+  thunderBolts: 0, thunderCount: 0, thunderPending: 0, thunderSkipped: 0,
+  meteorsSpawned: 0, meteorActive: false, meteorVisible: false, meteorOpacity: 0, meteorK: 0, meteorNext: 8
+};
+
+function v73Hash(n) {
+  var x = Math.sin(n * 127.1 + 311.7) * 43758.5453123;
+  return x - Math.floor(x);
+}
+function v73PickSpread(list, cap) {
+  if (list.length <= cap) return list.slice();
+  var out = [];
+  for (var i = 0; i < cap; i++) out.push(list[Math.floor(i * list.length / cap)]);
+  return out;
+}
+function v73PortalAccent(pp) {
+  if (pp && pp.color) return pp.color;
+  var kd = (pp && pp.kind) || '';
+  if (kd === 'bar') return 0xff6ac0;
+  if (kd === 'shop24') return 0x5fd8ff;
+  if (kd === 'cloth') return 0xff9ad0;
+  return 0xffc46a;
+}
+
+function v73Init() {
+  if (V73.ready) return;
+  V73.ready = true;
+  v73UmbDummy = new THREE.Object3D();
+  v73UmbColor = new THREE.Color();
+  v73MeteorStart = new THREE.Vector3();
+  v73MeteorDir = new THREE.Vector3();
+  v73MeteorHead = new THREE.Vector3();
+  v73MeteorTail = new THREE.Vector3();
+  v73MeteorA = new THREE.Vector3();
+  v73MeteorB = new THREE.Vector3();
+
+  /* ---------- 1) 雨天行人撑伞（2 个 InstancedMesh：伞面 + 伞柄） ---------- */
+  try {
+    var canopyGeo = new THREE.ConeGeometry(0.68, 0.22, 8, 1, true);
+    try {
+      /* 伞面烘焙自阴影（顶亮沿暗，vertexColors）+ 逐实例颜色，夜间也能看清彩色伞面 */
+      var cpa = canopyGeo.attributes.position, cva = [];
+      for (var cvi = 0; cvi < cpa.count; cvi++) {
+        var cvy = (cpa.getY(cvi) + 0.11) / 0.22;
+        var csh = 0.60 + 0.40 * clamp(cvy, 0, 1);
+        cva.push(csh * 0.94, csh * 0.94, csh);
+      }
+      canopyGeo.setAttribute('color', new THREE.Float32BufferAttribute(cva, 3));
+    } catch (eCV) {}
+    var canopyMat = new THREE.MeshBasicMaterial({ color: 0xffffff, vertexColors: true, side: THREE.DoubleSide, toneMapped: false });
+    v73UmbCanopy = new THREE.InstancedMesh(canopyGeo, canopyMat, V73_UMB_CAP);
+    try { v73UmbCanopy.instanceMatrix.setUsage(THREE.DynamicDrawUsage); } catch (eU1) {}
+    v73UmbCanopy.frustumCulled = false; v73UmbCanopy.visible = false;
+    scene.add(v73UmbCanopy);
+    var shaftGeo = new THREE.CylinderGeometry(0.016, 0.016, 1.12, 5);
+    var shaftMat = new THREE.MeshStandardMaterial({ color: 0x252932, roughness: 0.52, metalness: 0.55 });
+    v73UmbShaft = new THREE.InstancedMesh(shaftGeo, shaftMat, V73_UMB_CAP);
+    try { v73UmbShaft.instanceMatrix.setUsage(THREE.DynamicDrawUsage); } catch (eU2) {}
+    v73UmbShaft.frustumCulled = false; v73UmbShaft.visible = false; v73UmbShaft.count = 0;
+    scene.add(v73UmbShaft);
+    /* 注意：r128 的 setColorAt 按当前 count 分配 instanceColor 数组，必须先按满上限铺色再把 count 归零 */
+    for (var ui = 0; ui < V73_UMB_CAP; ui++) {
+      v73UmbColor.setHex(V73_UMB_PAL[ui % V73_UMB_PAL.length]);
+      v73UmbCanopy.setColorAt(ui, v73UmbColor);
+    }
+    if (v73UmbCanopy.instanceColor) v73UmbCanopy.instanceColor.needsUpdate = true;
+    v73UmbCanopy.count = 0;
+  } catch (eUmb) { console.warn('v73 umbrella init', eUmb); }
+
+  /* ---------- 2) 海岸海鸥群（4 群，每群 3 只桌面 / 2 只手机；1 draw call） ---------- */
+  try {
+    var nFlocks = 4, per = IS_TOUCH ? 2 : 3, bN = nFlocks * per;
+    var flocks = [
+      { x: (ISLAND.x0 + MAIN.x0) * 0.5, z: 300, y: 14.2, r: 10.1, sp: 0.27, ph: 0.4 },
+      { x: 480, z: (ISLAND.z1 + MAIN.z1) * 0.5, y: 14.6, r: 10.4, sp: -0.25, ph: 2.1 },
+      { x: 360, z: (ISLAND.z0 + MAIN.z0) * 0.5, y: 13.0, r: 9.9, sp: 0.28, ph: 4.0 },
+      { x: (ISLAND.x1 + MAIN.x1) * 0.5, z: 250, y: 14.2, r: 10.2, sp: -0.26, ph: 5.2 }
+    ];
+    var bpos = [], bcol = [];
+    function bPush(x, y, z, cr, cg, cb) { bpos.push(x, y, z); bcol.push(cr, cg, cb); }
+    var wc = [0.95, 0.975, 1.0], gc = [0.56, 0.63, 0.73];
+    bPush(0, 0, 0.34, wc[0], wc[1], wc[2]); bPush(-0.06, 0, 0, wc[0], wc[1], wc[2]); bPush(0.06, 0, 0, wc[0], wc[1], wc[2]);
+    bPush(0, 0, -0.32, wc[0], wc[1], wc[2]); bPush(0.06, 0, 0, wc[0], wc[1], wc[2]); bPush(-0.06, 0, 0, wc[0], wc[1], wc[2]);
+    bPush(-0.05, 0, 0.11, wc[0], wc[1], wc[2]); bPush(-0.05, 0, -0.11, wc[0], wc[1], wc[2]); bPush(-0.68, 0, -0.05, gc[0], gc[1], gc[2]);
+    bPush(0.05, 0, 0.11, wc[0], wc[1], wc[2]); bPush(0.68, 0, -0.05, gc[0], gc[1], gc[2]); bPush(0.05, 0, -0.11, wc[0], wc[1], wc[2]);
+    var bgeo = new THREE.InstancedBufferGeometry();
+    bgeo.setAttribute('position', new THREE.Float32BufferAttribute(bpos, 3));
+    bgeo.setAttribute('aCol', new THREE.Float32BufferAttribute(bcol, 3));
+    var centers = new Float32Array(bN * 3), orbits = new Float32Array(bN * 4), bparams = new Float32Array(bN * 2);
+    var bi0 = 0;
+    for (var fi = 0; fi < nFlocks; fi++) {
+      for (var bj = 0; bj < per; bj++) {
+        var fl = flocks[fi], h1 = v73Hash(fi * 7.3 + bj * 2.1 + 0.5), h2 = v73Hash(fi * 3.7 + bj * 5.3 + 1.2);
+        centers[bi0 * 3] = fl.x + (h1 - 0.5) * 2.2;
+        centers[bi0 * 3 + 1] = fl.y + (bj - (per - 1) * 0.5) * 1.7 + (h2 - 0.5) * 1.0;
+        centers[bi0 * 3 + 2] = fl.z + (h2 - 0.5) * 2.2;
+        orbits[bi0 * 4] = fl.r + (bj - (per - 1) * 0.5) * 2.3 + (h1 - 0.5) * 0.8;
+        orbits[bi0 * 4 + 1] = fl.sp * (0.94 + h2 * 0.12);
+        orbits[bi0 * 4 + 2] = fl.ph + bj * (6.283 / per * 0.82) + fi * 0.55;
+        orbits[bi0 * 4 + 3] = 0.65 + h1 * 0.85;
+        bparams[bi0 * 2] = h2;
+        bparams[bi0 * 2 + 1] = 1.68 + h1 * 0.40;
+        bi0++;
+      }
+    }
+    bgeo.setAttribute('aCenter', new THREE.InstancedBufferAttribute(centers, 3));
+    bgeo.setAttribute('aOrbit', new THREE.InstancedBufferAttribute(orbits, 4));
+    bgeo.setAttribute('aParam', new THREE.InstancedBufferAttribute(bparams, 2));
+    bgeo.instanceCount = bN;
+    var bmat = new THREE.ShaderMaterial({
+      uniforms: { uTime: { value: 0 }, uOpacity: { value: 0 } },
+      vertexShader: [
+        'attribute vec3 aCenter; attribute vec4 aOrbit; attribute vec2 aParam; attribute vec3 aCol;',
+        'uniform float uTime; varying vec3 vCol;',
+        'void main(){',
+        '  float ang = uTime * aOrbit.y + aOrbit.z;',
+        '  vec3 radial = vec3(cos(ang), 0.0, sin(ang));',
+        '  vec3 tang = vec3(-sin(ang), 0.0, cos(ang));',
+        '  float flap = sin(uTime * (7.2 + aParam.x * 2.4) + aParam.x * 6.283) * 0.42 + 0.16;',
+        '  vec3 p = position;',
+        '  p.y += abs(p.x) * flap;',
+        '  float bob = sin(uTime * 0.62 + aOrbit.z * 2.1) * aOrbit.w + p.y * aParam.y;',
+        '  vec3 wp = aCenter + radial * (aOrbit.x + p.x * aParam.y) + tang * (p.z * aParam.y) + vec3(0.0, bob, 0.0);',
+        '  vCol = aCol;',
+        '  gl_Position = projectionMatrix * modelViewMatrix * vec4(wp, 1.0);',
+        '}'
+      ].join('\n'),
+      fragmentShader: [
+        'uniform float uOpacity; varying vec3 vCol;',
+        'void main(){ gl_FragColor = vec4(vCol, uOpacity); }'
+      ].join('\n'),
+      transparent: true, depthWrite: false, depthTest: true, fog: false, side: THREE.DoubleSide
+    });
+    v73BirdMesh = new THREE.Mesh(bgeo, bmat);
+    v73BirdMesh.frustumCulled = false; v73BirdMesh.visible = false; v73BirdMesh.renderOrder = 2;
+    scene.add(v73BirdMesh);
+    v73BirdCount = bN; v73Stats.birds = bN;
+  } catch (eBirds) { console.warn('v73 birds init', eBirds); }
+
+  /* ---------- 收集街面店铺（串灯 / 餐饮蒸汽） ---------- */
+  var shopList = [], foodList = [];
+  try {
+    var RE_FOOD = /(面馆|火锅|烤串|烧烤|茶馆|茶楼|小馆|快餐|汉堡|餐|啤酒|酒吧|冰饮|咖啡|奶茶|茶餐厅|大排档|食堂|小吃)/;
+    var seenP = {};
+    for (var pi = 0; pi < portals.length; pi++) {
+      var pp = portals[pi];
+      if (!pp || pp.baseY > 1.2 || pp.baseY < -0.2) continue;
+      var kd = pp.kind || '', tpl = pp.tpl || '';
+      var isShop = (kd === 'generic' && pp.v57shop) || kd === 'bar' || kd === 'shop24' || kd === 'cloth';
+      if (!isShop) continue;
+      if (kd === 'generic' && tpl === 'v57_gun') continue;
+      var pk = Math.round(pp.x * 10) + ',' + Math.round(pp.z * 10);
+      if (seenP[pk]) continue;
+      seenP[pk] = 1;
+      shopList.push(pp);
+      var nm = (pp.name || '') + ' ' + (pp.signName || '') + ' ' + tpl;
+      if (RE_FOOD.test(nm) || /v57_(noodle|tea|hotpot|bbq|beer|jianghu|icejelly|diner)/.test(tpl) || kd === 'bar') foodList.push(pp);
+    }
+  } catch (eScan) {}
+
+  /* ---------- 4) 店头暖色串灯（Points 灯珠 + LineSegments 灯线） ---------- */
+  try {
+    var litPortals = v73PickSpread(shopList, IS_TOUCH ? 11 : 16);
+    v73LitPortals = litPortals;
+    if (litPortals.length) {
+      var sPos = [], sCol = [], sPhase = [], sSize = [], lPos = [];
+      var warmR = 1.0, warmG = 0.78, warmB = 0.42;
+      for (var li = 0; li < litPortals.length; li++) {
+        var lp = litPortals[li], isGrp = !!lp.grp;
+        var lca = Math.cos(lp.yaw), lsa = Math.sin(lp.yaw), ltx = -lsa, ltz = lca;
+        var lOut = isGrp ? 1.24 : 0.26;
+        var lY = lp.baseY + (isGrp ? 2.92 : 2.86);
+        var lHalf = isGrp ? 1.16 : 1.04;
+        var lSag = isGrp ? 0.16 : 0.13;
+        var accHex = v73PortalAccent(lp);
+        var acc = new THREE.Color(accHex);
+        var strandPts = [];
+        for (var si = 0; si <= 10; si++) {
+          var u = si / 10;
+          var lat = (u - 0.5) * 2 * lHalf;
+          var yy = lY - lSag * 4 * u * (1 - u);
+          strandPts.push([lp.x + lca * lOut + ltx * lat, yy, lp.z + lsa * lOut + ltz * lat]);
+        }
+        for (var sj = 0; sj < 10; sj++) {
+          lPos.push(strandPts[sj][0], strandPts[sj][1], strandPts[sj][2], strandPts[sj + 1][0], strandPts[sj + 1][1], strandPts[sj + 1][2]);
+        }
+        for (var sk = 0; sk < 9; sk++) {
+          var bu = (sk + 0.5) / 9;
+          var blat = (bu - 0.5) * 2 * lHalf;
+          var by = lY - lSag * 4 * bu * (1 - bu) - 0.045;
+          sPos.push(lp.x + lca * lOut + ltx * blat, by, lp.z + lsa * lOut + ltz * blat);
+          var useAcc = (sk % 3 === 1);
+          var cr = useAcc ? (warmR * 0.42 + acc.r * 0.62) : warmR;
+          var cg = useAcc ? (warmG * 0.42 + acc.g * 0.62) : warmG;
+          var cb = useAcc ? (warmB * 0.42 + acc.b * 0.62) : warmB;
+          sCol.push(Math.min(1, cr), Math.min(1, cg), Math.min(1, cb));
+          sPhase.push(v73Hash(li * 5.1 + sk * 1.37 + 0.4));
+          sSize.push(0.34 + v73Hash(li * 2.3 + sk * 0.77) * 0.11);
+        }
+        v73StringCount++;
+        if (v73StringSample.length < 18) v73StringSample.push({ x: lp.x, z: lp.z, yaw: +lp.yaw.toFixed(2), baseY: lp.baseY, grp: !!lp.grp, name: lp.name || '' });
+      }
+      var sgeo = new THREE.BufferGeometry();
+      sgeo.setAttribute('position', new THREE.Float32BufferAttribute(sPos, 3));
+      sgeo.setAttribute('aColor', new THREE.Float32BufferAttribute(sCol, 3));
+      sgeo.setAttribute('aPhase', new THREE.Float32BufferAttribute(sPhase, 1));
+      sgeo.setAttribute('aSize', new THREE.Float32BufferAttribute(sSize, 1));
+      var smat = new THREE.ShaderMaterial({
+        uniforms: { uTime: { value: 0 }, uOpacity: { value: 0 }, uScale: { value: 560 }, uMaxPx: { value: IS_TOUCH ? 54 : 72 } },
+        vertexShader: [
+          'attribute vec3 aColor; attribute float aPhase; attribute float aSize;',
+          'uniform float uTime; uniform float uScale; uniform float uMaxPx;',
+          'varying vec3 vCol; varying float vA;',
+          'void main(){',
+          '  vec4 mv = modelViewMatrix * vec4(position, 1.0);',
+          '  float tw = 0.76 + 0.24 * sin(uTime * (1.55 + aPhase * 1.9) + aPhase * 31.0);',
+          '  vCol = aColor * (0.86 + 0.24 * tw);',
+          '  vA = tw;',
+          '  gl_PointSize = clamp(aSize * uScale / max(1.5, -mv.z), 2.0, uMaxPx);',
+          '  gl_Position = projectionMatrix * mv;',
+          '}'
+        ].join('\n'),
+        fragmentShader: [
+          'uniform float uOpacity; varying vec3 vCol; varying float vA;',
+          'void main(){',
+          '  vec2 uv = gl_PointCoord - vec2(0.5);',
+          '  float d = length(uv) * 2.0;',
+          '  float core = smoothstep(0.38, 0.0, d);',
+          '  float halo = pow(max(0.0, 1.0 - d), 2.0) * 0.72;',
+          '  float a = clamp(core + halo, 0.0, 1.0) * vA * uOpacity;',
+          '  if (a < 0.008) discard;',
+          '  gl_FragColor = vec4(vCol * (0.95 + core * 0.90), a);',
+          '}'
+        ].join('\n'),
+        transparent: true, depthWrite: false, depthTest: true, fog: false, blending: THREE.AdditiveBlending
+      });
+      v73StringPts = new THREE.Points(sgeo, smat);
+      v73StringPts.frustumCulled = false; v73StringPts.visible = false; v73StringPts.renderOrder = 4;
+      scene.add(v73StringPts);
+      var lgeo = new THREE.BufferGeometry();
+      lgeo.setAttribute('position', new THREE.Float32BufferAttribute(lPos, 3));
+      var lmat = new THREE.LineBasicMaterial({ color: 0x17130f, transparent: true, opacity: 0, depthWrite: false, fog: false });
+      v73StringLine = new THREE.LineSegments(lgeo, lmat);
+      v73StringLine.frustumCulled = false; v73StringLine.visible = false; v73StringLine.renderOrder = 3;
+      scene.add(v73StringLine);
+      v73StringBulbs = sPos.length / 3;
+      v73Stats.stringPortals = v73StringCount; v73Stats.stringBulbs = v73StringBulbs;
+    }
+  } catch (eStrings) { console.warn('v73 strings init', eStrings); }
+
+  /* ---------- 3) 街巷烟火气：餐饮店门口排气烟道 + 上升蒸汽 ---------- */
+  try {
+    var fuelCap = IS_TOUCH ? 8 : 12;
+    var fuelPortals = [];
+    /* 优先给已挂串灯的餐饮店配烟道，让「串灯 + 蒸汽」集中在同一批街面店门口 */
+    for (var lfi = 0; lfi < v73LitPortals.length && fuelPortals.length < fuelCap; lfi++) {
+      if (foodList.indexOf(v73LitPortals[lfi]) >= 0) fuelPortals.push(v73LitPortals[lfi]);
+    }
+    if (fuelPortals.length < fuelCap) {
+      var restFood = [];
+      for (var rfi = 0; rfi < foodList.length; rfi++) { if (fuelPortals.indexOf(foodList[rfi]) < 0) restFood.push(foodList[rfi]); }
+      fuelPortals = fuelPortals.concat(v73PickSpread(restFood, fuelCap - fuelPortals.length));
+    }
+    if (fuelPortals.length) {
+      var ventGeo = new THREE.BoxGeometry(0.34, 0.54, 0.44);
+      var ventMat = new THREE.MeshStandardMaterial({ color: 0x2b3038, roughness: 0.52, metalness: 0.55 });
+      v73VentMesh = new THREE.InstancedMesh(ventGeo, ventMat, fuelPortals.length);
+      var vdummy = new THREE.Object3D();
+      var emitters = [];
+      for (var vi = 0; vi < fuelPortals.length; vi++) {
+        var vp = fuelPortals[vi], vGrp = !!vp.grp;
+        var vca = Math.cos(vp.yaw), vsa = Math.sin(vp.yaw), vtx = -vsa, vtz = vca;
+        var vdotC = (vp.cx !== undefined ? (vp.cx - vp.x) * vtx + (vp.cz - vp.z) * vtz : 0);
+        var vside = Math.abs(vdotC) > 0.05 ? (vdotC >= 0 ? 1 : -1) : ((Math.floor(Math.abs(vp.x * 0.37 + vp.z * 0.73)) % 2 === 0) ? 1 : -1);
+        var vlat = vGrp ? 1.86 : 1.72;
+        var vout = vGrp ? 0.33 : 0.05;
+        var vx = vp.x + vca * vout + vtx * vlat * vside;
+        var vz = vp.z + vsa * vout + vtz * vlat * vside;
+        var vy = vp.baseY + 2.58;
+        vdummy.position.set(vx, vy, vz); vdummy.rotation.set(0, -vp.yaw, 0); vdummy.scale.set(1, 1, 1); vdummy.updateMatrix();
+        v73VentMesh.setMatrixAt(vi, vdummy.matrix);
+        emitters.push({ x: vx, y: vy + 0.32, z: vz });
+      }
+      v73VentMesh.frustumCulled = false; v73VentMesh.castShadow = false; v73VentMesh.visible = false;
+      scene.add(v73VentMesh);
+      v73VentCount = fuelPortals.length;
+      var vPer = IS_TOUCH ? 6 : 9, vTotal = emitters.length * vPer;
+      var stOrigin = [], stParams = [], stSeed = [], stRise = [];
+      for (var ei = 0; ei < emitters.length; ei++) {
+        var em = emitters[ei];
+        if (v73SteamSample.length < 18) v73SteamSample.push({ x: +em.x.toFixed(2), y: +em.y.toFixed(2), z: +em.z.toFixed(2) });
+        for (var ej = 0; ej < vPer; ej++) {
+          var sh1 = v73Hash(ei * 11.3 + ej * 3.1 + 0.7), sh2 = v73Hash(ei * 4.9 + ej * 6.7 + 1.9);
+          var sh3 = v73Hash(ei * 8.1 + ej * 2.3 + 3.1), sh4 = v73Hash(ei * 6.3 + ej * 5.9 + 4.7);
+          stOrigin.push(em.x + (sh1 - 0.5) * 0.16, em.y + sh2 * 0.06, em.z + (sh3 - 0.5) * 0.16);
+          stParams.push((ej / vPer + sh1 * 0.22) % 1, 0.125 + sh2 * 0.05, 0.26 + sh3 * 0.32, 0.86 + sh4 * 0.42);
+          stSeed.push(sh1 * 6.283);
+          stRise.push(2.15 + sh2 * 0.95);
+        }
+      }
+      var stgeo = new THREE.BufferGeometry();
+      stgeo.setAttribute('position', new THREE.Float32BufferAttribute(stOrigin, 3));
+      stgeo.setAttribute('aParams', new THREE.Float32BufferAttribute(stParams, 4));
+      stgeo.setAttribute('aSeed', new THREE.Float32BufferAttribute(stSeed, 1));
+      stgeo.setAttribute('aRise', new THREE.Float32BufferAttribute(stRise, 1));
+      var stmat = new THREE.ShaderMaterial({
+        uniforms: {
+          uTime: { value: 0 }, uOpacity: { value: 0 }, uScale: { value: 520 },
+          uMaxPx: { value: IS_TOUCH ? 165 : 250 }, uColor: { value: new THREE.Color(0xe8eef5) },
+          uWind: { value: new THREE.Vector2(0.32, 0.12) }
+        },
+        vertexShader: [
+          'attribute vec4 aParams; attribute float aSeed; attribute float aRise;',
+          'uniform float uTime; uniform float uScale; uniform float uMaxPx; uniform vec2 uWind;',
+          'varying float vA; varying float vSeed;',
+          'void main(){',
+          '  float t = fract(uTime * aParams.y + aParams.x);',
+          '  vec3 p = position;',
+          '  p.y += t * aRise;',
+          '  p.x += sin(t * 5.2 + aSeed) * aParams.z * t + uWind.x * t * t;',
+          '  p.z += cos(t * 4.4 + aSeed * 0.7) * aParams.z * t + uWind.y * t * t;',
+          '  vec4 mv = modelViewMatrix * vec4(p, 1.0);',
+          '  float grow = 0.46 + t * 2.35;',
+          '  gl_PointSize = min(aParams.w * grow * uScale / max(3.0, -mv.z), uMaxPx);',
+          '  vA = smoothstep(0.0, 0.07, t) * (1.0 - smoothstep(0.34, 0.96, t));',
+          '  vSeed = aSeed;',
+          '  gl_Position = projectionMatrix * mv;',
+          '}'
+        ].join('\n'),
+        fragmentShader: [
+          'uniform vec3 uColor; uniform float uOpacity;',
+          'varying float vA; varying float vSeed;',
+          'void main(){',
+          '  vec2 uv = gl_PointCoord - vec2(0.5);',
+          '  float d = length(uv) * 2.0;',
+          '  float a = smoothstep(1.0, 0.12, d);',
+          '  float n = 0.78 + 0.22 * sin(uv.x * 6.3 + vSeed * 2.1) * cos(uv.y * 5.1 - vSeed * 1.7);',
+          '  a = a * a * n * vA * uOpacity * 1.18;',
+          '  if (a < 0.01) discard;',
+          '  gl_FragColor = vec4(uColor, a);',
+          '}'
+        ].join('\n'),
+        transparent: true, depthWrite: false, depthTest: true, fog: false, blending: THREE.NormalBlending
+      });
+      v73SteamPts = new THREE.Points(stgeo, stmat);
+      v73SteamPts.frustumCulled = false; v73SteamPts.visible = false; v73SteamPts.renderOrder = 2;
+      scene.add(v73SteamPts);
+      v73SteamEmitters = emitters.length; v73SteamPuffs = vTotal;
+      v73Stats.steamEmitters = v73SteamEmitters; v73Stats.steamPuffs = v73SteamPuffs;
+    }
+  } catch (eSteam) { console.warn('v73 steam init', eSteam); }
+
+  /* ---------- 6) 晴夜流星（Canvas 渐变拖尾 Sprite） ---------- */
+  try {
+    var mc = document.createElement('canvas'); mc.width = 128; mc.height = 16;
+    var mctx = mc.getContext('2d');
+    var mimg = mctx.createImageData(128, 16), md = mimg.data;
+    for (var my = 0; my < 16; my++) {
+      for (var mxx = 0; mxx < 128; mxx++) {
+        var mtx = mxx / 127, mdy = (my - 7.5) / 7.5;
+        var ma = Math.pow(mtx, 2.1) * Math.exp(-mdy * mdy * 3.8) * 1.25;
+        ma = clamp(ma, 0, 1);
+        var mo = (my * 128 + mxx) * 4;
+        md[mo] = Math.round(165 + 90 * mtx);
+        md[mo + 1] = Math.round(210 + 40 * mtx);
+        md[mo + 2] = 255;
+        md[mo + 3] = Math.round(ma * 255);
+      }
+    }
+    mctx.putImageData(mimg, 0, 0);
+    var mtex = new THREE.CanvasTexture(mc);
+    try { mtex.encoding = THREE.sRGBEncoding; } catch (eEnc) {}
+    var mmat = new THREE.SpriteMaterial({ map: mtex, color: 0xffffff, blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, depthTest: false, opacity: 0, fog: false, toneMapped: false });
+    v73MeteorSprite = new THREE.Sprite(mmat);
+    v73MeteorSprite.scale.set(1, 1, 1); v73MeteorSprite.visible = false; v73MeteorSprite.renderOrder = 11;
+    scene.add(v73MeteorSprite);
+  } catch (eMet) { console.warn('v73 meteor init', eMet); }
+}
+
+/* ---------- 雨伞逐帧更新（只处理镜头附近路人，按距离截断上限） ---------- */
+function v73UpdateUmbrellas(dt, rain, t, indoor) {
+  var umbK = clamp((rain - 0.08) / 0.22, 0, 1);
+  V73.umbK = umbK;
+  v73Stats.rainK = +rain.toFixed(3);
+  v73Stats.umbrellaK = +umbK.toFixed(2);
+  if (!v73UmbCanopy || !v73UmbShaft) { v73Stats.umbrellas = 0; return; }
+  if (!(umbK > 0.02) || indoor || (camera.position.y > 85)) {
+    v73UmbCanopy.visible = false; v73UmbShaft.visible = false;
+    v73UmbCanopy.count = 0; v73UmbShaft.count = 0; v73Stats.umbrellas = 0;
+    return;
+  }
+  var cx = camera.position.x, cy = camera.position.y, cz = camera.position.z;
+  var R2 = IS_TOUCH ? 38 * 38 : 48 * 48;
+  var cap = V73_UMB_CAP, n = 0, stormK = ENV.stormK || 0;
+  for (var i = 0; i < peds.length && n < cap; i++) {
+    var p = peds[i];
+    if (!p || p.dead || p.v54Home) continue;
+    if (!p.human || !p.human.group || p.human.group.visible === false) continue;
+    if ((p.v69HandsT || 0) > 0.12) continue;
+    if (p.v73Umb === undefined) {
+      var kd = p.kind || '';
+      var prob = (kd === 'jogger' || kd === 'skater' || kd === 'dancer') ? 0.28 : 0.64;
+      p.v73Umb = v73Hash((p.uid || i) * 0.731 + 1.9) < prob;
+      p.v73UmbCol = Math.floor(v73Hash((p.uid || i) * 1.371 + 5.2) * 10) % 10;
+      p.v73UmbSz = 0.92 + v73Hash((p.uid || i) * 2.113 + 2.4) * 0.16;
+    }
+    if (!p.v73Umb) continue;
+    var gp = p.human.group.position;
+    var dx = gp.x - cx, dz = gp.z - cz;
+    if (dx * dx + dz * dz > R2) continue;
+    if (Math.abs(gp.y - cy) > 55) continue;
+    var yaw = p.yaw || 0;
+    var fxA = Math.cos(yaw), fzA = Math.sin(yaw), rxA = -fzA, rzA = fxA;
+    var swayX = Math.sin(t * 2.1 + i * 0.7) * 0.035 + stormK * 0.08;
+    var swayZ = Math.cos(t * 1.7 + i * 0.9) * 0.03;
+    var s = umbK * p.v73UmbSz;
+    var ox = rxA * 0.20 + fxA * 0.05, oz = rzA * 0.20 + fzA * 0.05;
+    v73UmbDummy.position.set(gp.x + ox, gp.y + 2.12, gp.z + oz);
+    v73UmbDummy.rotation.set(0.05 + swayZ, 0, -swayX);
+    v73UmbDummy.scale.set(s, s, s);
+    v73UmbDummy.updateMatrix();
+    v73UmbCanopy.setMatrixAt(n, v73UmbDummy.matrix);
+    v73UmbCanopy.setColorAt(n, v73UmbColor.setHex(V73_UMB_PAL[p.v73UmbCol]));
+    v73UmbDummy.position.set(gp.x + ox * 0.92, gp.y + 1.54, gp.z + oz * 0.92);
+    v73UmbDummy.updateMatrix();
+    v73UmbShaft.setMatrixAt(n, v73UmbDummy.matrix);
+    n++;
+  }
+  v73UmbCanopy.count = n; v73UmbShaft.count = n;
+  v73UmbCanopy.visible = n > 0; v73UmbShaft.visible = n > 0;
+  if (n > 0) {
+    v73UmbCanopy.instanceMatrix.needsUpdate = true;
+    v73UmbShaft.instanceMatrix.needsUpdate = true;
+    if (v73UmbCanopy.instanceColor) v73UmbCanopy.instanceColor.needsUpdate = true;
+  }
+  v73Stats.umbrellas = n;
+}
+
+/* ---------- 海鸥：晴朗白天淡入，夜晚/雨雾自动归巢 ---------- */
+function v73UpdateBirds(dt, t, nk, rain, storm, fogK) {
+  if (!v73BirdMesh) return;
+  var op = clamp(1 - nk * 2.2, 0, 1) * clamp(1 - rain * 2.2 - storm * 3.0 - fogK * 1.8, 0, 1);
+  v73BirdMesh.visible = op > 0.03;
+  v73Stats.birdVisible = v73BirdMesh.visible;
+  v73Stats.birdOpacity = +op.toFixed(2);
+  if (v73BirdMesh.visible) {
+    v73BirdMesh.material.uniforms.uTime.value = t % 3600;
+    v73BirdMesh.material.uniforms.uOpacity.value = op;
+  }
+}
+
+/* ---------- 店头蒸汽：昼夜都在，夜晚/雾天受店灯影响略微提亮 ---------- */
+function v73UpdateSteam(dt, t, nk, fogK) {
+  if (!v73SteamPts) return;
+  var op = clamp(0.88 + fogK * 0.15, 0, 1.05);
+  v73SteamPts.visible = v73SteamEmitters > 0;
+  v73Stats.steamVisible = v73SteamPts.visible;
+  v73Stats.steamOpacity = +op.toFixed(2);
+  if (!v73SteamPts.visible) return;
+  var u = v73SteamPts.material.uniforms;
+  u.uTime.value = t % 3600;
+  u.uOpacity.value = op;
+  u.uScale.value = renderer.domElement.height * 0.56;
+  if (v73VentMesh) v73VentMesh.visible = true;
+  var storm = ENV.stormK || 0, rain = ENV.rainK || 0;
+  u.uWind.value.set(0.32 + storm * 0.9 + rain * 0.2, 0.12 + rain * 0.25);
+  if (nk > 0.5) u.uColor.value.setHex(0xf2e2cc);
+  else u.uColor.value.setHex(0xe8eef5);
+}
+
+/* ---------- 店头串灯：入夜渐亮，暖色闪烁 ---------- */
+function v73UpdateStrings(dt, t, nk) {
+  if (!v73StringPts || !v73StringLine) return;
+  var vis = clamp((nk - 0.08) / 0.30, 0, 1);
+  var show = vis > 0.02 && v73StringBulbs > 0;
+  v73StringPts.visible = show; v73StringLine.visible = show;
+  v73Stats.stringVisible = show;
+  v73Stats.stringOpacity = +(vis * 0.98).toFixed(2);
+  if (!show) return;
+  var su = v73StringPts.material.uniforms;
+  su.uTime.value = t % 3600;
+  su.uOpacity.value = vis * 0.98;
+  su.uScale.value = renderer.domElement.height * 0.68;
+  v73StringLine.material.opacity = vis * 0.55;
+}
+
+/* ---------- 流星 ---------- */
+function v73MeteorSetup(az, el) {
+  var ce = Math.cos(el), se = Math.sin(el);
+  v73MeteorStart.set(
+    camera.position.x + Math.cos(az) * ce * 640,
+    camera.position.y + se * 640,
+    camera.position.z + Math.sin(az) * ce * 640
+  );
+  v73MeteorDir.set(-Math.sin(az) * 0.82, -0.62, Math.cos(az) * 0.82).normalize();
+  v73MeteorHead.copy(v73MeteorStart);
+  v73MeteorTail.copy(v73MeteorStart);
+}
+function v73SpawnMeteor(azOpt) {
+  if (!v73MeteorSprite || !v73MeteorStart) return false;
+  var M = V73.meteor;
+  var az = (typeof azOpt === 'number') ? azOpt : Math.random() * Math.PI * 2;
+  var el = 0.72 + Math.random() * 0.46;
+  v73MeteorSetup(az, el);
+  M.active = true; M.t = 0; M.dur = 0.82 + Math.random() * 0.34; M.spawned++; M.manualK = null;
+  v73Stats.meteorsSpawned = M.spawned;
+  return true;
+}
+function v73MeteorDemo(k) {
+  if (!V73.ready) v73Init();
+  if (!v73MeteorSprite) return false;
+  var M = V73.meteor;
+  M.manualK = (k === undefined ? 0.45 : +k);
+  M.dur = 1; M.t = 0; M.active = true;
+  v73MeteorSetup(0.85, 0.86);
+  /* 立即同步一次，调试接口/探针无需等下一帧就能读到状态 */
+  v73UpdateMeteor(0, state.time || 0, ENV.nightK || 0, ENV.rainK || 0, ENV.stormK || 0, ENV.fogK || 0);
+  return true;
+}
+function v73UpdateMeteor(dt, t, nk, rain, storm, fogK) {
+  var M = V73.meteor;
+  if (!v73MeteorSprite) return;
+  var wclr = clamp(1 - rain * 1.5 - storm * 2 - fogK * 1.6, 0, 1);
+  var clearNight = nk > 0.72 && rain < 0.12 && storm < 0.1 && fogK < 0.18;
+  if (M.manualK !== null && M.manualK !== undefined) {
+    M.active = true;
+  } else if (!M.active) {
+    if (clearNight) {
+      M.next -= dt;
+      if (M.next <= 0) v73SpawnMeteor();
+    } else if (M.next > 12) {
+      M.next = 9 + Math.random() * 5;
+    }
+  }
+  if (!M.active) {
+    v73MeteorSprite.visible = false;
+    v73Stats.meteorActive = false; v73Stats.meteorVisible = false; v73Stats.meteorOpacity = 0; v73Stats.meteorNext = +M.next.toFixed(1);
+    return;
+  }
+  var k;
+  if (M.manualK !== null && M.manualK !== undefined) {
+    k = clamp(M.manualK, 0.01, 0.99);
+  } else {
+    M.t += dt;
+    k = M.t / M.dur;
+    if (k >= 1) {
+      M.active = false; v73MeteorSprite.visible = false;
+      M.next = 16 + Math.random() * 22;
+      v73Stats.meteorActive = false; v73Stats.meteorVisible = false; v73Stats.meteorOpacity = 0; v73Stats.meteorNext = +M.next.toFixed(1);
+      return;
+    }
+    k = clamp(k, 0.001, 0.999);
+  }
+  var len = M.len, dist = k * M.travel;
+  v73MeteorHead.copy(v73MeteorStart).addScaledVector(v73MeteorDir, dist);
+  v73MeteorTail.copy(v73MeteorHead).addScaledVector(v73MeteorDir, -len);
+  v73MeteorSprite.position.copy(v73MeteorTail).addScaledVector(v73MeteorDir, len * 0.5);
+  v73MeteorSprite.scale.set(len, 5.2, 1);
+  v73MeteorA.copy(v73MeteorHead).project(camera);
+  v73MeteorB.copy(v73MeteorTail).project(camera);
+  var wpx = renderer.domElement.width || 1280, hpx = renderer.domElement.height || 720;
+  var dxs = (v73MeteorA.x - v73MeteorB.x) * wpx, dys = (v73MeteorA.y - v73MeteorB.y) * hpx;
+  v73MeteorSprite.material.rotation = Math.atan2(dys, dxs);
+  var op = Math.pow(Math.sin(Math.PI * k), 0.7) * (M.manualK !== null && M.manualK !== undefined ? 1 : wclr);
+  v73MeteorSprite.material.opacity = op * 0.95;
+  v73MeteorSprite.visible = op > 0.02;
+  v73Stats.meteorActive = true; v73Stats.meteorVisible = v73MeteorSprite.visible; v73Stats.meteorOpacity = +op.toFixed(2); v73Stats.meteorK = +k.toFixed(2);
+  v73Stats.meteorNext = +M.next.toFixed(1);
+}
+
+/* ---------- 雷声：WebAudio 低频双段噪声轰鸣（按距离感延迟响起） ---------- */
+function v73ThunderSfx(power) {
+  power = power || 1;
+  if (!audio.ctx || audio.muted || !audio.noiseBuf) { v73Stats.thunderSkipped++; return false; }
+  v73Stats.thunderCount++;
+  audio.v73Thunder = (audio.v73Thunder || 0) + 1;
+  try {
+    var ctx = audio.ctx, t0 = ctx.currentTime + 0.01, master = audio.master || ctx.destination;
+    var layer = function (delay, dur, f0, f1, vol, type) {
+      var src = ctx.createBufferSource();
+      src.buffer = audio.noiseBuf; src.loop = true;
+      var flt = ctx.createBiquadFilter();
+      flt.type = type || 'lowpass'; flt.Q.value = 0.7;
+      flt.frequency.setValueAtTime(f0, t0 + delay);
+      flt.frequency.exponentialRampToValueAtTime(Math.max(25, f1), t0 + delay + dur);
+      var g = ctx.createGain();
+      g.gain.setValueAtTime(0.0001, t0 + delay);
+      g.gain.exponentialRampToValueAtTime(Math.max(0.001, vol), t0 + delay + 0.06);
+      g.gain.exponentialRampToValueAtTime(0.0001, t0 + delay + dur);
+      src.connect(flt); flt.connect(g); g.connect(master);
+      src.start(t0 + delay, Math.random() * 0.2);
+      src.stop(t0 + delay + dur + 0.06);
+    };
+    layer(0, 0.14, 1800, 600, 0.10 * power, 'bandpass');
+    layer(0.04, 2.1 + power * 0.5, 260, 90, 0.36 * power, 'lowpass');
+    layer(0.16, 3.1 + power * 0.4, 105, 38, 0.78 * power, 'lowpass');
+    layer(0.62 + Math.random() * 0.22, 2.4 + power * 0.45, 76, 32, 0.46 * power, 'lowpass');
+  } catch (eTh) {}
+  return true;
+}
+function v73UpdateThunder() {
+  var fl = ENV.flash || 0;
+  if (fl > 0.35 && fl > V73.prevFlash + 0.12) {
+    v73Stats.thunderBolts++;
+    var delay = 0.28 + Math.random() * 1.15 + (Math.random() < 0.28 ? 0.45 : 0);
+    var power = 0.82 + Math.random() * 0.35;
+    V73.pendingThunder++; v73Stats.thunderPending = V73.pendingThunder;
+    setTimeout(function () {
+      V73.pendingThunder = Math.max(0, V73.pendingThunder - 1);
+      v73Stats.thunderPending = V73.pendingThunder;
+      v73ThunderSfx(power);
+    }, Math.round(delay * 1000));
+  }
+  V73.prevFlash = fl;
+}
+
+function v73Update(dt) {
+  try {
+    if (!V73.ready) v73Init();
+    var t = state.time || 0;
+    var rain = ENV.rainK || 0, storm = ENV.stormK || 0, fogK = ENV.fogK || 0, nk = ENV.nightK || 0;
+    var indoor = state.loc === 'interior';
+    v73UpdateUmbrellas(dt, rain, t, indoor);
+    v73UpdateBirds(dt, t, nk, rain, storm, fogK);
+    v73UpdateSteam(dt, t, nk, fogK);
+    v73UpdateStrings(dt, t, nk);
+    v73UpdateMeteor(dt, t, nk, rain, storm, fogK);
+    v73UpdateThunder();
+  } catch (eV73) {
+    if (V73.warned++ < 2) console.warn('v73 update', eV73);
+  }
+}
+function v73GetStats() {
+  return {
+    ready: V73.ready, version: 73,
+    umbrella: {
+      count: v73Stats.umbrellas, cap: V73_UMB_CAP, k: +(V73.umbK || 0).toFixed(2), rainK: +v73Stats.rainK.toFixed(2),
+      canopyVisible: !!(v73UmbCanopy && v73UmbCanopy.visible), shaftVisible: !!(v73UmbShaft && v73UmbShaft.visible),
+      canopyCount: v73UmbCanopy ? v73UmbCanopy.count : 0, shaftCount: v73UmbShaft ? v73UmbShaft.count : 0
+    },
+    birds: { flocks: 4, count: v73BirdCount, visible: v73Stats.birdVisible, opacity: +v73Stats.birdOpacity.toFixed(2) },
+    steam: { emitters: v73SteamEmitters, puffs: v73SteamPuffs, vents: v73VentCount, visible: v73Stats.steamVisible, opacity: +v73Stats.steamOpacity.toFixed(2), sample: v73SteamSample.slice(0, 12) },
+    strings: { portals: v73StringCount, bulbs: v73StringBulbs, visible: v73Stats.stringVisible, opacity: +v73Stats.stringOpacity.toFixed(2), sample: v73StringSample.slice(0, 16) },
+    thunder: { boltsSeen: v73Stats.thunderBolts, count: v73Stats.thunderCount, pending: v73Stats.thunderPending, skipped: v73Stats.thunderSkipped, audioInited: !!audio.ctx, muted: !!audio.muted },
+    meteor: { spawned: v73Stats.meteorsSpawned, active: v73Stats.meteorActive, visible: v73Stats.meteorVisible, opacity: +v73Stats.meteorOpacity.toFixed(2), k: +v73Stats.meteorK.toFixed(2), next: +v73Stats.meteorNext.toFixed(1) }
+  };
+}
 /* v38：平台水印浮层清理（若平台往页面里注入了“豆包AI生成”浮层则移除；外层容器/截图水印页面代码无法控制） */
 (function () {
   function scrub() {
@@ -21575,7 +22246,7 @@ function v69GetStats() {
     }
   }
   return {
-    v: 72, seen: !!V69.seen, searching: !!V69.searching, lostT: +(V69.lostT || 0).toFixed(2),
+    v: 73, seen: !!V69.seen, searching: !!V69.searching, lostT: +(V69.lostT || 0).toFixed(2),
     lastSeen: [+(V69.lastSeenX || 0).toFixed(1), +(V69.lastSeenZ || 0).toFixed(1)],
     search: [+(V69.searchX || 0).toFixed(1), +(V69.searchZ || 0).toFixed(1)],
     roadblock: V69.roadblock ? { x: +V69.roadblock.x.toFixed(1), z: +V69.roadblock.z.toFixed(1), total: V69.roadblock.cars.length, alive: rbAlive, horizontal: !!V69.roadblock.horizontal } : null,
@@ -22027,6 +22698,7 @@ function frame(now) {
   updateViewModel(dt);
   v68UpdateContactShadows();
   updateEnvironment(dt);
+  try { v73Update(dt); } catch (eV73f) {}
   updateSun();
   v65AircraftFog();
   drawRadar(state.time);
@@ -22168,6 +22840,20 @@ window.__gta = {
       settings: { volume: V71_SETTINGS.volume, sensitivity: V71_SETTINGS.sensitivity, colorblind: V71_SETTINGS.colorblind, slot: V71_SETTINGS.slot },
       quality: { mode: V72_SETTINGS.mode, resScale: V72_SETTINGS.resScale, bloom: V72_SETTINGS.bloom, fxaa: V72_SETTINGS.fxaa, shadows: V72_SETTINGS.shadows, farView: V72_SETTINGS.farView, showFps: V72_SETTINGS.showFps }
     };
+  },
+  /* v73：氛围细节包调试接口（雨伞 / 海鸥 / 蒸汽 / 串灯 / 雷声 / 流星） */
+  v73: {
+    stats: v73GetStats,
+    spawnMeteor: function (az) { return v73SpawnMeteor(az); },
+    clearMeteor: function () {
+      V73.meteor.manualK = null; V73.meteor.active = false;
+      V73.meteor.next = 14 + Math.random() * 10;
+      if (v73MeteorSprite) v73MeteorSprite.visible = false;
+      v73Stats.meteorActive = false; v73Stats.meteorVisible = false; v73Stats.meteorOpacity = 0; v73Stats.meteorNext = +V73.meteor.next.toFixed(1);
+      return true;
+    },
+    meteorDemo: v73MeteorDemo,
+    triggerThunder: function (p) { return v73ThunderSfx(p || 1); }
   },
   /* v72：性能与画质设置调试接口（画质档 / 分辨率 / 泛光 / FXAA / 阴影 / 视距 / FPS） */
   v72: {
